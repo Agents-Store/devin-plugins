@@ -42,7 +42,7 @@ If you must keep the underscore spelling behind nginx, set `underscores_in_heade
 From v4.19.0 Chatwoot also accepts `Authorization: Bearer <token>` with the same user,
 agent-bot and platform tokens, and the upstream OpenAPI says the custom header "will be
 deprecated in a future release" (no date given). v4.18.0 and older read only the custom header,
-so a Bearer request to them returns `401`; v4.20.1 (the latest release on 2026-11-24) accepts both.
+so a Bearer request to them returns `401`; v4.20.1 and v4.20.2 (the latest release on 2026-11-28) accept both.
 Use `api-access-token` until every instance you target runs v4.19.0 or later.
 
 ## Response envelopes
@@ -87,7 +87,7 @@ Error bodies follow the `bad_request_error` schema:
 | 403 | Forbidden | Token lacks the role/permission for the action (e.g. agent token on admin op) |
 | 404 | Not Found | Wrong `account_id`, wrong base URL, or the resource id does not exist |
 | 422 | Unprocessable | Invalid/missing fields — check the request body against the spec |
-| 429 | Too Many Requests | Rate limited — back off and retry |
+| 429 | Too Many Requests | Rate limited — back off and retry; from v4.20.2 the body is JSON and a `Retry-After` header says how many seconds to wait |
 
 ## Rate limits
 
@@ -95,7 +95,7 @@ Chatwoot Cloud applies per-account and per-IP rate limiting; limits are not guar
 OpenAPI spec and differ on self-hosted. Treat `429` as a signal to add exponential backoff,
 and batch work rather than firing unbounded parallel requests.
 
-What the server code does (`config/initializers/rack_attack.rb` at v4.20.1; a self-hosted admin can
+What the server code does (`config/initializers/rack_attack.rb` at v4.20.2; a self-hosted admin can
 change the values with the named environment variables):
 
 - **One bucket per token, whatever the header.** Per-user limits key on the token, so
@@ -104,7 +104,11 @@ change the values with the named environment variables):
 - **`GET /conversations` has its own limit**, per token and account: 1000 requests per minute by
   default (`RATE_LIMIT_CONVERSATIONS_LIST`). `GET /conversations/meta` is stricter, 30 per minute
   (`RATE_LIMIT_CONVERSATIONS_META`), and `GET .../contacts/search` is 100 per minute per account
-  (`RATE_LIMIT_CONTACT_SEARCH`).
+  (`RATE_LIMIT_CONTACT_SEARCH`). From v4.20.2 `POST /conversations/filter` is limited too: 1000 per
+  minute per token and account by default (`RATE_LIMIT_CONVERSATIONS_FILTER`).
+- **A throttled request gets a JSON `429` from v4.20.2.** The body is `{"error": "...", "retry_after": N}`
+  and the `Retry-After` header carries the same number of seconds; sleep that long instead of
+  guessing a backoff. Older instances answer a plain-text `429` with no such header.
 - **A per-IP ceiling sits over everything**: 3000 requests per minute by default in the code
   (`RACK_ATTACK_LIMIT`; the commented example in `.env.example` says 300).
   `RACK_ATTACK_ALLOWED_IPS` exempts listed addresses.

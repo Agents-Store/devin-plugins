@@ -24,8 +24,8 @@ enums, attachments) live in `references/pagination-errors.md`. The CSAT survey p
 
 ## Bundled specs
 
-Vendored from the `chatwoot/chatwoot` release tag v4.20.1 (`swagger/tag_groups/`, the latest release on
-2026-11-24): Application 125 operations, Platform 18, Client 12, CSAT page 1. It includes the three
+Vendored from the `chatwoot/chatwoot` release tag v4.20.1 (`swagger/tag_groups/`; v4.20.2 of 2026-11-28 is newer but
+adds no operation): Application 125 operations, Platform 18, Client 12, CSAT page 1. It includes the three
 operations that were `develop`-only before v4.19.0, `POST /data_exports` (v4.20.0) and the portal path
 parameter `{portal_slug}`. See `references/application-api.md` and `references/platform-api.md`, which also carry the
 "Recent additions" write-ups for **campaigns**, **WhatsApp message templates**, the branded email

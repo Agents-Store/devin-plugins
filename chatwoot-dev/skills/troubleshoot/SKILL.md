@@ -91,7 +91,7 @@ block (for another proxy, look for its setting on underscore headers).
 
 ## Rate limiting
 
-`429 Too Many Requests` → add exponential backoff, reduce concurrency, and batch reads with
+`429 Too Many Requests` → wait for the `Retry-After` header when there is one (v4.20.2 and later), otherwise add exponential backoff; reduce concurrency, and batch reads with
 pagination instead of firing unbounded parallel requests. Limits differ between Cloud and
 self-hosted. Bearer and `api-access-token` share one bucket per token, and `GET /conversations`
 and `/conversations/meta` have their own lower limits (details in `pagination-errors.md` → Rate
@@ -99,7 +99,7 @@ limits).
 
 ## Upgrading a self-hosted instance
 
-Breaking requirements of the v4.20 line (source: release notes v4.20.0 and v4.20.1,
+Breaking requirements of the v4.20 line (source: release notes v4.20.0, v4.20.1 and v4.20.2,
 github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 or older:
 
 | Requirement | Applies to | Release note says |
@@ -110,8 +110,11 @@ github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 o
 | Ruby 3.4.13 | Non-Docker installs, from v4.20.1 | Required |
 
 Docker installs get the Ruby version with the image. v4.20.0 is described as a security release
-(30+ fixes) and v4.20.1 as the recommended target, so upgrade to v4.20.1 rather than stopping at
-v4.20.0.
+(30+ fixes) and v4.20.1 as the recommended target. v4.20.2 (2026-11-28) adds at least eight
+application security fixes and Puma and Rack::Protection patches, so upgrade to v4.20.2 rather than
+stopping at v4.20.0 or v4.20.1. Its notes add no new host requirement (Ruby stays 3.4.13). If you turn on the new
+last-message conversation sort, an existing account needs the one-time backfill described in the
+release notes first.
 
 ## When to escalate
 
