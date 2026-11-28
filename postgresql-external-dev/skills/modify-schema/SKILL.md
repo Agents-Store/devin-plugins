@@ -18,7 +18,7 @@ Both platforms keep their own copy of the schema metadata. A change made with SQ
 
 | Platform | How to sync |
 |----------|-------------|
-| NocoDB | **Meta Sync** — Base Settings → Manage → External Database → pick the data source → *Meta Sync* tab → *Reload* (optional) to refresh the state, review the *Sync State* column, then *Sync Now* |
+| NocoDB | **Meta Sync** — Project Settings → Manage → External Database → pick the data source → *Meta Sync* tab → *Reload* (optional) to refresh the state, review the *Sync State* column, then *Sync Now* |
 | NocoBase | **Refresh** — Data source management → the external data source → run the refresh action, which re-reads collections and fields. NocoBase never changes the external schema itself |
 
 - NocoDB lists the detected changes in the *Sync State* column before you apply them — read it, especially after a rename or drop
@@ -108,7 +108,7 @@ ALTER TABLE "public"."products" ALTER COLUMN "title" DROP NOT NULL;
 
 - Ask the user to confirm the exact object before running the statement
 - Take a backup first, e.g. `pg_dump --table=public.products --format=custom "$DATABASE_URL" > products_backup.dump`
-- NocoDB's Base Trash does not cover rows of an external data source — rows deleted through NocoDB are gone for good, and a dropped column or table is gone from PostgreSQL itself
+- NocoDB's Project Trash does not cover rows of an external data source — rows deleted through NocoDB are gone for good, and a dropped column or table is gone from PostgreSQL itself
 - After the drop, run the sync (see above) so the platforms stop showing the removed object
 
 ## Drop Column

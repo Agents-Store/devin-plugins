@@ -1,6 +1,6 @@
 # Compatible Low-Code / No-Code Platforms
 
-This plugin produces PostgreSQL schemas that work with the following platforms when the database is connected as an external data source. The patterns in the skills are conservative **defaults**; the wider type support listed below comes from upstream documentation and source code, and was checked against them in October 2026 (NocoBase docs, NocoDB `develop` and release 2026.09.1) — it was not run against a live database. Re-check on your target versions before relying on a non-default type.
+This plugin produces PostgreSQL schemas that work with the following platforms when the database is connected as an external data source. The patterns in the skills are conservative **defaults**; the wider type support listed below comes from upstream documentation and source code, and was checked against them in October 2026 (NocoBase docs, NocoDB `develop` and release 2026.09.1); the menu paths and the NocoDB behaviours below were re-read against the NocoDB docs and release notes up to 2026.11.0 on 2026-11-28 — it was not run against a live database. Re-check on your target versions before relying on a non-default type.
 
 ## NocoDB
 
@@ -12,7 +12,7 @@ This plugin produces PostgreSQL schemas that work with the following platforms w
 - **Timestamps**: `timestamp` (without timezone) by default
 - **Column types**: Creates `text` for SingleSelect/MultiSelect and `json` for JSON fields. Reading an existing schema, it maps `json`/`jsonb` to a JSON field and, since release 2026.04.5, a native PostgreSQL `ENUM` to SingleSelect
 - **Rows without a primary key**: can be read and added, but not updated or deleted
-- **Deleting rows**: external sources have no Base Trash — a deleted row is gone
+- **Deleting rows**: external sources have no Project Trash — a deleted row is gone
 
 ## NocoBase
 
@@ -51,14 +51,14 @@ This plugin produces PostgreSQL schemas that work with the following platforms w
 
 ## PostgreSQL Versions
 
-| Version | Upstream status (checked 2026-10-02) |
+| Version | Upstream status (checked 2026-11-28) |
 |---------|--------------------------------------|
-| 18 | Supported (18.6) |
-| 17, 16, 15 | Supported |
-| 14 | Supported until 2026-11-12 |
+| 19 | Supported — released 2026-11-19; check that your NocoDB, NocoBase and PostgREST versions list it before moving a production database |
+| 18, 17, 16, 15 | Supported |
+| 14 | End of life since 2026-11-12 (last release 14.25) |
 | 13 and older | End of life (13 ended 2025-11-13) |
 
-Use a supported major version. NocoDB recommends 14 or later; the NocoBase external connector documents 9.5 or later as its minimum.
+Use a supported major version and its latest minor release: the PostgreSQL security page lists a heap overflow in `to_char(timestamptz)` (CVE-2026-14669) fixed in 18.6, 17.11, 16.15, 15.19 and 14.24. NocoDB recommends 14 or later; the NocoBase external connector documents 9.5 or later as its minimum.
 
 ## NocoDB Custom Sync — read-only mirrors
 

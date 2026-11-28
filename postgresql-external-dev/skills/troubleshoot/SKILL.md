@@ -31,7 +31,7 @@ If **PostgreSQL** is missing under Data source management → Add new, the exter
 
 ## New Column or Table Is Not Visible
 
-The schema was changed in PostgreSQL but the platform still shows the old structure: run **Meta Sync** in NocoDB (Base Settings → Manage → External Database) and the **refresh** action on the data source in NocoBase. See `modify-schema`.
+The schema was changed in PostgreSQL but the platform still shows the old structure: run **Meta Sync** in NocoDB (Project Settings → Manage → External Database) and the **refresh** action on the data source in NocoBase. See `modify-schema`.
 
 ## Common Anti-Patterns
 

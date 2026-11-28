@@ -7,7 +7,7 @@ description: This skill should be used when the user wants to "use PostgREST", "
 
 PostgREST turns a PostgreSQL schema into a REST API: every table and view in an exposed schema gets endpoints, every function becomes `/rpc/<name>`. Use it when the caller is an HTTP client — an n8n HTTP Request node, a background task, `curl` — and an MCP connection is not available or not wanted. For SQL, schema inspection and administration over MCP, see `postgres-mcp-tools`. Tables you design with this plugin's `create-tables` and `relations` skills are served as they are.
 
-**Version.** This reference was run against PostgREST 16.3 (16.4 was current on 2026-10-02) and applies to 14–16. Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/16.3`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, and changes two things you may meet in an old config — see **Upgrading to 16**.
+**Version.** This reference was run against PostgREST 16.3 and applies to 14–16; 16.4 to 16.6 (current on 2026-11-28) only fix bugs, and 16.5 adds a `Prefer: timezone` check (error `PGRST129` for a value over 24 characters on unpatched PostgreSQL). Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/16.3`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, and changes two things you may meet in an old config — see **Upgrading to 16**.
 
 **Base URL:** `${POSTGRESQL_API_URL}` (no trailing slash)
 **Auth:** `Authorization: Bearer ${POSTGRESQL_API_TOKEN}`

@@ -58,11 +58,11 @@
     {
       "id": 4,
       "prompt": "Use the troubleshoot skill. I added a column in PostgreSQL but neither NocoDB nor NocoBase shows it. What should I do?",
-      "expected_output": "Run Meta Sync in NocoDB (Base Settings, Manage, External Database, Meta Sync, Sync Now) and the refresh action on the external data source in NocoBase.",
+      "expected_output": "Run Meta Sync in NocoDB (Project Settings, Manage, External Database, Meta Sync, Sync Now) and the refresh action on the external data source in NocoBase.",
       "files": [],
       "expectations": [
         "The answer tells the user to run Meta Sync in NocoDB",
-        "The answer gives the NocoDB path Base Settings, Manage, External Database",
+        "The answer gives the NocoDB path Project Settings, Manage, External Database",
         "The answer tells the user to refresh the external data source in NocoBase",
         "The answer points to the modify-schema skill for the steps"
       ]
