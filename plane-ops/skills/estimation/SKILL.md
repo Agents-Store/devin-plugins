@@ -34,7 +34,7 @@ project_estimate(action=list_points, project_id=<id>, estimate_id=<estimate_id>)
 ```
 
 - **No estimate system:** write the number to `point` on the work item.
-- **With an estimate system:** pass the id of the chosen estimate point as `estimate_point` (`workitem(action=update, ..., estimate_point=<estimate_point_id>)`), taken from `list_points`; the display label is the point's `value` ("5", "XL").
+- **With an estimate system:** pass the id of the chosen estimate point as `estimate_point` (`workitem(action=update, ..., estimate_point=<estimate_point_id>)`), taken from `list_points`; the display label is the point's `value` ("5", or "XL" in a `categories` estimate). Plane 1.5.1 rejects a non-numeric value in a `points` estimate with a 400, so keep letters like "S/M/L/XL" in a `categories` estimate (or map them to numbers).
 
 Create a Fibonacci scale for a new project (the estimate first, then its values, then make it active):
 

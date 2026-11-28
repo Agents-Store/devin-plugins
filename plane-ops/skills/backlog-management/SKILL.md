@@ -27,7 +27,7 @@ Plane MCP exposes one tool per resource and the operation goes into the `action`
 
 ## Filtering the Backlog with PQL
 
-Server-side filters replace listing everything and filtering client-side. The `pql` parameter of `workitem(action=list)` and `workitem(action=count)` takes Plane Query Language; call `get_pql_reference` for the full syntax. Useful backlog filters (at most 5 conditions per query):
+Server-side filters replace listing everything and filtering client-side. The `pql` parameter of `workitem(action=list)` and `workitem(action=count)` takes Plane Query Language; call `get_pql_reference` for the full syntax. Useful backlog filters (at most 5 conditions per query before 0.3.7, whose PQL reference states no limit):
 
 | Question | `pql` |
 |----------|-------|

@@ -195,7 +195,7 @@ workitem(action=search, query="login bug")
 
 ### Filtered list with PQL
 
-Filtering is done by the server with the `pql` parameter (Plane Query Language) of `workitem(action=list)`, `list_archived` and `count`. Call `get_pql_reference` before composing anything beyond these examples. At most 5 conditions per query; UUID fields (`assignee`, `state`, `label`, `cycle`, `module`, `type`, `milestone`, `project`, `createdBy`) need UUIDs, resolve names first.
+Filtering is done by the server with the `pql` parameter (Plane Query Language) of `workitem(action=list)`, `list_archived` and `count`. Call `get_pql_reference` before composing anything beyond these examples. At most 5 conditions per query before 0.3.7 (its PQL reference states no limit); UUID fields (`assignee`, `state`, `label`, `cycle`, `module`, `type`, `milestone`, `project`, `createdBy`) need UUIDs, resolve names first.
 
 ```
 workitem(action=list, project_id=<id>, pql='assignee = currentUser() AND stateGroup = "started"')
@@ -207,7 +207,7 @@ workitem(action=list, pql='id = "PROJ-42"')                          # no projec
 workitem(action=count, project_id=<id>, pql='stateGroup = "started"', group_by=assignees__id)
 ```
 
-`state__group` is a `group_by` key for `count`, not a PQL field: filter with `stateGroup`. `count` with a `project_id` adds the condition `project = "<id>"` to your `pql`, so that one counts against the 5-condition limit. Pagination: results come back as an envelope with `next_cursor`; pass it as `cursor` for the next page (`per_page` sets the page size). Use `order_by`, `expand` and the sparse fieldset `fields` (for example `fields="id,name,point,estimate_point,state"`; use `project`, not `project_id`) to shrink the payload.
+`state__group` is a `group_by` key for `count`, not a PQL field: filter with `stateGroup`. `count` with a `project_id` adds the condition `project = "<id>"` to your `pql`, so that one counts against the 5-condition limit of servers before 0.3.7. Pagination: results come back as an envelope with `next_cursor`; pass it as `cursor` for the next page (`per_page` sets the page size). Use `order_by`, `expand` and the sparse fieldset `fields` (for example `fields="id,name,point,estimate_point,state"`; use `project`, not `project_id`) to shrink the payload.
 
 ## Custom Types and Properties
 

@@ -125,7 +125,7 @@ Input: {
 }
 Output: Envelope { results: [...], total_count, next_cursor, ... }
 ```
-`pql` is Plane Query Language, at most 5 conditions; call `get_pql_reference` for the syntax. More patterns: `stateGroup = "started"`, `priority IN ("urgent","high")`, `isOverdue()`, `hasNoAssignee()`, `title ~ "login"`, `cycle IN activeCycle()`, `childOf("MSA-42")`. Omit `project_id` to query the whole workspace.
+`pql` is Plane Query Language, at most 5 conditions before 0.3.7 (its PQL reference states no limit); call `get_pql_reference` for the syntax. More patterns: `stateGroup = "started"`, `priority IN ("urgent","high")`, `isOverdue()`, `hasNoAssignee()`, `title ~ "login"`, `cycle IN activeCycle()`, `childOf("MSA-42")`. Omit `project_id` to query the whole workspace.
 
 ### Count Work Items (aggregates)
 ```

@@ -29,7 +29,7 @@ Plane MCP exposes one tool per resource and the operation goes into the `action`
 
 ## Standup Queries with PQL
 
-Let the server do the filtering. These queries answer the standup questions directly (`<cycle_id>` from `cycle(action=list, status=current)`; at most 5 conditions per query; call `get_pql_reference` for the full syntax):
+Let the server do the filtering. These queries answer the standup questions directly (`<cycle_id>` from `cycle(action=list, status=current)`; at most 5 conditions per query before 0.3.7 (its PQL reference states no limit); call `get_pql_reference` for the full syntax):
 
 | Question | Call |
 |----------|------|

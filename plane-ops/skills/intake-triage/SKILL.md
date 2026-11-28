@@ -45,11 +45,11 @@ intake(action=create,
 | `-1` | Declined | - |
 | `0` | Snoozed | `snoozed_till` (required; the tool description gives no format, use an ISO 8601 timestamp) |
 | `1` | Accepted | - |
-| `2` | Duplicate | `duplicate_to` (required; the tool description names no format, use the id of the original work item) |
+| `2` | Duplicate | `duplicate_to` (required; the tool description names no format, use the id of the original work item; Plane 1.5.1 requires it to be in the same project) |
 
 `intake(action=update)` without a status only edits `source` / `source_email`.
 
-> **Confirm on your instance:** the tool description defines the status codes and the two required parameters, but not their formats or what each decision does to the item. The behaviour described below (an accepted item leaves the queue as a regular backlog work item; a snoozed item comes back on its date) is Plane's triage behaviour as commonly documented, not something the tool states. Check the first accept and the first snooze on your instance.
+> **Confirm on your instance:** the tool description defines the status codes and the two required parameters, but not their formats or what each decision does to the item. The behaviour described below (an accepted item leaves the queue as a regular backlog work item; a snoozed item comes back on its date, at midnight in the project's timezone since Plane 1.5.0) is Plane's triage behaviour as commonly documented, not something the tool states. Check the first accept and the first snooze on your instance.
 
 ## Triage Workflow
 
