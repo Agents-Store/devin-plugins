@@ -18,12 +18,12 @@ Numbers for floors, learning thresholds, pairings and regional rules: [budgets-t
 Three facts limit the plan more than any strategy, so collect them first:
 
 ```bash
-python3 ads/tools/ads.py doctor --live --only google,gsc,meta,tiktok
+python3 ads/tools/ads.py doctor --live --only google,gsc,meta,tiktok,linkedin
 ```
 
 - **Accounts**: a platform without working access cannot be launched from here. Plan it only if the user will finish its setup (`init-project`), and say so in the plan.
 - **Tracking**: take the conversion state from the brief. A conversion campaign needs an event that fires; without one, plan a traffic objective first and list the tracking fix as a prerequisite.
-- **Creative**: TikTok needs vertical video; Search needs none. A plan that requires assets nobody can produce is not a plan.
+- **Creative**: TikTok needs vertical video; LinkedIn a square or landscape image and a text a business reader accepts; Search needs none. A plan that requires assets nobody can produce is not a plan.
 
 ## Step 2: Choose platforms
 
@@ -36,13 +36,14 @@ Start from where the demand is, not from a wish to be everywhere.
 | Audience under 35, product that shows well in short video | TikTok | cheap reach if native-looking video exists |
 | Many products with a feed, or an established account with conversion history | Google Performance Max, Meta sales campaigns | automation needs history and a feed to work with |
 | Niche B2B audience | Google Search first, Meta retargeting second | intent is rare, so buy it where it is expressed |
+| B2B product sold to people named by job function, seniority, industry or company size, with a deal value that carries a high cost per click | LinkedIn, after or beside Search | the targeting is the product: job titles and functions, seniority, company size and industry are facets Meta and TikTok do not have. Plan on a higher cost per click and a smaller audience (experience; no official figure read), and start where a lead is worth it |
 | Local service | Google Search with a tight radius | local intent is in search |
 
 Then cut to what the budget can feed. One campaign that learns beats three that never leave the learning phase. As a rule: first test on one platform, at most two; add the next when the first has a stable cost per result.
 
 ## Step 3: Do the budget arithmetic
 
-For each planned campaign compute the smallest daily budget that makes sense, with the formulas of the reference (per ad set on Meta, per ad group or Smart+ campaign on TikTok, per campaign on Google Demand Gen). In short: the budget must buy the platform's learning volume. That is about 50 optimisation events per week per ad set on Meta and per ad group on TikTok. On Google it depends on the bidding: 30 conversions in 30 days for target CPA, about 50 in a month for Demand Gen, at least six weeks of running for Performance Max. Google Search has no formula: plan it from the keyword CPCs.
+For each planned campaign compute the smallest daily budget that makes sense, with the formulas of the reference (per ad set on Meta, per ad group or Smart+ campaign on TikTok, per campaign on Google Demand Gen; LinkedIn publishes no learning figure, so use the range that `adBudgetPricing` returns and the audience size). In short: the budget must buy the platform's learning volume. That is about 50 optimisation events per week per ad set on Meta and per ad group on TikTok. On Google it depends on the bidding: 30 conversions in 30 days for target CPA, about 50 in a month for Demand Gen, at least six weeks of running for Performance Max. Google Search has no formula: plan it from the keyword CPCs.
 
 Work through it in this order:
 
@@ -64,6 +65,7 @@ Keep it as simple as the product allows; consolidation gives the algorithms more
 | Google Search | one campaign per market and language; ad groups by keyword cluster from `ads/research/keywords.md` (brand apart from the rest); one responsive search ad per ad group with all headline slots filled; negatives at campaign level |
 | Meta | one campaign per objective; one ad set per market with Advantage+ audience; three to five ads that differ in angle, not in button colour |
 | TikTok | Smart+ for sales, leads and app installs; the manual flow for traffic, reach and video views; one ad group; three to five videos |
+| LinkedIn | one campaign group, one campaign per audience (job function or seniority, in the markets of the plan), website visits first; two to three single image ads that differ in angle; the audience must reach 300 members |
 
 Name everything by one convention so reports can be read later, for example `market_objective_audience_yyyymm`: `de_search_solution_202612`. Write the names into the plan.
 
@@ -72,7 +74,7 @@ For each campaign record: objective, optimisation goal and bidding, targeting so
 ## Step 5: Define tracking
 
 - One primary conversion event per campaign, named as the platform names it, and where it fires.
-- UTM parameters for every landing URL: `utm_source` (google, facebook, tiktok), `utm_medium=paid`, `utm_campaign` equal to the campaign name. They make the site's own analytics a second witness beside the platform's numbers.
+- UTM parameters for every landing URL: `utm_source` (google, facebook, tiktok, linkedin), `utm_medium=paid`, `utm_campaign` equal to the campaign name. They make the site's own analytics a second witness beside the platform's numbers.
 - What will be compared with what: platform conversions against orders or leads in the product's own system. Platforms count differently, so name the source of truth now.
 - Prerequisites the user must complete on the site (pixel, consent mode, conversion action), each with the owner and the check that proves it works. The reference lists them per platform.
 
@@ -82,8 +84,8 @@ Stop and resolve these before a plan is called ready. A rejected or restricted a
 
 | Question | Consequence |
 |---|---|
-| Housing, employment, credit or financial products? | declare the special ad category on Meta and the special industry on TikTok where the account offers it, and accept the targeting limits; which limits apply (age, gender, postcode, lookalikes) depends on the platform and the country: read the compliance table of the reference |
-| Politics, elections or social issues? | not allowed for EU delivery on any of the three platforms, and TikTok bans paid political ads everywhere; elsewhere it needs authorisation: stop and ask the user |
+| Housing, employment, credit or financial products? | declare the special ad category on Meta and the special industry on TikTok where the account offers it (LinkedIn's rules for these categories were not read: UNCONFIRMED, ask the user and read its advertising policies), and accept the targeting limits; which limits apply (age, gender, postcode, lookalikes) depends on the platform and the country: read the compliance table of the reference |
+| Politics, elections or social issues? | not allowed for EU delivery on Google, Meta and TikTok (LinkedIn's rule was not read: UNCONFIRMED), and TikTok bans paid political ads everywhere; elsewhere it needs authorisation: stop and ask the user |
 | Delivery in the EU? | Meta needs the legal names of the advertiser (the API fields still say beneficiary) and of the payer; Google needs the EU political advertising declaration on every campaign; consent mode applies to tracking |
 | Health, alcohol, gambling, dating, crypto, weapons, tobacco? | platform policies restrict or forbid them by country: read the reference and the platform policy before planning |
 | Audience under 18? | targeting limits on every platform |

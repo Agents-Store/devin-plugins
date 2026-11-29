@@ -1,7 +1,7 @@
 {
   "name": "stack-ads",
-  "version": "1.0.6",
-  "description": "Paid advertising stack for any project. Researches the product and its market, derives targeting, writes ad copy, generates images, video and voice-over, launches paused campaigns on Google Ads, Meta and TikTok from a reviewed dry-run plan with budget ceilings and a rollback ledger, and reports results. Walks the user through obtaining every key. Integrates Google Ads, Search Console, Meta, TikTok, Firecrawl, Apify, DataForSEO, OpenAI, Gemini and fal.ai via MCP and one dependency-free toolkit.",
+  "version": "1.1.0",
+  "description": "Paid advertising stack for any project. Researches the product and its market, derives targeting, writes ad copy, generates images, video and voice-over, launches paused campaigns on Google Ads, Meta, TikTok and LinkedIn (drafts there) from a reviewed dry-run plan with budget ceilings and a rollback ledger, and reports results. Walks the user through obtaining every key. Integrates Google Ads, Search Console, Meta, TikTok, LinkedIn, Firecrawl, Apify, DataForSEO, OpenAI, Gemini and fal.ai via MCP and one dependency-free toolkit.",
   "author": {
     "name": "Agents Store",
     "url": "https://github.com/agents-store"
@@ -15,6 +15,7 @@
     "google-ads",
     "meta-ads",
     "tiktok-ads",
+    "linkedin-ads",
     "search-console",
     "ad-creatives",
     "firecrawl",

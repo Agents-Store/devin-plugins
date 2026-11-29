@@ -1,4 +1,4 @@
-# Performance queries: Google Ads, Meta, TikTok, Search Console
+# Performance queries: Google Ads, Meta, TikTok, LinkedIn, Search Console
 
 Copy-ready pulls of performance numbers through `ads/tools/ads.py`, and the traps that make numbers from different platforms incomparable. Use it before every report.
 
@@ -9,6 +9,7 @@ Copy-ready pulls of performance numbers through `ads/tools/ads.py`, and the trap
 - Google Ads (GAQL)
 - Meta insights
 - TikTok report
+- LinkedIn report
 - Search Console baseline
 - Comparing platforms fairly
 - Diagnosis pulls
@@ -18,19 +19,19 @@ Docs, one per platform: [GAQL grammar](https://developers.google.com/google-ads/
 
 ## Metric map and unit traps
 
-| Metric | Google Ads | Meta insights | TikTok report |
-|---|---|---|---|
-| Spend | `metrics.cost_micros` | `spend` | `spend` |
-| Impressions | `metrics.impressions` | `impressions` | `impressions` |
-| Clicks | `metrics.clicks` | `clicks` | `clicks` |
-| CTR | `metrics.ctr` (ratio 0-1) | `ctr` | `ctr` |
-| CPC | `metrics.average_cpc` | `cpc` | `cpc` |
-| CPM | compute | compute | `cpm` |
-| Conversions | `metrics.conversions` | `actions` (array) | `conversion` |
-| Cost per conversion | compute | `cost_per_action_type` (array) | `cost_per_conversion` |
-| Conversion value | `metrics.conversions_value` | `action_values` (array) | web: `total_complete_payment_rate`; app: `total_purchase_value` |
-| ROAS | compute | compute | web: `complete_payment_roas`; else compute |
-| Video views | look the field up with the fields query below | look it up in the Insights field list | `video_play_actions`, `video_watched_6s` |
+| Metric | Google Ads | Meta insights | TikTok report | LinkedIn report |
+|---|---|---|---|---|
+| Spend | `metrics.cost_micros` | `spend` | `spend` | `costInLocalCurrency` (text, account currency) |
+| Impressions | `metrics.impressions` | `impressions` | `impressions` | `impressions` |
+| Clicks | `metrics.clicks` | `clicks` | `clicks` | `clicks` |
+| CTR | `metrics.ctr` (ratio 0-1) | `ctr` | `ctr` | compute |
+| CPC | `metrics.average_cpc` | `cpc` | `cpc` | compute |
+| CPM | compute | compute | `cpm` | compute |
+| Conversions | `metrics.conversions` | `actions` (array) | `conversion` | `externalWebsiteConversions` (needs the Insight Tag and conversion rules: UNCONFIRMED name) |
+| Cost per conversion | compute | `cost_per_action_type` (array) | `cost_per_conversion` | compute |
+| Conversion value | `metrics.conversions_value` | `action_values` (array) | web: `total_complete_payment_rate`; app: `total_purchase_value` | `conversionValueInLocalCurrency` (UNCONFIRMED name) |
+| ROAS | compute | compute | web: `complete_payment_roas`; else compute | compute |
+| Video views | look the field up with the fields query below | look it up in the Insights field list | `video_play_actions`, `video_watched_6s` | `videoViews` (UNCONFIRMED name) |
 
 Unit traps:
 
@@ -43,6 +44,7 @@ Unit traps:
 | Meta | `actions` and `action_values` are arrays split by `action_type`; do not rely on the units of `ctr` and `cpc`. | Pick one `action_type` for every report; `ctr = clicks / impressions`, `cpc = spend / clicks`. |
 | TikTok | Metric values come back as strings; do not rely on the units of `ctr` and `cpc`. | Cast, then compute from `clicks`, `impressions`, `spend`. |
 | TikTok | Purchase value sits in `total_complete_payment_rate` despite the name (web); `total_purchase_value` is the app metric. | Cross-check one day against Ads Manager. |
+| LinkedIn | `costInLocalCurrency` and other money fields come back as text in the account currency; only `impressions` and `clicks` are returned without asking. | Cast, then compute CTR, CPC and CPM from `clicks`, `impressions`, cost. |
 
 Compute: CPM = spend / impressions x 1000; cost per conversion = spend / conversions; ROAS = conversion value / spend. Zero denominator: print `n/a`, never 0.
 
@@ -206,6 +208,24 @@ python3 ads/tools/ads.py tiktok get report/task/download/ -p task_id="<TASK_ID>"
 `task_id` comes from the first response. Poll the second command until `status` is `SUCCESS` (other values: `QUEUING`, `PROCESSING`, `FAILED`, `CANCELED`). The download format is not documented on the pages read: save the output to a file and inspect it before parsing.
 
 
+## LinkedIn report
+
+Command: `linkedin report --start DATE --end DATE [--pivot CAMPAIGN] [--fields LIST] [--granularity ALL|DAILY|MONTHLY|YEARLY] [--format json|csv] [--out FILE]`. It asks the `adAnalytics` finder for the ad account of `LINKEDIN_AD_ACCOUNT_ID` and returns one flat row per pivot value (and per day or month when the granularity is not `ALL`), with `pivot` (the URN), `id` (its last part), `start`, `end` and the metrics. The pivot is `CAMPAIGN`, `CAMPAIGN_GROUP`, `CREATIVE` or `ACCOUNT` (one pivot per call). Without `--fields` the toolkit asks for `impressions`, `clicks`, `costInLocalCurrency`, `landingPageClicks`, `externalWebsiteConversions` and `oneClickLeads`; LinkedIn returns only `impressions` and `clicks` by default and allows up to 20 fields per call. Names other than `impressions`, `clicks` and `costInLocalCurrency` were not checked against the field table of 2026-11: when a call is refused, remove fields one by one.
+
+```bash
+python3 ads/tools/ads.py linkedin report --start 2026-12-01 --end 2026-12-07 --out ads/reports/raw/linkedin-campaigns.json
+python3 ads/tools/ads.py linkedin report --start 2026-12-01 --end 2026-12-07 --pivot CREATIVE --fields impressions,clicks,costInLocalCurrency --out ads/reports/raw/linkedin-creatives.json
+python3 ads/tools/ads.py linkedin report --start 2026-12-01 --end 2026-12-07 --granularity DAILY --format csv --out ads/reports/raw/linkedin-daily.csv
+```
+
+| Fact | Value |
+|---|---|
+| Size | 15,000 rows at most per call, no paging; 45 million metric values per 5 minutes |
+| Freshness | performance data is near real time; demographic data is 24 to 48 hours late |
+| Retention | 10 years (demographics 2 years) |
+| Test account | no analytics data |
+| Attribution | the window and the conversion rules are set in Campaign Manager: state them in the report; the toolkit sets none |
+
 ## Search Console baseline
 
 Organic clicks on the same landing pages show what paid traffic adds: match `ad_group_ad.ad.final_urls` to `page` by path, and never add organic and paid clicks. Command: `gsc query --site SITE --start DATE --end DATE [--dimensions query,page] [--row-limit N] [--type web] [--data-state final|all] [--filter DIM:OP:VALUE]`. `--site` defaults to `GSC_SITE_URL`; the toolkit pages through up to `--row-limit` rows.
@@ -231,6 +251,7 @@ Q='SELECT customer.id, customer.currency_code, customer.time_zone, customer.stat
 python3 ads/tools/ads.py google search --query "$Q"
 python3 ads/tools/ads.py meta get '{account}' -p fields=currency,timezone_name,account_status
 python3 ads/tools/ads.py tiktok get advertiser/info/ -p 'advertiser_ids=["{advertiser}"]'
+python3 ads/tools/ads.py linkedin get adAccounts/{account}
 ```
 
 | Trap | Google Ads | Meta | TikTok | Rule |
@@ -244,7 +265,7 @@ python3 ads/tools/ads.py tiktok get advertiser/info/ -p 'advertiser_ids=["{adver
 
 ## Diagnosis pulls
 
-Read-only pulls for the questions the report raises. Review states of single ads are read with the calls in the launch references of the `launch-campaign` skill (`../../launch-campaign/references/google-ads.md`, `meta-ads.md`, `tiktok-ads.md`).
+Read-only pulls for the questions the report raises. Review states of single ads are read with the calls in the launch references of the `launch-campaign` skill (`../../launch-campaign/references/google-ads.md`, `meta-ads.md`, `tiktok-ads.md`, `linkedin-ads.md`).
 
 Is a Google Search campaign limited by its budget, or by its rank?
 

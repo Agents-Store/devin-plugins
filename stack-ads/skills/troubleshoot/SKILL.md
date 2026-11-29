@@ -1,6 +1,6 @@
 ---
 name: troubleshoot
-description: This skill should be used when the user reports "the ads command failed", "API error from Google Ads, Meta or TikTok", "my ad was rejected", "the key is rejected", "the MCP server is not connecting". Not for obtaining a key (init-project) or weak results (performance-report).
+description: This skill should be used when the user reports "the ads command failed", "API error from Google Ads, Meta, TikTok or LinkedIn", "my ad was rejected", "the key is rejected", "the MCP server is not connecting". Not for obtaining a key (init-project) or weak results (performance-report).
 ---
 
 # Troubleshoot the ads stack
@@ -19,7 +19,7 @@ The toolkit says what kind of failure it is through its exit code:
 | 2 | wrong usage, or a guard rail refused the call | step 4 |
 | 3 | a required key is missing; the message names it and where to get it | step 2 |
 
-Keep the request id that the message prints (Google `request-id`, TikTok `request_id`, Meta `fbtrace_id`): support and the platform's logs need it.
+Keep the request id that the message prints (Google `request-id`, TikTok `request_id`, Meta `fbtrace_id`; LinkedIn prints none, keep the whole message): support and the platform's logs need it.
 
 Do not trust an HTTP status alone. TikTok and DataForSEO answer 200 with the real verdict in the body, Google can return failures inside a partial success, and a Meta validation pass is not the ad review. The toolkit already turns these into errors; a raw `curl` does not.
 
@@ -31,7 +31,7 @@ python3 ads/tools/ads.py keys
 python3 ads/tools/ads.py --version
 ```
 
-`doctor --live` makes one cheap read-only call. `--only` takes `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`. A `rejected` row prints the service's own message and the next step; a `not configured` row prints where to get the key. For obtaining or replacing a key, use the `init-project` skill, step 3, for that one service.
+`doctor --live` makes one cheap read-only call. `--only` takes `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A `rejected` row prints the service's own message and the next step; a `not configured` row prints where to get the key. For obtaining or replacing a key, use the `init-project` skill, step 3, for that one service.
 
 If `ads/tools/ads.py` is missing or older than the plugin, run `init-project` step 1 again with `--update`.
 
@@ -50,6 +50,10 @@ If `ads/tools/ads.py` is missing or older than the plugin, run `init-project` st
 | TikTok 40105 | the access token is invalid or was revoked | authorize the app again, then `tiktok oauth-exchange` |
 | TikTok 40002 | a field is missing or a pair is invalid | `message` names the field; compare with the launch reference |
 | TikTok 40118 | the account is not allowlisted for the feature | the user asks their TikTok representative |
+| LinkedIn 401, or "the LinkedIn access token expired on DATE" | the access token lasts 60 days and no refresh token was issued, or it was revoked | `python3 ads/tools/ads.py linkedin login`, then the command with the pasted address |
+| LinkedIn 403 `ACCESS_DENIED` | the app has no Advertising API product, the member has no role on the ad account or Page, or the ad account is not added to the app | check the product and View Ad Accounts in the developer portal, and the role in Campaign Manager (LinkedIn key guide) |
+| LinkedIn 400 or 422 with `inputErrors` | a field is missing or invalid; a draft may pass what activation refuses | the message names the field and path; compare with the LinkedIn launch reference |
+| LinkedIn campaign on but `servingStatuses` is not `RUNNABLE` | billing, schedule or budget hold | `launch diagnose` names the hold and the next step |
 | 429, Meta 17 or 613 or 80004, TikTok 40100 or 40133, Google `RESOURCE_EXHAUSTED` | rate limit | wait as long as the service says; do not loop |
 | 402, "insufficient credit", "billing" | the prepaid balance of a research or generation service is empty | the user tops up; nothing else helps |
 | "model not found", a model that worked last month | the provider retired it | `python3 ads/tools/ads.py models --pick` |
@@ -117,6 +121,7 @@ Run `/mcp` to see each server's state.
 |---|---|---|
 | failed, a variable unresolved | the key is not in the session environment | `python3 ads/tools/ads.py env sync-claude`, then restart the session |
 | `tiktok-ads` needs authentication | OAuth not done or expired after 30 days; a sign-in is valid for one server path | pick the server in `/mcp` and sign in |
+| a LinkedIn server is missing | there is none: LinkedIn has no official MCP server and the plugin declares none | use the toolkit's `linkedin` commands |
 | `meta-ads` refuses the token | it needs an Employee-role system-user token with `ads_mcp_management` | generate that token; or use the toolkit's `meta` commands |
 | `dataforseo` does not start | Node 20 or later with `npx` is missing | install it; or use the toolkit's `dataforseo` commands |
 | `google-ads` does not start | `pipx` is missing | install `pipx` and Python 3.12; or use the toolkit's `google` commands |
@@ -133,7 +138,7 @@ Say so directly and name the page to open; do not try workarounds:
 - an ad account that is disabled, restricted or in review;
 - a failed payment, an unpaid balance, a missing payment method;
 - identity, business or advertiser verification;
-- an access level or allowlist the platform must grant (Google Explorer or Basic access, TikTok app review, Smart+ allowlist);
+- an access level or allowlist the platform must grant (Google Explorer or Basic access, TikTok app review, Smart+ allowlist, the LinkedIn Advertising API review and the ad account's place in the app);
 - a policy strike or a repeated disapproval that needs an appeal.
 
 ## Report

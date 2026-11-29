@@ -48,7 +48,7 @@ python3 ads/tools/ads.py meta get "{account}/adspixels" -p fields=id,name,last_f
 python3 ads/tools/ads.py tiktok get pixel/list/
 ```
 
-A pixel that never fired, or last fired weeks ago, cannot drive a conversion campaign. Write the state down plainly: "purchase event fires on Meta, nothing on TikTok". Fixing tracking is the user's work on their site; the media plan decides what is launchable without it.
+A pixel that never fired, or last fired weeks ago, cannot drive a conversion campaign. Write the state down plainly: "purchase event fires on Meta, nothing on TikTok". LinkedIn has no call for this in the toolkit: whether the Insight Tag is on the site and fires is for the user to confirm in Campaign Manager (UNCONFIRMED path), or from a page-source check of the site. Fixing tracking is the user's work on their site; the media plan decides what is launchable without it.
 
 ## Step 4: Ask only what the sources cannot answer
 

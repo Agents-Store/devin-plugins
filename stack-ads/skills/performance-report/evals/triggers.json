@@ -10,5 +10,6 @@
   {"query": "Estimate what a click will cost before we launch the search campaign.", "should_trigger": false},
   {"query": "Write the monthly sales report from the Stripe export: revenue by plan and churn.", "should_trigger": false},
   {"query": "The Meta insights call returns error 100 with subcode 1487534. What is wrong?", "should_trigger": false},
-  {"query": "Спланируй бюджет на рекламу на следующий месяц исходя из 200 тысяч рублей.", "should_trigger": false}
+  {"query": "Спланируй бюджет на рекламу на следующий месяц исходя из 200 тысяч рублей.", "should_trigger": false},
+  {"query": "Pull last week's LinkedIn campaign numbers next to Google and Meta: spend, clicks, cost per click, and what the leads cost us.", "should_trigger": true}
 ]

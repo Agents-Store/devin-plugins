@@ -1,6 +1,6 @@
 ---
 name: ad-copy
-description: This skill should be used when the user asks to "write ad copy", "write headlines and descriptions", "shorten these ad texts", "more ad text variants", or needs texts for Google, Meta or TikTok ads. Text only. For images and video use ad-creatives, for creating ads launch-campaign.
+description: This skill should be used when the user asks to "write ad copy", "write headlines and descriptions", "shorten these ad texts", "more ad text variants", or needs texts for Google, Meta, TikTok or LinkedIn ads. Text only. For images and video use ad-creatives, for creating ads launch-campaign.
 ---
 
 # Ad copy
@@ -55,6 +55,13 @@ The platform assembles ads from the pool, so every headline must make sense next
 - The call to action comes from TikTok's list. Links in the text are not clickable, and hashtags are allowed only for commercial or sponsored challenges and not at all for age-restricted products: leave them out.
 - The video carries the message. The text supports it; it does not repeat it.
 
+### LinkedIn
+
+- Introductory text at 150 characters or less (3,000 is the hard limit), hook first; headline at 70 or less; one description of 100 or less, which only some placements show.
+- The audience is working people deciding for a business: say the outcome and the proof in business terms, one idea per ad. No emoji for decoration (10 are allowed), no capitals for emphasis.
+- The call to action comes from LinkedIn's list (Learn More, Sign Up, Request Demo, Download and so on); the destination URL is the landing page of the plan.
+- Legally required wording goes into the introductory text.
+
 For Performance Max, Demand Gen, display and video formats the reference lists each field and count.
 
 ## Step 3: Keep every claim provable
@@ -72,7 +79,7 @@ Write natively in each target language; do not translate word for word. Characte
 
 ## Step 5: Save the copy pack
 
-One file per platform, named `ads/plan/copy/google.json`, `meta.json`, `tiktok.json`:
+One file per platform, named `ads/plan/copy/google.json`, `meta.json`, `tiktok.json`, `linkedin.json`:
 
 ```json
 {
@@ -111,11 +118,11 @@ One file per platform, named `ads/plan/copy/google.json`, `meta.json`, `tiktok.j
 }
 ```
 
-A TikTok pack has `display_name` and `ads` with `name`, `ad_text`, `call_to_action` and `landing_page_url`.
+A TikTok pack has `display_name` and `ads` with `name`, `ad_text`, `call_to_action` and `landing_page_url`. A LinkedIn pack has `ads` with `name`, `introductory_text`, `headline`, `description`, `call_to_action` and `landing_page_url`.
 
 ## Step 6: Count before handing over
 
-A text one character over the limit fails the API call or is cut on screen, so count with a program, never by eye. This check reads the three packs and counts the way each platform does (wide East Asian characters and emoji count twice on Google and TikTok):
+A text one character over the limit fails the API call or is cut on screen, so count with a program, never by eye. This check reads the four packs and counts the way each platform does (wide East Asian characters and emoji count twice on Google and TikTok):
 
 ```bash
 python3 - <<'EOF'
@@ -136,7 +143,7 @@ def load(name):
     path = Path("ads/plan/copy") / name
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
-google, meta, tiktok = load("google.json"), load("meta.json"), load("tiktok.json")
+google, meta, tiktok, linkedin = load("google.json"), load("meta.json"), load("tiktok.json"), load("linkedin.json")
 check("google business_name", google.get("business_name"), 25, True)
 for group in google.get("ad_groups", []):
     for text in group.get("headlines", []):
@@ -158,6 +165,10 @@ for ad in meta.get("ads", []):
 check("tiktok display_name", tiktok.get("display_name"), 20, True)
 for ad in tiktok.get("ads", []):
     check("tiktok ad_text " + ad.get("name", ""), ad.get("ad_text"), 100, True)
+for ad in linkedin.get("ads", []):
+    check("linkedin introductory_text " + ad.get("name", ""), ad.get("introductory_text"), 150)
+    check("linkedin headline " + ad.get("name", ""), ad.get("headline"), 70)
+    check("linkedin description " + ad.get("name", ""), ad.get("description"), 100)
 print("checked")
 EOF
 ```

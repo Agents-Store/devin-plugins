@@ -54,6 +54,17 @@ GOOGLE_PLAN_KINDS = {
     "adGroupBidModifierOperation", "adGroupLabelOperation", "adGroupAdLabelOperation",
     "assetOperation", "assetSetOperation", "assetSetAssetOperation", "assetGroupOperation", "assetGroupAssetOperation",
     "assetGroupSignalOperation", "assetGroupListingGroupFilterOperation", "audienceOperation", "labelOperation"}
+# LinkedIn: a path is plain segments (a URN may appear percent-encoded), with at most ?action=NAME.
+LINKEDIN_SEGMENT = r"(?:[A-Za-z0-9_{}.:-]|%3[Aa])+"
+LINKEDIN_PATH = re.compile(LINKEDIN_SEGMENT + "(?:/" + LINKEDIN_SEGMENT + r")*(?:\?action=[A-Za-z]+)?")
+LINKEDIN_ACCOUNT_URN = re.compile(r"urn:li:sponsoredAccount:([A-Za-z0-9_{}]+)")
+# The objects of an ad account that a plan creates and a command switches: (name, the field that holds the status).
+LINKEDIN_KINDS = {"adCampaignGroups": ("campaignGroup", "status"), "adCampaigns": ("campaign", "status"),
+                  "creatives": ("creative", "intendedStatus")}
+# Every status that does not deliver. Anything else, ACTIVE or a word nobody knows, counts as switching on.
+LINKEDIN_OFF = ("DRAFT", "PAUSED", "ARCHIVED", "CANCELED", "PENDING_DELETION", "REMOVED", "COMPLETED")
+LINKEDIN_PLAN_ROUTES = ("adAccounts/{account}/adCampaignGroups", "adAccounts/{account}/adCampaigns",
+                        "adAccounts/{account}/creatives", "posts", "images?action=initializeUpload")
 META_PLAN_EDGES = ("campaigns", "adsets", "adcreatives", "ads", "adimages", "advideos")
 TIKTOK_PLAN_ROUTES = ("campaign/create", "adgroup/create", "ad/create", "smart_plus/campaign/create",
                       "smart_plus/adgroup/create", "smart_plus/ad/create", "creative/portfolio/create",
@@ -497,4 +508,143 @@ def tiktok_request(path, body, config, activate=False, plan=False):
         _check_total(value, config, route)
     elif budget not in (None, ""):
         amount(budget, route)
+    return summary
+
+
+# ── LinkedIn ─────────────────────────────────────────────────────────────
+
+def linkedin_path(path):
+    """A REST path as the guard rails need it: plain segments, parameters elsewhere, at most ?action=NAME."""
+    route = str(path).strip("/")
+    if not route or not LINKEDIN_PATH.fullmatch(route) or any(part in (".", "..") for part in route.split("?")[0].split("/")):
+        raise Refused("the path %r is not a plain LinkedIn API path" % path,
+                      "write it as in the documentation, for example adAccounts/{account}/adCampaigns; "
+                      "parameters go into -p or into the body")
+    return route
+
+
+def _linkedin_walk(value, found, keys):
+    """Values stored under one of keys, at any depth of a body."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in keys:
+                found.append((key, item))
+            else:
+                _linkedin_walk(item, found, keys)
+    elif isinstance(value, list):
+        for item in value:
+            _linkedin_walk(item, found, keys)
+    return found
+
+
+def _linkedin_strings(value):
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in _linkedin_strings(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in _linkedin_strings(item)]
+    return [value] if isinstance(value, str) else []
+
+
+def _linkedin_budget_keys(value):
+    """A budget is written whole, {"amount": ..., "currencyCode": ...}: a dotted key would hide the amount from the check."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if str(key).startswith(("dailyBudget.", "totalBudget.")):
+                raise Refused("the update sets %r, a part of a budget" % key, "write the whole budget object under dailyBudget or totalBudget")
+            _linkedin_budget_keys(item)
+    elif isinstance(value, list):
+        for item in value:
+            _linkedin_budget_keys(item)
+
+
+def _linkedin_money(item, where, config):
+    if not isinstance(item, dict) or "amount" not in item:
+        raise Refused("%s: a budget is {\"amount\": \"10.00\", \"currencyCode\": \"USD\"}, got %r" % (where, item))
+    number = amount(item["amount"], where)
+    code = str(item.get("currencyCode") or "").upper()
+    currency = str(config.get("project", {}).get("currency", "USD")).upper()
+    if not code or code != currency:
+        raise Refused("%s: the budget is in %s but the currency of the ceilings is %s" % (where, code or "no currency", currency),
+                      "write currencyCode as in the ad account, and keep project.currency (or project.currencies.linkedin) "
+                      "in ads/config.json the same")
+    return number
+
+
+def linkedin_request(method, path, body, config, activate=False, plan=False, account=None):
+    """Judge a LinkedIn write. method: POST (create), PARTIAL_UPDATE (patch) or DELETE.
+
+    account: the ad account id of ads/.env; a path or a body that names another one is refused.
+    """
+    method = str(method).upper()
+    if method not in ("POST", "PARTIAL_UPDATE", "DELETE"):
+        raise Refused("LinkedIn writes are POST, PARTIAL_UPDATE and DELETE, not %s" % method)
+    if body is not None and not isinstance(body, dict):
+        raise Refused("a LinkedIn request body is one JSON object")
+    body = body or {}
+    route = linkedin_path(path)
+    base = route.partition("?")[0]
+    segments = base.split("/")
+    in_account = segments[0] == "adAccounts" and len(segments) > 1
+    if in_account and segments[1] != "{account}" and (not segments[1].isdigit() if account is None else segments[1] != str(account)):
+        raise Refused("the path names ad account %s, but ads/.env holds another one" % segments[1],
+                      "write {account} in the path; to work on another account, change LINKEDIN_AD_ACCOUNT_ID")
+    for named in LINKEDIN_ACCOUNT_URN.findall("\n".join(_linkedin_strings(body))):
+        if named != "{account}" and account is not None and named != str(account):
+            raise Refused("the body names ad account %s, but ads/.env holds another one" % named,
+                          "write {account_urn} in the body: the toolkit fills in the account of LINKEDIN_AD_ACCOUNT_ID")
+    shape = "/".join(["adAccounts", "{account}"] + segments[2:]) if in_account else base
+    if route.partition("?")[2]:
+        shape += "?" + route.partition("?")[2]
+    kind, field = LINKEDIN_KINDS.get(segments[2], (None, None)) if in_account and len(segments) >= 3 else (None, None)
+    summary = {"creates": None, "activates": False, "daily_budget": None, "total_budget": None}
+    if plan and method != "POST":
+        raise Refused("this step %s %s, an object that already exists, and %s"
+                      % ("changes" if method == "PARTIAL_UPDATE" else "removes", route, ONLY_CREATES),
+                      "send that change as a single command, linkedin patch or linkedin delete, shown to the user first")
+    if method == "DELETE":
+        if not (kind and len(segments) == 4):
+            raise Refused("linkedin delete removes a campaign group, a campaign or a creative of the ad account, not %s" % route,
+                          "write adAccounts/{account}/adCampaigns/ID (a draft only: anything else is archived with linkedin patch)")
+        return summary
+    if plan and shape not in LINKEDIN_PLAN_ROUTES:
+        raise Refused("this step sends %s, which is no part of a new campaign, and %s campaigns and what hangs under them"
+                      % (route, ONLY_CREATES), "send it as a single command, linkedin post PATH --data @FILE, shown to the user first")
+    fields = body
+    if method == "PARTIAL_UPDATE":
+        patch = body.get("patch")
+        if not isinstance(patch, dict) or not isinstance(patch.get("$set"), dict) or not patch["$set"]:
+            raise Refused("an update is {\"patch\": {\"$set\": {...}}}", "write the fields to change under $set")
+        _linkedin_budget_keys(patch)
+    statuses = [value for _, value in _linkedin_walk(fields, [], ("status", "intendedStatus"))]
+    if method == "POST" and base == "adAccounts":
+        if body.get("test") is not True:
+            raise Refused("an ad account is created here only as a test account (\"test\": true)",
+                          "real ad accounts are created in Campaign Manager; use linkedin create-test-account")
+        summary["creates"] = "test account"
+    elif method == "POST" and kind and len(segments) == 3:
+        summary["creates"] = kind
+        if body.get(field) != "DRAFT" or any(value != "DRAFT" for value in statuses):
+            raise Refused("%s would be created with %s %r" % (route, field, body.get(field)),
+                          "create it with \"%s\": \"DRAFT\" and switch it on with launch activate" % field)
+    elif method == "POST" and base == "posts":
+        summary["creates"] = "post"
+        distribution = body.get("distribution")
+        if not (isinstance(distribution, dict) and distribution.get("feedDistribution") == "NONE"):
+            raise Refused("this post would appear on the Company Page: it needs \"distribution\": {\"feedDistribution\": \"NONE\"}",
+                          "an ad creative uses a sponsored (dark) post that no feed shows")
+    elif base == "images" and route.endswith("?action=initializeUpload"):
+        summary["creates"] = "image"
+    elif any(value not in LINKEDIN_OFF for value in statuses):
+        summary["activates"] = True
+        if not activate:
+            raise Refused("this call switches %s on (status %s)" % (route, ", ".join(repr(v) for v in statuses)),
+                          "add --activate if spend should start; launch activate does it for what a plan created")
+    for key, item in _linkedin_walk(fields, [], ("dailyBudget", "totalBudget")):
+        value = _linkedin_money(item, "%s %s" % (route, key), config)
+        if key == "dailyBudget":
+            summary["daily_budget"] = max(value, summary["daily_budget"] or 0.0)
+            _check_budget(value, config, route)
+        else:
+            summary["total_budget"] = max(value, summary["total_budget"] or 0.0)
+            _check_total(value, config, route)
     return summary

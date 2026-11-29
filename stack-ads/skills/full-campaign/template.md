@@ -11,7 +11,7 @@ A ticked gate is history, not approval. It records what was decided for the plan
 ## 0. Setup (`init-project`)
 
 - [ ] `ads/` workspace created, `ads/.env` ignored by git
-- [ ] Platforms chosen: Google Ads / Meta / TikTok
+- [ ] Platforms chosen: Google Ads / Meta / TikTok / LinkedIn
 - [ ] Keys verified with `doctor --live` (list the working services)
 - [ ] `project` block of `ads/config.json` filled: name, url, markets, languages, currency of the ad accounts
 - [ ] Budget ceiling set by the user in `ads/config.json` (`guardrails.max_daily_budget`)

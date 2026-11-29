@@ -10,5 +10,6 @@
   {"query": "All keys are set. Research what our competitors run in the Meta Ad Library for 'project management software' in Germany.", "should_trigger": false},
   {"query": "Set up a new Next.js project with Tailwind and add an .env.example with the Stripe and Postgres keys we need.", "should_trigger": false},
   {"query": "Create the campaign in Meta from ads/launch/de_meta_trial.json, run the dry run first and show me the result.", "should_trigger": false},
-  {"query": "Сделай отчёт по рекламе за прошлую неделю: сколько потратили в Google и Meta и сколько стоила заявка.", "should_trigger": false}
+  {"query": "Сделай отчёт по рекламе за прошлую неделю: сколько потратили в Google и Meta и сколько стоила заявка.", "should_trigger": false},
+  {"query": "I want to advertise on LinkedIn too. Our developer app is approved for the Advertising API; which values go into ads/.env and how do I sign in so the toolkit can use the account?", "should_trigger": true}
 ]

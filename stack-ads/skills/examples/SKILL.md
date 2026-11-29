@@ -1,7 +1,7 @@
 ---
 name: examples
 description: Complete walkthroughs of advertising a project with stack-ads, from getting the first key to a weekly review of running campaigns.
-argument-hint: "[first-keys | google-search | meta-tiktok-video | weekly-review]"
+argument-hint: "[first-keys | google-search | meta-tiktok-video | linkedin-b2b | weekly-review]"
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 End-to-end scenarios that show how the skills and the toolkit fit together on a real task. Each one is a sequence of decisions and commands with the points where the user must approve.
 
-Requested scenario: `$ARGUMENTS`. If it is one of `first-keys`, `google-search`, `meta-tiktok-video` or `weekly-review`, read `references/scenarios/` plus that name plus `.md`. If it is empty or matches none of them, show the table and ask which one fits.
+Requested scenario: `$ARGUMENTS`. If it is one of `first-keys`, `google-search`, `meta-tiktok-video`, `linkedin-b2b` or `weekly-review`, read `references/scenarios/` plus that name plus `.md`. If it is empty or matches none of them, show the table and ask which one fits.
 
 ## Scenarios
 
@@ -18,6 +18,7 @@ Requested scenario: `$ARGUMENTS`. If it is one of `first-keys`, `google-search`,
 | [First keys](references/scenarios/first-keys.md) | nothing is set up; the user wants to know what to get and where | `init-project` |
 | [Google Search for a SaaS](references/scenarios/google-search.md) | a product people already search for; first campaign with a small budget | `product-brief`, `market-research`, `media-plan`, `ad-copy`, `launch-campaign` |
 | [Meta and TikTok with generated video](references/scenarios/meta-tiktok-video.md) | a visual consumer product; images and a short video are generated | `ad-creatives`, `launch-campaign` |
+| [LinkedIn for a B2B product](references/scenarios/linkedin-b2b.md) | a product sold to marketing teams; sign-in, the test ad account, drafts, the first diagnosis | `init-project`, `market-research`, `launch-campaign` |
 | [Weekly review](references/scenarios/weekly-review.md) | campaigns have run for a week; decide what to stop, fix and shift | `performance-report`, `launch-campaign` |
 
 Walk through the chosen scenario as an explanation. The files use an invented product and example values, so nothing in them is run as written. Run a command on the user's own project only when the user asks to apply the scenario to it, and then every dry run, apply and activation stops for a fresh, specific approval under the money rules of `launch-campaign`: running this skill is not approval.

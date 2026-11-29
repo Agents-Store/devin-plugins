@@ -12,5 +12,6 @@
   {"query": "Write 5 TikTok ad texts under 60 characters for the bottle.", "should_trigger": false},
   {"query": "Сгенерируй баннеры 1:1 и 9:16 для рекламы бутылки в стиле нашего бренда.", "should_trigger": false},
   {"query": "Who is our target audience? Describe the customer segments and their pains for the ads brief, from the README and the site.", "should_trigger": false},
-  {"query": "Which blog keywords should we rank for organically? Estimate search volume and keyword difficulty for content planning.", "should_trigger": false}
+  {"query": "Which blog keywords should we rank for organically? Estimate search volume and keyword difficulty for content planning.", "should_trigger": false},
+  {"query": "Which job functions, seniorities and company sizes should we target on LinkedIn for a planning tool sold to marketing teams? find the ids and check the audience is big enough.", "should_trigger": true}
 ]

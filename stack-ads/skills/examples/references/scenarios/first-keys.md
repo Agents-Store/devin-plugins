@@ -11,7 +11,7 @@ python3 ads/tools/ads.py keys
 python3 ads/tools/ads.py doctor
 ```
 
-`doctor` lists ten services as "not configured" and prints, for each, where the key comes from and which guide in `ads/tools/guides/` covers it.
+`doctor` lists eleven services as "not configured" and prints, for each, where the key comes from and which guide in `ads/tools/guides/` covers it.
 
 ## 2. Ask once what the user wants to do
 
@@ -75,7 +75,7 @@ Restart the session and check `/mcp`. The `firecrawl` server works with the key 
 
 ## 7. Report
 
-"Working: Firecrawl, Gemini, Google Ads, Search Console. Skipped: Apify, DataForSEO, OpenAI, fal.ai, Meta, TikTok. Budget ceiling 30 EUR a day. Next: the product brief."
+"Working: Firecrawl, Gemini, Google Ads, Search Console. Skipped: Apify, DataForSEO, OpenAI, fal.ai, Meta, TikTok, LinkedIn. Budget ceiling 30 EUR a day. Next: the product brief."
 
 ## What this scenario shows
 

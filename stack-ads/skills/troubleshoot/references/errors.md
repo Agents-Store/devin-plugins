@@ -9,6 +9,7 @@ Use this file when a toolkit command, an API call or an MCP server returns an er
 - Search Console
 - Meta
 - TikTok
+- LinkedIn
 - OpenAI
 - Gemini
 - fal.ai
@@ -20,7 +21,7 @@ Use this file when a toolkit command, an API call or an MCP server returns an er
 
 ## First steps for any failure
 
-1. Check the one service. `doctor --live` makes one cheap read-only call and, for a missing or rejected key, prints where to get one. `--only` takes `firecrawl, apify, dataforseo, openai, gemini, fal, google, gsc, meta, tiktok`.
+1. Check the one service. `doctor --live` makes one cheap read-only call and, for a missing or rejected key, prints where to get one. `--only` takes `firecrawl, apify, dataforseo, openai, gemini, fal, google, gsc, meta, tiktok, linkedin`.
 
 ```bash
 python3 ads/tools/ads.py doctor --live --only google,gsc
@@ -28,7 +29,7 @@ python3 ads/tools/ads.py keys
 ```
 
 2. Read the toolkit exit code: 1 = the service returned an error, the message carries its code and text, find it below; 2 = wrong usage or a guard rail refused the call (spend ceiling, not paused, budget above `guardrails.max_daily_budget`), fix the command; whether a ceiling in `ads/config.json` is raised is the user's decision, never a way past the refusal; 3 = a required key is missing, fill it in `ads/.env` (`keys` shows which; for MCP also run `env sync-claude`).
-3. Do not trust the HTTP status alone: TikTok and DataForSEO answer HTTP 200 with the real status in the body, Google Ads with `partialFailure` returns failures inside a success, a Meta `validate_only` pass is not the final ad review.
+3. Do not trust the HTTP status alone: TikTok and DataForSEO answer HTTP 200 with the real status in the body, LinkedIn answers a create with an empty body and the new id in a header, Google Ads with `partialFailure` returns failures inside a success, a Meta `validate_only` pass is not the final ad review.
 4. After a write that ended in a timeout or a server error, do not repeat it at once: the platform may have applied it. Read back what exists first (`launch status`, the ledger, a read call by name).
 5. Keep the request id with the report: Google Ads header `request-id`; TikTok `request_id` in the body; OpenAI header `x-request-id`; fal.ai header `x-fal-request-id` and the queue `request_id`; DataForSEO `tasks[].id` with `tasks[].status_code`; Apify the run `id`. Meta, Firecrawl, Gemini and Search Console document none in the notes: keep the full error body.
 
@@ -163,6 +164,29 @@ Read the state with `tiktok get ad/review_info/ -p 'ad_ids=["AD_ID"]'`: `review_
 | `AD_STATUS_TRANSCODING_FAIL`; `AD_STATUS_MUSIC_AUTHORIZATION_MISSING`, `AD_STATUS_ASSET_AUTHORIZATION_LOST` | video not processed; audio or asset rights missing | re-encode and upload again; replace the audio or asset |
 | ad with a Custom Identity fails (error text not in the notes) | since 2026-01-15 non-Spark Custom Identity ads cannot be created on TikTok placements | use a Spark identity (`TT_USER`, `BC_AUTH_TT`) |
 
+## LinkedIn
+
+Reference: `https://learn.microsoft.com/en-us/linkedin/marketing/getting-started` and the pages of the LinkedIn launch reference, section 8. The toolkit prints an error as `LinkedIn error STATUS CODE (serviceErrorCode N): message [field: reason]`. LinkedIn sends no request id the toolkit reads: keep the whole message. Facts read 2026-11-29; a cause marked UNCONFIRMED was not found on an official page.
+
+| What you see | Cause | Fix |
+|---|---|---|
+| "the LinkedIn access token expired on DATE" (before any request) | `LINKEDIN_TOKEN_EXPIRES` has passed and there is no refresh token | `python3 ads/tools/ads.py linkedin login`, open the link, then the same command with the pasted address |
+| HTTP 401 `REVOKED_ACCESS_TOKEN` or similar | the token is invalid, expired or was revoked (the member changed their password, or the app was disabled) | the same sign-in again |
+| `LinkedIn did not accept the refresh token` | the refresh token expired (365 days) or was revoked | the same sign-in again |
+| `LinkedIn did not accept the code` | the code works once and for 30 minutes; the redirect URL differs from the registered one | run `linkedin login` again and use the new address; make `LINKEDIN_REDIRECT_URI` equal the Auth tab value |
+| HTTP 403 `ACCESS_DENIED`, "Not enough permissions" | the Advertising API product is not approved, a scope is missing (`rw_ads`, `r_ads_reporting`, `w_organization_social`), the member has no role on the ad account (a campaign needs Campaign manager, a creative Creative manager) or no Page role for posts, or the ad account is not added to the app | check the Products tab, View Ad Accounts, Manage access in Campaign Manager; sign in again after a scope change |
+| HTTP 400 or 422 with `inputErrors` | a field is missing or invalid; which status LinkedIn uses is UNCONFIRMED | the message gives the field path and the reason: fix that field |
+| activation refused after a clean draft | the checks a draft postpones: audience below 300 members, a budget or bid out of range, an empty field | read the message; widen the audience or move the budget into the range of `adBudgetPricing` |
+| HTTP 404 | the object does not exist or belongs to another ad account | check the id and `LINKEDIN_AD_ACCOUNT_ID`; on removal the toolkit skips it |
+| HTTP 426 or an error about `LinkedIn-Version` | the version in `api.linkedin` of `ads/config.json` is no longer supported (UNCONFIRMED code) | set a newer month, for example the current one |
+| HTTP 429 | throttled; the limits are not published on the pages read (UNCONFIRMED) | wait, serialize writes |
+| HTTP 5xx | LinkedIn-side; a write may have landed | for a read retry later; for a write look in Campaign Manager by name before repeating; the toolkit marks the step uncertain |
+| "the body names ad account ... but ads/.env holds another one" | a path or body carries another account's id or URN | write `{account}` or `{account_urn}` |
+| "this post would appear on the Company Page" | a post without `feedDistribution` `NONE` | make it a dark post |
+| `launch diagnose`: `servingStatuses` other than `RUNNABLE` | a hold: billing, a start or end date, a budget; the full list of values is UNCONFIRMED | read the named hold; fix billing in Campaign Manager, Billing; move the schedule |
+| creative `review` rejected | policy rejection; the reasons come in the review | fix the post or the creative, create a new one |
+| the test ad account serves nothing | by design: it never serves and is never billed | use a real ad account to deliver |
+
 ## OpenAI
 
 Reference: `https://developers.openai.com/api/docs/guides/error-codes`. Retry 429 rate, 500, 503 with backoff; never retry 401, 403, spend limits or 400 moderation. Classify a 429 by `error.code` first.
@@ -294,6 +318,7 @@ Window 2026-11-14 to 2027-05-14. The ids are a snapshot of 2026-11-14; run `mode
 | 2027-01-04 | fal.ai | all Wan 2.2 and Wan VACE endpoints retired | `minimax/h3-max/*`, `fal-ai/wan/v2.7/*` |
 | 2027-01-06 | OpenAI | `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` shut down (the announced successor is not served by the speech endpoint) | `speech --provider gemini` or `fal` |
 | 2027-01-14 | OpenAI | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini` shut down | `models --pick` |
+| 2027-01-15 | LinkedIn | Marketing API version 202601 is sunset; a call with it fails | `api.linkedin` in `ads/config.json` stays at 202611 or newer |
 | 2027-02 (tentative month) | Google Ads | API v23 requests fail | use v26 or newer |
 | 2027-02-10 | OpenAI | `gpt-image-2` shut down | `models --pick` |
 | 2027-02-23 | Meta | API v25 expires | v26 or v27 |

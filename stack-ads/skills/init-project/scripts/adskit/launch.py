@@ -22,11 +22,13 @@ import urllib.error
 from datetime import datetime
 from pathlib import Path
 
-from . import google, guards, meta, tiktok
+from . import google, guards, linkedin, meta, tiktok
 from .core import AdsError, HttpError, Refused, append_jsonl, b64_file, now, read_jsonl
 
 STEP_KINDS = ("google.mutate", "meta.post", "meta.upload_image", "meta.upload_video",
-              "tiktok.post", "tiktok.upload_video", "tiktok.upload_image")
+              "tiktok.post", "tiktok.upload_video", "tiktok.upload_image", "linkedin.post", "linkedin.upload_image")
+UPLOADS = ("meta.upload_image", "meta.upload_video", "tiktok.upload_video", "tiktok.upload_image", "linkedin.upload_image")
+POSTS = ("meta.post", "tiktok.post", "linkedin.post")
 RE_REF = re.compile(r"\{\{\s*([A-Za-z0-9_-]+)\.([A-Za-z0-9_.-]+)\s*\}\}")
 RE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
 META_TYPES = {"campaigns": "campaign", "adsets": "adset", "ads": "ad", "adcreatives": "creative"}
@@ -34,11 +36,20 @@ SELF = "python3 ads/tools/ads.py"
 # The ids a plan is aimed at: a dry run holds only for the account it looked at.
 ACCOUNT_KEYS = {"google": ("GOOGLE_ADS_CUSTOMER_ID", "GOOGLE_ADS_LOGIN_CUSTOMER_ID"),
                 "meta": ("META_AD_ACCOUNT_ID", "META_PAGE_ID", "META_PIXEL_ID", "META_INSTAGRAM_USER_ID"),
-                "tiktok": ("TIKTOK_ADVERTISER_ID", "TIKTOK_PIXEL_ID")}
+                "tiktok": ("TIKTOK_ADVERTISER_ID", "TIKTOK_PIXEL_ID"),
+                "linkedin": ("LINKEDIN_AD_ACCOUNT_ID", "LINKEDIN_ORGANIZATION_ID")}
 # What activate, pause and remove act on, parents first.
 SWITCHED = {"google": ("campaigns", "adGroups", "assetGroups", "adGroupAds"),
             "meta": ("campaign", "adset", "ad"),
-            "tiktok": ("campaign", "adgroup", "ad")}
+            "tiktok": ("campaign", "adgroup", "ad"),
+            "linkedin": ("campaignGroup", "campaign", "creative")}
+
+
+def known(platform):
+    """A platform the engine handles. Every branch below names its platform; none of them is the default for the rest."""
+    if platform not in SWITCHED:
+        raise Refused("unknown platform %r: this toolkit launches on %s" % (platform, ", ".join(SWITCHED)))
+    return platform
 
 
 class Unresolved(Exception):
@@ -63,8 +74,8 @@ def load_plan(path):
     if not RE_NAME.fullmatch(str(plan["name"])):
         # The name becomes a file name and the key of the plan in the ledger.
         raise Refused("the plan name %r must be a plain name: letters, digits, _ and -, at most 80 characters" % plan["name"])
-    if plan["platform"] not in ("google", "meta", "tiktok"):
-        raise Refused("platform must be google, meta or tiktok")
+    if plan["platform"] not in SWITCHED:
+        raise Refused("platform must be google, meta, tiktok or linkedin")
     if not isinstance(plan["steps"], list):
         raise Refused("\"steps\" must be a list")
     seen = set()
@@ -199,7 +210,7 @@ def fingerprint(ctx, doc):
     """
     return _sha({"plan": doc,
                  "files": {step["id"]: step_files(step) for step in doc["steps"]},
-                 "account": {name: ctx.key(name, required=False) for name in ACCOUNT_KEYS[doc["platform"]]},
+                 "account": {name: ctx.key(name, required=False) for name in ACCOUNT_KEYS[known(doc["platform"])]},
                  "currency": _currency(ctx, doc["platform"])})
 
 
@@ -209,6 +220,27 @@ def _ref(value):
     """The step a whole-value reference such as {{campaign.id}} points at."""
     match = RE_REF.fullmatch(value.strip()) if isinstance(value, str) else None
     return match.group(1) if match else None
+
+
+def _inner_ref(value):
+    """The first step a reference inside a text such as urn:li:sponsoredCampaignGroup:{{group.id}} points at."""
+    match = RE_REF.search(value) if isinstance(value, str) else None
+    return match.group(1) if match else None
+
+
+def _li_amount(budget, where):
+    """A LinkedIn budget {"amount": "10.00", "currencyCode": ...} in whole currency units, 0 when there is none."""
+    if budget in (None, ""):
+        return 0.0
+    return guards.amount(budget.get("amount") if isinstance(budget, dict) else budget, where)
+
+
+def linkedin_route(args):
+    """The path of a LinkedIn step with its account written as {account}, to compare with the routes of a plan."""
+    parts = str(args.get("path", "")).strip("/").split("/")
+    if parts[0] == "adAccounts" and len(parts) > 1:
+        parts[1] = "{account}"
+    return "/".join(parts)
 
 
 def plan_budgets(ctx, doc):
@@ -256,6 +288,14 @@ def plan_budgets(ctx, doc):
                 tops[step["id"]] = pair
             else:
                 loose[0], loose[1] = loose[0] + pair[0], loose[1] + pair[1]
+        elif step["do"] == "linkedin.post":
+            body, route = args.get("body") or {}, linkedin_route(args)
+            daily, total = _li_amount(body.get("dailyBudget"), where), _li_amount(body.get("totalBudget"), where)
+            if route.endswith("/adCampaignGroups"):
+                tops[step["id"]] = [0.0, total]             # a group budget caps what its campaigns spend in total
+            elif route.endswith("/adCampaigns"):
+                loose[0] += daily
+                below.append((_inner_ref(body.get("campaignGroup")), [0.0, total]))
     sums = []
     for index in (0, 1):
         value = loose[index] + sum(pair[index] for pair in tops.values())
@@ -273,6 +313,7 @@ def uncapped(doc):
     """
     found = []
     campaigns, children, groups, ads = {}, [], set(), []
+    li_groups, li_campaigns = {}, set()
 
     def limited(value, where):
         return value not in (None, "") and guards.amount(value, where) > 0      # "0.0" and " 0 " are no budget either
@@ -313,6 +354,21 @@ def uncapped(doc):
                 campaigns[step["id"]] = capped
             elif "ad" in parts:
                 ads.append((step["id"], _ref(body.get("adgroup_id")), "an ad group"))
+        elif step["do"] == "linkedin.post":
+            body, route = args.get("body") or {}, linkedin_route(args)
+            if route.endswith("/adCampaignGroups"):
+                li_groups[step["id"]] = limited(_li_amount(body.get("totalBudget"), where), where)
+            elif route.endswith("/adCampaigns"):
+                own = (limited(_li_amount(body.get("dailyBudget"), where), where)
+                       or limited(_li_amount(body.get("totalBudget"), where), where))
+                li_campaigns.add(step["id"])
+                if not own and not li_groups.get(_inner_ref(body.get("campaignGroup"))):
+                    found.append("campaign %s has no budget and neither has its campaign group: it would spend without a limit"
+                                 % step["id"])
+            elif route.endswith("/creatives") and _inner_ref(body.get("campaign")) not in li_campaigns:
+                found.append("creative %s joins a campaign this plan does not create: what it may spend would come from a "
+                             "budget the plan neither sets nor checks. Add it with single commands, each shown to the user "
+                             "first" % step["id"])
     elsewhere = ("what it may spend would come from a budget the plan neither sets nor checks. "
                  "Add it with single commands, each shown to the user first")
     for step, parent, capped, word in children:
@@ -554,6 +610,22 @@ def run_step(ctx, step, args, yes, own=()):
     if do == "tiktok.upload_image":
         out = tiktok.upload_image(ctx, args["file"], yes=yes)
         return ({}, [], "file found, %d bytes" % out["bytes"]) if not yes else (out, [], "uploaded %s" % out.get("image_id"))
+    if do == "linkedin.post":
+        route = args.get("path", "").strip("/")
+        out = linkedin.post(ctx, route, args.get("body"), yes=yes, plan=True)
+        if not yes:
+            return {}, [], "checked by the toolkit only (LinkedIn has no validate mode)"
+        result = dict(out["data"] or {})
+        result["id"] = out["id"]
+        kind = linkedin.entity_type(route)
+        made = [{"platform": "linkedin", "type": kind, "id": out["id"]}] if kind and out["id"] else []
+        return result, made, "created %s" % (out["id"] or "(no id in the answer)")
+    if do == "linkedin.upload_image":
+        out = linkedin.upload_image(ctx, args["file"], yes=yes)
+        if not yes:
+            return {}, [], "file found, %d bytes" % out["bytes"]
+        # The image stays in the organization's library after a rollback: LinkedIn offers no delete in the API used here.
+        return out, [{"platform": "linkedin", "type": "image", "id": out["image"]}], "uploaded %s" % out["image"]
     raise Refused("unknown step kind %s" % do)
 
 
@@ -577,11 +649,13 @@ def describe(step):
     if do == "google.mutate":
         kinds = [next(iter(op)) for op in args.get("mutateOperations", []) if isinstance(op, dict) and op]
         return "%d operations: %s" % (len(kinds), ", ".join(sorted(set(k.replace("Operation", "") for k in kinds))))
-    if do in ("meta.post", "tiktok.post"):
+    if do in POSTS:
         body = args.get("params") or args.get("body") or {}
         label = body.get("name") or body.get("campaign_name") or body.get("adgroup_name") or ""
         return "POST %s %s" % (args.get("path", ""), ("(%s)" % label) if label else "")
-    return "upload %s" % (args.get("file") or args.get("url"))
+    if do in UPLOADS:
+        return "upload %s" % (args.get("file") or args.get("url"))
+    raise Refused("unknown step kind %s" % do)
 
 
 # ── commands ─────────────────────────────────────────────────────────────
@@ -591,7 +665,11 @@ def account_line(ctx, platform):
         return "Google Ads account %s" % google.customer_id(ctx)
     if platform == "meta":
         return "Meta ad account %s, Page %s" % (meta.account(ctx), ctx.key("META_PAGE_ID", required=False) or "not set")
-    return "TikTok advertiser %s" % tiktok.advertiser(ctx)
+    if platform == "tiktok":
+        return "TikTok advertiser %s" % tiktok.advertiser(ctx)
+    if platform == "linkedin":
+        return "LinkedIn ad account %s" % linkedin.account(ctx)
+    raise Refused("unknown platform %r" % platform)
 
 
 def plan(ctx, path):
@@ -614,7 +692,8 @@ def plan(ctx, path):
 
     lines.append("PRECHECK")
     try:
-        info = {"google": google.account_info, "meta": meta.account_info, "tiktok": tiktok.account_info}[platform](ctx)
+        info = {"google": google.account_info, "meta": meta.account_info, "tiktok": tiktok.account_info,
+                "linkedin": linkedin.account_info}[known(platform)](ctx)
         lines.append("  ok   account reachable: %s" % info["note"])
         if info.get("currency") and str(info["currency"]).upper() != _currency(ctx, platform):
             fail("the ad account is in %s but %s in ads/config.json is %s: budgets and ceilings would be read in the "
@@ -713,8 +792,14 @@ def _local_guard(ctx, step):
     elif step["do"] == "tiktok.post":
         guards.tiktok_request(args.get("path", ""), args.get("body") or {}, guards.for_platform(ctx.config, "tiktok"),
                               plan=True)
-    elif args.get("file") and not Path(args["file"]).is_file():
-        raise Refused("file not found: %s" % args["file"])
+    elif step["do"] == "linkedin.post":
+        guards.linkedin_request("POST", args.get("path", ""), args.get("body") or {}, guards.for_platform(ctx.config, "linkedin"),
+                                plan=True, account=linkedin.account(ctx))
+    elif step["do"] in UPLOADS:
+        if args.get("file") and not Path(args["file"]).is_file():
+            raise Refused("file not found: %s" % args["file"])
+    else:
+        raise Refused("unknown step kind %s" % step["do"])
 
 
 def apply(ctx, path, yes=False, resend=()):
@@ -808,6 +893,7 @@ def status(ctx, path):
     rows = []
     for item in entities(ctx, doc["name"]):
         row = dict(item)
+        known(item["platform"])
         try:
             if item["platform"] == "meta" and item["type"] in SWITCHED["meta"]:
                 info = meta.get(ctx, item["id"], {"fields": "name,status,effective_status"})
@@ -822,6 +908,10 @@ def status(ctx, path):
                 info = (data.get("list") or [{}])[0]
                 row.update({"name": info.get("campaign_name"), "status": info.get("operation_status"),
                             "secondary_status": info.get("secondary_status")})
+            elif item["platform"] == "linkedin" and item["type"] in SWITCHED["linkedin"]:
+                info = linkedin.get(ctx, linkedin.object_path(item["type"], item["id"]))
+                row.update({"name": info.get("name"), "status": info.get(linkedin.OBJECTS[item["type"]][1]),
+                            "serving": info.get("servingStatuses") if item["type"] != "creative" else info.get("isServing")})
         except AdsError as exc:
             row["error"] = exc.message
         rows.append(row)
@@ -835,8 +925,10 @@ def _switchable(platform, items):
     if platform == "google":
         # Children born enabled under a campaign of this plan follow that campaign; those born paused are switched themselves.
         keep = [i for i in items if i["type"] == "campaigns" or (i["type"] in SWITCHED[platform] and i.get("born") == "PAUSED")]
-    else:
+    elif platform in ("meta", "tiktok", "linkedin"):
         keep = [i for i in items if i["type"] in SWITCHED[platform]]
+    else:
+        raise Refused("unknown platform %r" % platform)
     return sorted(keep, key=lambda item: SWITCHED[platform].index(item["type"]))
 
 
@@ -856,7 +948,7 @@ def _units(ctx, platform, items, turn_on, remove, yes):
             else:
                 target = "ACTIVE" if turn_on else "PAUSED"
                 yield [item], target, (lambda i=item, t=target: meta.set_status(ctx, i["id"], t, yes=yes))
-    else:
+    elif platform == "tiktok":
         target = "ENABLE" if turn_on else ("DELETE" if remove else "DISABLE")
         for kind in (SWITCHED[platform] if turn_on else reversed(SWITCHED[platform])):
             for smart in (False, True):
@@ -864,6 +956,17 @@ def _units(ctx, platform, items, turn_on, remove, yes):
                 if group:
                     yield group, target, (lambda g=group, k=kind, s=smart: tiktok.set_status(
                         ctx, k, [i["id"] for i in g], target, yes=yes, smart_plus=s))
+    elif platform == "linkedin":
+        # Parents first to switch on (group, campaign, creative), children first otherwise; one object per call.
+        for kind in (SWITCHED[platform] if turn_on else reversed(SWITCHED[platform])):
+            for item in (i for i in items if i["type"] == kind):
+                if remove and not turn_on:
+                    yield [item], "deleted", (lambda i=item: linkedin.remove(ctx, i["type"], i["id"], yes=yes))
+                else:
+                    target = "ACTIVE" if turn_on else "PAUSED"
+                    yield [item], target, (lambda i=item, t=target: linkedin.set_status(ctx, i["type"], i["id"], t, yes=yes))
+    else:
+        raise Refused("unknown platform %r" % platform)
 
 
 def _leftovers(ctx, platform, items, yes):
@@ -871,8 +974,13 @@ def _leftovers(ctx, platform, items, yes):
 
     Returns (units like _units yields, images that stay in the library).
     """
-    if platform != "meta":
+    if platform in ("google", "tiktok"):
         return [], []
+    if platform == "linkedin":
+        # Dark posts and uploaded images stay in the organization's account: nothing serves them without a creative.
+        return [], []
+    if platform != "meta":
+        raise Refused("unknown platform %r" % platform)
     units = [([item], "deleted", (lambda i=item: meta.delete(ctx, i["id"], yes=yes))) for item in items
              if item["type"] == "creative"]
     kept = []
@@ -890,6 +998,8 @@ def _gone(exc):
     """True when the platform says the object does not exist any more."""
     if getattr(exc, "platform_code", None) == 100 and getattr(exc, "platform_subcode", None) == 33:
         return True                                                    # Meta
+    if getattr(exc, "http_status", None) == 404:
+        return True                                                    # LinkedIn
     return any(word in exc.message for word in ("OPERATION_NOT_PERMITTED_FOR_REMOVED_RESOURCE", "RESOURCE_NOT_FOUND"))
 
 

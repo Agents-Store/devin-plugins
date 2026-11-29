@@ -1,6 +1,6 @@
 # Creative specifications: images, video, logos
 
-Pixel sizes, aspect ratios, safe zones, file limits and asset counts for Google Ads, Meta and TikTok, checked 2026-11-14. Use it to choose what to generate, to size it, and to verify files before upload.
+Pixel sizes, aspect ratios, safe zones, file limits and asset counts for Google Ads, Meta, TikTok and LinkedIn, checked 2026-11-14 (LinkedIn 2026-11-29). Use it to choose what to generate, to size it, and to verify files before upload.
 
 ## Contents
 
@@ -8,6 +8,7 @@ Pixel sizes, aspect ratios, safe zones, file limits and asset counts for Google 
 - Google Ads
 - Meta
 - TikTok
+- LinkedIn
 - Video length bands
 - Pre-upload checklist
 
@@ -25,6 +26,8 @@ The toolkit `image` command takes `--aspect 1:1|4:5|9:16|16:9|1.91:1` or `--size
 | 6 | 1200x1200 | 1:1 | logo | Google business logo (Performance Max, Demand Gen, display, Search) | image `--size 1200x1200` (take the logo from the vector source, do not generate it) |
 | 7 | 1200x300 | 4:1 | logo | Google horizontal logo (Performance Max, display) | image `--size 1200x300` |
 | 8 | 98x98, key art inside centre 66x66 | 1:1 | profile image | TikTok display profile | resize the logo; not a toolkit generation |
+
+LinkedIn single image ads take the 1:1, 1.91:1 and 4:5 images of this table; the exact sizes are in the LinkedIn section.
 
 Meta Page and Instagram profile pictures are set on the Page or profile, not as ad assets. Meta recommends 1440-wide files; 1080-wide is the stated floor on several placements.
 
@@ -140,6 +143,27 @@ Safe default: encode every TikTok video as 1080x1920, 5 - 60 s, 2,500 kbps or mo
 | Profile image | 98x98 px, 1:1, JPG, JPEG or PNG, under 50 KB, key element in the centre 66x66; Spark Ads use the account's own profile photo |
 | TopView rules | not silent, no plain white or harsh noise in the first 3 s, no QR codes, contact numbers or addresses, stills cannot carry the main narrative |
 
+## LinkedIn
+
+Official: https://business.linkedin.com/advertise/ads/ads-guide/single-image-ads and https://www.linkedin.com/help/linkedin/answer/a426534 (read 2026-11-29). Single image ads in the feed; video, carousel, document and message formats are not covered here (UNCONFIRMED by this plugin: read their spec pages before producing for them).
+
+| Layout | Ratio | Recommended | Minimum | Maximum | Serves |
+|---|---|---|---|---|---|
+| Horizontal | 1.91:1 | 1200x628 | 640x360 | 7680x4320 | desktop and mobile |
+| Square | 1:1 | 1200x1200 | 360x360 | 4320x4320 | desktop and mobile |
+| Vertical | 4:5 (also 2:3, 1:1.91) | 720x900 (600x900 for 2:3, 628x1200 for 1:1.91) | 360x640 | 2430x4320 | mobile only |
+
+| Item | Value |
+|---|---|
+| File | JPG, PNG or GIF; 5 MB at most; an animated GIF has 250 frames or fewer |
+| A wide image | an image under 401 pixels wide is shown as a thumbnail |
+| Vertical borders | a 1:1.91 vertical image gets borders on both sides; LinkedIn recommends 4:5 to avoid them |
+| Safe default | one 1200x1200 master covers desktop and mobile; add 1200x628 when a desktop-only run is planned, and 720x900 for a mobile-first run |
+| Uploads | up to 5 images per ad through Campaign Manager; the toolkit uploads one image per `linkedin.upload_image` step |
+| Alt text | optional, shown to screen-reader users only |
+
+One page of the help center quoted 10 MB and 4320x4320 as maximum file size and dimension for Sponsored Content in general (search snippet, not read in full): UNCONFIRMED; keep files under 5 MB. A 1:1 file generated with `--aspect 1:1 --size 1200x1200` and a 1.91:1 file with `--aspect 1.91:1 --size 1200x628` fit this table. The text fields of the same ad are in `../../ad-copy/references/limits.md`.
+
 ## Video length bands
 
 | Band | Use |
@@ -156,7 +180,7 @@ Plan one master video cut at 15 s, a 6 s bumper cut and a 30 - 60 s extended cut
 ## Pre-upload checklist
 
 1. Each file matches a row in the master table: pixel size, ratio and format; images are JPG or PNG, video is MP4.
-2. Images are 5 MB or less (Google limit); video is 500 MB or less; TikTok video bitrate is 2,500 kbps or more.
+2. Images are 5 MB or less (the Google and LinkedIn limit); video is 500 MB or less; TikTok video bitrate is 2,500 kbps or more.
 3. Logos: 1200x1200 and 1200x300 for Google, 98x98 for TikTok; the mark stays inside the central 80 percent.
 4. Text and logos sit inside the safe zones. Meta publishes them for 9:16: 14 percent top, 35 percent bottom, 6 percent sides, and the bottom 40 percent free for Reels with a disclaimer. TikTok and Shorts publish no figures: apply Meta's as a cautious default.
 5. Performance Max has 4 images at 1.91:1, 4 at 1:1, 1 logo, and videos in 3 orientations; Demand Gen has 1 image per required ratio and a 144x144 logo or larger.

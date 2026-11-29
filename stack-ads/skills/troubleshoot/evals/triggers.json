@@ -10,5 +10,6 @@
   {"query": "Why is our cost per lead so high this week?", "should_trigger": false},
   {"query": "Create the campaign in Google Ads from the plan file.", "should_trigger": false},
   {"query": "Write ad texts for our weight-loss product that will not get rejected.", "should_trigger": false},
-  {"query": "Почему в ноябре упал трафик из поиска на сайт?", "should_trigger": false}
+  {"query": "Почему в ноябре упал трафик из поиска на сайт?", "should_trigger": false},
+  {"query": "linkedin login worked a while ago but now every linkedin command fails with a 401 and says the token expired. what do I do and why did it happen?", "should_trigger": true}
 ]

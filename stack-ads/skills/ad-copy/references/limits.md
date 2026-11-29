@@ -1,6 +1,6 @@
 # Ad copy limits and editorial rules
 
-Every text limit and rejection rule for Google Ads, Meta and TikTok ad copy, checked 2026-11-14. Count characters before handing copy to the launcher; a limit that is exceeded makes the API call fail or the text get cut.
+Every text limit and rejection rule for Google Ads, Meta, TikTok and LinkedIn ad copy, checked 2026-11-14 (LinkedIn 2026-11-29). Count characters before handing copy to the launcher; a limit that is exceeded makes the API call fail or the text get cut.
 
 ## Contents
 
@@ -11,6 +11,7 @@ Every text limit and rejection rule for Google Ads, Meta and TikTok ad copy, che
 - Meta: text fields by placement
 - Meta: editorial rules
 - TikTok: text fields, call-to-action lists, rules
+- LinkedIn: single image ad text fields
 - Copy pack per platform
 
 ## Counting rules
@@ -157,6 +158,22 @@ Dynamic call-to-action list (pool of 20 - 40, about 10 - 20 preselected): Shop N
 | AI content | undisclosed AI-generated content is rejected or restricted; set the AI-generated toggle (non-Spark ads) |
 | Common rejections | language not accepted in the target location, unsupported actions such as "swipe up", creative or display name inconsistent with the landing page, unauthorised brands or hashtags |
 
+## LinkedIn: single image ad text fields
+
+Official: https://www.linkedin.com/help/linkedin/answer/a426534 and https://business.linkedin.com/advertise/ads/ads-guide/single-image-ads (read 2026-11-29). Two numbers per field: the length LinkedIn recommends to avoid truncation, and the hard maximum.
+
+| Field | Write to | Maximum | Notes |
+|---|---|---|---|
+| Introductory text (`commentary` of the post) | 150 | 3,000 | counts spaces, emoji and punctuation; up to 10 emoji; legally required wording goes here; a URL longer than 23 characters becomes a short link; macros can personalise it |
+| Headline | 70 | 200 | shown under the image |
+| Description | 100 | 300 | shown on desktop and mobile only when the image is under 200 pixels wide, or beyond the feed on the LinkedIn Audience Network; the limit may differ there |
+| Ad name | - | 255 | internal, optional |
+| Destination URL | - | 2,000 | needs `http://` or `https://`; `<> # % { } [ ]` in the query string can cause errors |
+| Call to action | - | - | a fixed list: Apply, Download, View Quote, Learn More, Sign Up, Subscribe, Register, Join, Attend, Request Demo (the post field `contentCallToActionLabel` takes the matching upper-case value: UNCONFIRMED spelling per label) |
+| Image alt text | - | - | optional |
+
+Counting is by character, with no double-width rule found: write to the strict figure and verify the preview in Campaign Manager (UNCONFIRMED whether CJK counts double). A text over the recommended length is cut behind "see more", not rejected; over the maximum it cannot be saved. Third-party sources quote shorter mobile cut-offs for the introductory text (about 70 characters on a phone): put the hook first. Editorial rules: LinkedIn's advertising policies are at `https://www.linkedin.com/legal/ads-policy`; they were not read for this reference (UNCONFIRMED), so apply the common rules of this skill: provable claims, no clickbait, no personal-attribute wording, no capitals for emphasis.
+
 ## Copy pack per platform
 
 Prepare these texts once per campaign, each within the limits above.
@@ -166,4 +183,5 @@ Prepare these texts once per campaign, each within the limits above.
 3. Google Demand Gen: 5 headlines (40, one at most 30), 5 descriptions (90), business name (25), carousel card headlines (40).
 4. Meta: 5 primary-text variants (125 or less, hook in 40), 5 headlines (27 or less), 1 description (30), call-to-action choice, Reels primary text (44 or less).
 5. TikTok: 5 ad texts (60 or less, emoji counted as 2), display name (20), call-to-action from the list.
-6. Every platform: a landing-page URL, the claim-substantiation notes, and the age and country restrictions of the product category.
+6. LinkedIn: 3 introductory texts (150 or less, hook first), 3 headlines (70 or less), 1 description (100), call-to-action from the list, destination URL.
+7. Every platform: a landing-page URL, the claim-substantiation notes, and the age and country restrictions of the product category.

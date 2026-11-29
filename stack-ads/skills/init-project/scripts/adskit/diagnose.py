@@ -1,7 +1,7 @@
 """launch diagnose: a read-only audit of what a launched plan does in the ad platform.
 
 It walks the objects the ledger holds for a plan, reads their state back (Meta GET, Google googleAds:search,
-TikTok GET) and says what is wrong and what to do next. It never writes. The alarm it exists for: everything
+TikTok GET, LinkedIn GET) and says what is wrong and what to do next. It never writes. The alarm it exists for: everything
 approved, switched on, schedule open, and still no impressions hours after the last activation.
 """
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime
 import json
 
-from . import google, launch, meta, tiktok
+from . import google, launch, linkedin, meta, tiktok
 from .core import AdsError, Refused
 
 UTC = datetime.timezone.utc
@@ -733,6 +733,159 @@ def tiktok_audit(audit, ctx, found):
     audit.delivery(impressions, "%d impressions and %.2f spend from %s to %s" % (impressions, spend, since, until), TIKTOK_SUSPECTS, TIKTOK_STEPS)
 
 
+# ── LinkedIn ─────────────────────────────────────────────────────────────
+
+LINKEDIN_SUSPECTS = [
+    "an audience too narrow for the budget, or a bid below what the auction asks for",
+    "the campaign is still in its learning phase, or the creative is in review",
+    "the ad account has no valid payment method, or its billing is on hold",
+]
+LINKEDIN_STEPS = [
+    "open LinkedIn Campaign Manager and read the Status column of the campaign and the ad, then the hover text of the status",
+    "check the audience size of the campaign: below 300 members LinkedIn does not serve it",
+    "raise the bid or widen the targeting with the user's agreement",
+]
+# UNCONFIRMED: the full list of servingStatuses values. These are the ones read from LinkedIn's field tables;
+# a status that is not RUNNABLE is shown as it is.
+LINKEDIN_HOLDS = (("BILLING", "fix the payment method and billing of the ad account in Campaign Manager, Billing"),
+                  ("START_DATE", "the start date of the campaign or its group has not come: move it to now, or wait"),
+                  ("END_DATE", "the end date passed: set a later one"),
+                  ("BUDGET", "a budget is used up: raise it only after the user agreed"),
+                  ("STOPPED", "the object is switched off: see the status line"))
+LINKEDIN_OVER = ("ARCHIVED", "CANCELED", "COMPLETED", "REMOVED", "PENDING_DELETION")
+LINKEDIN_NOT_ON = ("DRAFT", "PAUSED")
+
+
+def linkedin_millis(value):
+    """A LinkedIn time (milliseconds since 1970) as an aware datetime, or None."""
+    try:
+        return datetime.datetime.fromtimestamp(int(value) / 1000, UTC)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def linkedin_serving(audit, level, obj, statuses, expected_off):
+    listed = [str(x) for x in statuses or []]
+    if not listed:
+        return
+    if listed == ["RUNNABLE"]:
+        audit.add(level, obj, "serving", "ok", "servingStatuses RUNNABLE")
+        return
+    if expected_off:
+        audit.add(level, obj, "serving", "ok", "servingStatuses %s: %s" % (", ".join(listed), audit.off_reason()))
+        return
+    steps = [advice for word, advice in LINKEDIN_HOLDS if any(word in x for x in listed)]
+    audit.add(level, obj, "serving", "fail", "servingStatuses %s" % ", ".join(listed),
+              "; ".join(steps) or "read the status of this object in Campaign Manager")
+
+
+def linkedin_object(audit, ctx, level, item):
+    kind = {"campaignGroup": "group", "campaign": "campaign"}[level]
+    route = linkedin.object_path(level, item["id"])
+    info = audit.read(kind, label(kind, item["id"]), "status", linkedin.get, ctx, route)
+    if info is None:
+        return
+    obj = label(kind, item["id"], info.get("name"))
+    status = info.get("status")
+    if status == "ACTIVE":
+        audit.add(kind, obj, "status", "ok", "status ACTIVE")
+    elif status in LINKEDIN_NOT_ON and audit.expected_off:
+        audit.add(kind, obj, "status", "ok", "status %s: %s" % (status, audit.off_reason()))
+    elif status == "DRAFT":
+        audit.add(kind, obj, "status", "fail", "status DRAFT: still a draft, so it does not serve",
+                  "switch it on: %s launch activate --file PLAN --yes, after the user agreed to spend" % SELF)
+    elif status == "PAUSED":
+        audit.add(kind, obj, "status", "fail", "status PAUSED: switched off",
+                  "switch it on: %s launch activate --file PLAN --yes, after the user agreed to spend" % SELF)
+    elif status in LINKEDIN_OVER:
+        audit.add(kind, obj, "status", "fail", "status %s" % status, "an object in this state never delivers: create it again")
+    else:
+        audit.add(kind, obj, "status", "warn", "status %s: not known to this audit" % status, "read it in Campaign Manager")
+    linkedin_serving(audit, kind, obj, info.get("servingStatuses"), audit.expected_off)
+    schedule = info.get("runSchedule") or {}
+    start, end = linkedin_millis(schedule.get("start")), linkedin_millis(schedule.get("end"))
+    audit.schedule(kind, obj, start, end, start.isoformat() if start else None, end.isoformat() if end else None)
+    for key, word in (("dailyBudget", "daily"), ("totalBudget", "lifetime")):
+        money = info.get(key)
+        if isinstance(money, dict) and money.get("amount") is not None:
+            audit.add(kind, obj, "budget", "ok", "%s budget %s %s" % (word, money["amount"], money.get("currencyCode", "")))
+
+
+def linkedin_creative(audit, ctx, item):
+    route = linkedin.object_path("creative", item["id"])
+    info = audit.read("creative", label("creative", item["id"]), "status", linkedin.get, ctx, route)
+    if info is None:
+        return
+    obj = label("creative", item["id"], info.get("name"))
+    status = info.get("intendedStatus")
+    if status == "ACTIVE":
+        audit.add("creative", obj, "status", "ok", "intendedStatus ACTIVE")
+    elif status in LINKEDIN_NOT_ON and audit.expected_off:
+        audit.add("creative", obj, "status", "ok", "intendedStatus %s: %s" % (status, audit.off_reason()))
+    else:
+        audit.add("creative", obj, "status", "fail", "intendedStatus %s" % status,
+                  "switch it on: %s launch activate --file PLAN --yes, after the user agreed to spend" % SELF)
+    # UNCONFIRMED: the values of review.status. APPROVED and REJECTED are expected; any other word is read as still in review.
+    review = info.get("review") if isinstance(info.get("review"), dict) else {}
+    verdict_ = str(review.get("status") or "")
+    reasons = flatten(review.get("rejectionReasons"))
+    if verdict_ == "REJECTED":
+        audit.add("creative", obj, "review", "fail", "rejected: %s" % (clip("; ".join(reasons)) or "LinkedIn gave no reason"),
+                  "fix what the reason names in the post or the creative, then create it again")
+    elif verdict_ == "APPROVED":
+        audit.add("creative", obj, "review", "ok", "review APPROVED")
+    elif verdict_:
+        audit.add("creative", obj, "review", "warn", "waiting for review (%s)" % verdict_,
+                  "wait for the review; it normally takes up to 24 hours")
+    if info.get("isServing") is False and status == "ACTIVE":
+        holds = flatten(info.get("servingHoldReasons"))
+        audit.add("creative", obj, "serving", "warn", "not serving yet%s" % ("; " + clip("; ".join(holds)) if holds else ""),
+                  "wait for the review and read the campaign lines above")
+    elif info.get("isServing") is True:
+        audit.add("creative", obj, "serving", "ok", "isServing true")
+
+
+def linkedin_audit(audit, ctx, found):
+    obj = "account"
+    info = audit.read("account", obj, "status", linkedin.get, ctx, "adAccounts/{account}")
+    if info is not None:
+        obj = label("account", linkedin.account(ctx), info.get("name"))
+        if info.get("status") == "ACTIVE":
+            audit.add("account", obj, "status", "ok", "account status ACTIVE, currency %s" % info.get("currency", "?"))
+        else:
+            audit.add("account", obj, "status", "fail", "account status %s" % info.get("status"),
+                      "open Campaign Manager and clear what blocks the ad account; nothing delivers until then")
+        if info.get("test"):
+            audit.add("account", obj, "test account", "warn", "this is a test ad account: it never serves", "use a real ad account to deliver")
+        statuses = [str(x) for x in info.get("servingStatuses") or []]
+        if statuses and statuses != ["RUNNABLE"]:
+            steps = [advice for word, advice in LINKEDIN_HOLDS if any(word in x for x in statuses)]
+            audit.add("account", obj, "serving", "fail", "servingStatuses %s" % ", ".join(statuses),
+                      "; ".join(steps) or "read the status of the ad account in Campaign Manager")
+        elif statuses:
+            audit.add("account", obj, "serving", "ok", "servingStatuses RUNNABLE")
+    for level in ("campaignGroup", "campaign"):
+        for item in found:
+            if item["type"] == level:
+                linkedin_object(audit, ctx, level, item)
+    for item in found:
+        if item["type"] == "creative":
+            linkedin_creative(audit, ctx, item)
+    campaigns = [str(i["id"]) for i in found if i["type"] == "campaign"]
+    if not (audit.info["ever"] and campaigns):
+        return
+    since, until = since_until(audit.info)
+    rows = audit.read("campaign", "campaigns of the plan", "report", linkedin.report, ctx, since, until, "CAMPAIGN",
+                      "impressions,clicks,costInLocalCurrency")
+    if rows is None:
+        return
+    mine = [r for r in rows if str(r.get("id")) in campaigns]
+    impressions = sum(whole(r.get("impressions")) for r in mine)
+    cost = sum(float(r.get("costInLocalCurrency") or 0) for r in mine)
+    audit.delivery(impressions, "%d impressions and %.2f cost from %s to %s" % (impressions, cost, since, until),
+                   LINKEDIN_SUSPECTS, LINKEDIN_STEPS)
+
+
 # ── entry points ─────────────────────────────────────────────────────────
 
 def diagnose(ctx, path):
@@ -744,7 +897,10 @@ def diagnose(ctx, path):
     found = launch.entities(ctx, doc["name"])
     audit = Audit(ctx, activation(ctx, doc["name"]))
     audit.activation()
-    {"meta": meta_audit, "google": google_audit, "tiktok": tiktok_audit}[doc["platform"]](audit, ctx, found)
+    audits = {"meta": meta_audit, "google": google_audit, "tiktok": tiktok_audit, "linkedin": linkedin_audit}
+    if doc["platform"] not in audits:
+        raise Refused("no delivery audit for platform %r" % doc["platform"])
+    audits[doc["platform"]](audit, ctx, found)
     return audit.rows
 
 

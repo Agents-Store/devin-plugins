@@ -2,7 +2,7 @@
 """ads.py: the command-line toolkit of the stack-ads plugin.
 
 Research, creative generation, guarded campaign launch and reporting for
-Google Ads, Meta and TikTok. Python 3.9+, standard library only.
+Google Ads, Meta, TikTok and LinkedIn. Python 3.9+, standard library only.
 
 A command that changes something outside the project prints what it would do
 and stops unless it carries --yes; starting spend also needs --activate.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from adskit import __version__, creative, diagnose, google, keys, launch, meta, recon, tiktok, workspace  # noqa: E402
+from adskit import __version__, creative, diagnose, google, keys, launch, linkedin, meta, recon, tiktok, workspace  # noqa: E402
 from adskit.core import (AdsError, Context, EXIT_USAGE, Refused, emit, find_workspace, load_json_arg,  # noqa: E402
                          parse_pairs, redact)
 
@@ -199,6 +199,40 @@ def build_parser():
     p = sub.add_parser("oauth-exchange", help="trade an authorization code for a long-term token")
     p.add_argument("--auth-code", required=True)
     p.add_argument("--write", action="store_true")
+
+    # LinkedIn
+    sub = groups.add_parser("linkedin", help="LinkedIn Marketing API").add_subparsers(dest="command", required=True)
+    p = sub.add_parser("login", help="print the consent link, or exchange the pasted redirect address")
+    p.add_argument("--redirect-url")
+    p = sub.add_parser("get", help="REST API read")
+    p.add_argument("path")
+    add_params(p)
+    add_output(p)
+    p = sub.add_parser("post", help="REST API create (dry run without --yes)")
+    p.add_argument("path")
+    p.add_argument("--data", required=True)
+    add_write(p, activate=True)
+    p = sub.add_parser("patch", help="REST API partial update (dry run without --yes)")
+    p.add_argument("path")
+    p.add_argument("--data", required=True)
+    add_write(p, activate=True)
+    p = sub.add_parser("delete", help="REST API delete of a draft (dry run without --yes)")
+    p.add_argument("path")
+    add_write(p)
+    p = sub.add_parser("upload-image", help="upload an image for the organization")
+    p.add_argument("--file", required=True)
+    add_write(p)
+    p = sub.add_parser("report", help="adAnalytics report")
+    p.add_argument("--start", required=True)
+    p.add_argument("--end", required=True)
+    p.add_argument("--pivot", default="CAMPAIGN")
+    p.add_argument("--fields")
+    p.add_argument("--granularity", default="ALL", choices=linkedin.GRANULARITY)
+    add_output(p, csv=True)
+    p = sub.add_parser("create-test-account", help="create the app's one test ad account (dry run without --yes)")
+    p.add_argument("--name")
+    p.add_argument("--currency")
+    add_write(p)
 
     # Creative generation
     p = groups.add_parser("models", help="list or pick generation models")
@@ -434,6 +468,31 @@ def run(args):
             return emit(tiktok.report(ctx, args.level, args.start, args.end, args.metrics, args.dimensions), args.format, args.out)
         if command == "oauth-exchange":
             return emit(tiktok.oauth_exchange(ctx, args.auth_code, write=args.write))
+
+    if group == "linkedin":
+        if command == "login":
+            if args.redirect_url:
+                return emit(linkedin.login_exchange(ctx, args.redirect_url))
+            print("Open this address, sign in with the LinkedIn account that manages the ads, and allow access:\n")
+            print(linkedin.login_url(ctx))
+            print("\nThe browser ends on an address that starts with %s and carries code=... (the page may be a plain "
+                  "example page or fail to load: that is expected). Copy that whole address and run:\n  python3 "
+                  "ads/tools/ads.py linkedin login --redirect-url 'PASTED_ADDRESS'" % linkedin.redirect_uri(ctx))
+            return None
+        if command == "get":
+            return emit(linkedin.get(ctx, args.path, parse_pairs(args.param)), "json", args.out)
+        if command == "post":
+            return emit(linkedin.post(ctx, args.path, load_json_arg(args.data), yes=args.yes, activate=args.activate, preview=True))
+        if command == "patch":
+            return emit(linkedin.patch(ctx, args.path, load_json_arg(args.data), yes=args.yes, activate=args.activate, preview=True))
+        if command == "delete":
+            return emit(linkedin.delete(ctx, args.path, yes=args.yes))
+        if command == "upload-image":
+            return emit(linkedin.upload_image(ctx, args.file, yes=args.yes))
+        if command == "report":
+            return emit(linkedin.report(ctx, args.start, args.end, args.pivot, args.fields, args.granularity), args.format, args.out)
+        if command == "create-test-account":
+            return emit(linkedin.create_test_account(ctx, args.name, args.currency, yes=args.yes))
 
     if group == "models":
         providers = [args.provider] if args.provider else [p for p in creative.PROVIDERS

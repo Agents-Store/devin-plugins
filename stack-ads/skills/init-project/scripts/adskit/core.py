@@ -78,7 +78,7 @@ DEFAULT_CONFIG = {
     "version": 1,
     "project": {"name": "", "url": "", "markets": [], "languages": [], "currency": "USD"},
     "guardrails": {"max_daily_budget": 50, "max_research_usd_per_call": 1.0, "max_total_budget": 0},
-    "api": {"google_ads": "v26", "meta_graph": "v27.0", "tiktok": "v1.3", "gemini_revision": "2026-05-20"},
+    "api": {"google_ads": "v26", "meta_graph": "v27.0", "tiktok": "v1.3", "linkedin": "202611", "gemini_revision": "2026-05-20"},
     "models": {},
 }
 WORKSPACE_DIRS = ("brand", "research/raw", "plan/copy", "creatives/inputs", "launch", "reports/raw")
@@ -152,8 +152,8 @@ def load_env(ws):
             values.update({k: v for k, v in parse_env_text(path.read_text(encoding="utf-8")).items() if v})
     values.update({k: v for k, v in os.environ.items() if v})
     for name, value in values.items():
-        if len(value) >= 8 and re.search(r"KEY|TOKEN|SECRET|PASSWORD", name):
-            _SECRETS.add(value)
+        if len(value) >= 8 and re.search(r"KEY|TOKEN|SECRET|PASSWORD", name) and not name.endswith("_EXPIRES"):
+            _SECRETS.add(value)                 # an expiry date is no secret: masking it would blank every date that matches
     return values
 
 
@@ -175,7 +175,8 @@ def set_env_value(ws, name, value):
         os.chmod(path, 0o600)
     except OSError:
         pass
-    _SECRETS.add(value)
+    if not name.endswith("_EXPIRES"):
+        _SECRETS.add(value)
 
 
 def redact(text):

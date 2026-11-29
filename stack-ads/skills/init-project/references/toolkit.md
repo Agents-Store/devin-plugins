@@ -10,6 +10,7 @@ One command-line tool backs every skill of this plugin. It needs Python 3.9 or l
 - Google Ads and Search Console
 - Meta
 - TikTok
+- LinkedIn
 - Creative generation
 - Research
 - Launch plans
@@ -51,7 +52,7 @@ ads/
 |---|---|
 | `init [--dir ads] [--update]` | Create the workspace, copy the toolkit into `ads/tools/`, write `ads/.env` from the template when it is missing. `--update` refreshes only the toolkit. |
 | `keys [--json]` | List every variable: service, what it unlocks, set or missing. Values are never shown. |
-| `doctor [--live] [--only NAMES] [--json]` | Check which keys are present. `--live` makes one cheap read-only call per configured service. For a missing or rejected key it prints where to get one. `NAMES` is a comma list of `firecrawl, apify, dataforseo, openai, gemini, fal, google, gsc, meta, tiktok`. |
+| `doctor [--live] [--only NAMES] [--json]` | Check which keys are present. `--live` makes one cheap read-only call per configured service. For a missing or rejected key it prints where to get one. `NAMES` is a comma list of `firecrawl, apify, dataforseo, openai, gemini, fal, google, gsc, meta, tiktok, linkedin`. |
 | `env sync-claude [--settings PATH]` | Copy the keys from `ads/.env` into the `env` block of `.claude/settings.local.json`, so `${VAR}` in the plugin's MCP configuration resolves. Refuses when that file is not ignored by git. Restart the session afterwards. |
 
 ## Google Ads and Search Console
@@ -101,6 +102,21 @@ In a path and in parameter values, `{account}` becomes `act_` plus `META_AD_ACCO
 | `tiktok report --level LEVEL --start DATE --end DATE [--metrics LIST] [--dimensions LIST] [--format json\|csv] [--out FILE]` | Integrated report. `LEVEL` is `AUCTION_ADVERTISER`, `AUCTION_CAMPAIGN`, `AUCTION_ADGROUP` or `AUCTION_AD`. |
 | `tiktok oauth-exchange --auth-code CODE [--write]` | Trade an authorization code for a long-term token; `--write` stores it in `ads/.env`. |
 
+## LinkedIn
+
+There is no LinkedIn MCP server: every call goes through these commands. In a path and in a body, `{account}` becomes `LINKEDIN_AD_ACCOUNT_ID`, `{account_urn}` becomes `urn:li:sponsoredAccount:` plus that id, and `{organization_urn}` becomes `urn:li:organization:` plus `LINKEDIN_ORGANIZATION_ID`. Every call carries `LinkedIn-Version` (`api.linkedin` in `ads/config.json`, `202611` by default). A path is written plain and a query string is refused: parameters go into `-p` or `--data`. A new campaign group, campaign or creative must be a draft (`status` or `intendedStatus` set to `DRAFT`), and switching one on needs `--activate`. LinkedIn has no validate-only mode, so a dry run checks the body against the toolkit's rules only. The access token lasts 60 days: `linkedin login` stores its expiry date, and a refresh token when LinkedIn issues one.
+
+| Command | What it does |
+|---|---|
+| `linkedin login [--redirect-url URL]` | Without the flag: print the consent link (scopes `rw_ads r_ads r_ads_reporting w_organization_social`). With the address the browser ended on: trade its code for the tokens and store them in `ads/.env`. |
+| `linkedin get PATH [-p KEY=VALUE]` | REST read, for example `adAccounts/{account}` or `adTargetingFacets`. A value keeps its `(`, `)`, `,` and `:` as written. |
+| `linkedin post PATH --data @FILE [--yes] [--activate]` | REST create, printed until `--yes` is added. The id of what was created is printed as `id`. |
+| `linkedin patch PATH --data @FILE [--yes] [--activate]` | Partial update with the body `{"patch": {"$set": {...}}}`, printed until `--yes` is added. |
+| `linkedin delete PATH [--yes]` | Delete a campaign group, a campaign or a creative of the ad account; LinkedIn deletes drafts only. |
+| `linkedin upload-image --file FILE [--yes]` | Register and upload an image for the Company Page; prints the image URN. |
+| `linkedin report --start DATE --end DATE [--pivot CAMPAIGN] [--fields LIST] [--granularity ALL] [--format json\|csv] [--out FILE]` | adAnalytics rows of the ad account. `--pivot` is `CAMPAIGN`, `CAMPAIGN_GROUP`, `CREATIVE` or `ACCOUNT`. |
+| `linkedin create-test-account [--name NAME] [--currency CODE] [--yes]` | Create the one test ad account of the app; it never serves and is never billed. |
+
 ## Creative generation
 
 Model ids change every few months, so none is built in. `models --pick` asks the provider what exists today and stores the choice in `ads/config.json`; `--model` overrides it for one call.
@@ -149,7 +165,7 @@ A plan is one JSON file per campaign in `ads/launch/`. Review it, dry-run it, th
 ```jsonc
 {
   "name": "search-brand-de",                 // plain name (letters, digits, _ and -): file name and ledger key
-  "platform": "google",                      // google | meta | tiktok
+  "platform": "google",                      // google | meta | tiktok | linkedin
   "objective": "Brand search campaign, Germany",
   "budget": {"daily": 20, "currency": "EUR"},
   "landing_url": "https://example.com/",
@@ -168,6 +184,8 @@ A plan is one JSON file per campaign in `ads/launch/`. Review it, dry-run it, th
 | `tiktok.post` | `path`, `body` | every field of the response `data`, for example `{{ID.campaign_id}}` |
 | `tiktok.upload_video` | `file` or `url`, optional `name` | `{{ID.video_id}}` |
 | `tiktok.upload_image` | `file` | `{{ID.image_id}}` |
+| `linkedin.post` | `path`, `body` | `{{ID.id}}`: the id from the response header, a number for a group or a campaign and a URN for a post or a creative |
+| `linkedin.upload_image` | `file` | `{{ID.image}}`: the image URN |
 
 Inside `with`, the object `{"@base64": "ads/creatives/logo.png"}` is replaced by the file content in base64, which is how a Google image asset carries its data.
 

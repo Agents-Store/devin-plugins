@@ -1,11 +1,12 @@
 # Audience and geo research recipes
 
-Exact calls to find targeting ids and size audiences on Meta, TikTok and Google, and a template for the targeting spec the next step reads. Raw output goes to `ads/research/raw/`, the spec to `ads/research/audiences.md`.
+Exact calls to find targeting ids and size audiences on Meta, TikTok, LinkedIn and Google, and a template for the targeting spec the next step reads. Raw output goes to `ads/research/raw/`, the spec to `ads/research/audiences.md`.
 
 ## Contents
 
 - Meta
 - TikTok
+- LinkedIn
 - Google
 - Targeting spec template
 
@@ -94,6 +95,32 @@ The body mirrors the ad group create body: add `operating_systems` and the inter
 
 - Docs: https://business-api.tiktok.com/portal/docs/search-for-or-list-targeting-categories-and-hashtags-for-interests-and-behaviors/v1.3
 
+## LinkedIn
+
+Targeting is a set of facets, each a list of URNs: `locations`, `jobFunctions`, `seniorities`, `industries`, `staffCountRanges` (company size), `titles`, `skills`, `employers`, `interfaceLocales` and more. Inside `include`, entries of `and` must all hold and the values of one `or` are alternatives; an `exclude` removes members. The ids go into `targetingCriteria` of the campaign. Docs: `https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads/advertising-targeting/ads-targeting`.
+
+```bash
+python3 ads/tools/ads.py linkedin get adTargetingFacets
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:jobFunctions
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:seniorities
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:staffCountRanges
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p facet=urn:li:adTargetingFacet:locations -p query=Berlin -p 'locale=(language:en,country:US)'
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p facet=urn:li:adTargetingFacet:titles -p query='marketing manager' -p 'locale=(language:en,country:US)'
+```
+
+| Need | Facet | Notes |
+|---|---|---|
+| Job title | `titles` (typeahead) | narrow; titles are free text on profiles, so a function plus seniority reaches more of the same people |
+| Job function | `jobFunctions` | a short fixed list (marketing, sales, engineering and so on); the safest base facet |
+| Seniority | `seniorities` | for example senior, director, vice president, owner; use it to separate buyers from users |
+| Industry | `industries` | the employer's industry |
+| Company size | `staffCountRanges` | employee-count bands |
+| Skills, groups, employers | `skills`, `employers` | useful for competitor-employee exclusion or named accounts (company lists need uploads: not covered) |
+
+- The minimum audience to run is 300 members. `audienceCounts` takes the same criteria; how a nested criteria value is encoded in a query string is UNCONFIRMED here, so read the forecast in Campaign Manager when the call is refused.
+- Narrow stacks (title and skill and industry and size) shrink the audience fast and raise the cost per click: start with location, function and seniority.
+- A facet name or a URN shape can change with the API version: resolve ids at research time with the version in `ads/config.json`. Targeting by age, gender and some demographics is limited by LinkedIn's policy for special categories (UNCONFIRMED: not read).
+
 ## Google
 
 Search campaigns target by keywords, geo and, optionally, audience segments. Audiences matter for Performance Max, Demand Gen and remarketing.
@@ -137,6 +164,15 @@ interests:  <id> <name> (validated <date>)
 behaviours: <id> <name> or none
 exclusions: <existing customers, converters, interests to exclude>
 estimate:   reach <low>-<high>, optimize_for <goal>, checked <date>
+
+## LinkedIn
+geo:        <urn:li:geo ids>
+functions:  <urn:li:function ids>
+seniority:  <urn:li:seniority ids> or none
+industries: <urn:li:industry ids> or none
+company:    <staffCountRanges> or none
+exclusions: <facets to exclude>
+estimate:   audience size <value> (at least 300), checked <date>
 
 ## TikTok
 geo:        <location_ids>

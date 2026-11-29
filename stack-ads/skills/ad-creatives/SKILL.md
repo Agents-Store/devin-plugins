@@ -1,6 +1,6 @@
 ---
 name: ad-creatives
-description: This skill should be used when the user asks to "generate ad creatives", "make ad images", "create a video for the ad", "add a voice-over", "resize for Stories", or needs media files for Google, Meta or TikTok ads. Not for ad text (ad-copy) or uploading (launch-campaign).
+description: This skill should be used when the user asks to "generate ad creatives", "make ad images", "create a video for the ad", "add a voice-over", "resize for Stories", or needs media files for Google, Meta, TikTok or LinkedIn ads. Not for ad text (ad-copy) or uploading (launch-campaign).
 ---
 
 # Ad creatives
@@ -37,8 +37,8 @@ Derive the assets from the media plan instead of generating at random. For each 
 |---|---|---|
 | 1080x1920 | 9:16 | Stories, Reels, TikTok, Shorts (image and video) |
 | 1440x1800 (never below 1080x1350) | 4:5 | Meta feed |
-| 1080x1080 for Meta, 1200x1200 for Google | 1:1 | feeds, carousels, Google square |
-| 1200x628 | 1.91:1 | Google Performance Max, Demand Gen, display; Meta landscape |
+| 1080x1080 for Meta, 1200x1200 for Google and LinkedIn | 1:1 | feeds, carousels, Google square, LinkedIn single image |
+| 1200x628 | 1.91:1 | Google Performance Max, Demand Gen, display; Meta landscape; LinkedIn single image (desktop and mobile) |
 | 1920x1080 | 16:9 | YouTube video |
 
 This table is a summary; where it and the specs reference differ, the reference wins. Logos are not generated, because image models misdraw them: take the real file from `ads/brand/` and resize it.

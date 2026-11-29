@@ -1,6 +1,6 @@
 ---
 name: init-project
-description: This skill should be used when the user asks to "set up ads for this project", "connect Google Ads, Meta or TikTok", "where do I get the Meta, Google Ads or Firecrawl key", "set the ads budget ceiling", or when a key for advertising is missing. For the whole path use full-campaign.
+description: This skill should be used when the user asks to "set up ads for this project", "connect Google Ads, Meta, TikTok or LinkedIn", "where do I get the Meta, Google Ads or Firecrawl key", "set the ads budget ceiling", or when a key for advertising is missing. For the whole path use full-campaign.
 ---
 
 # Set up the ads workspace
@@ -51,6 +51,7 @@ Ask the user once, in one message: which platforms they want to advertise on, wh
 | Organic queries as seeds for paid search | Search Console | the Google OAuth values plus `GSC_SITE_URL` |
 | Facebook and Instagram campaigns | Meta Marketing API | `META_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID`, `META_PAGE_ID`; optional `META_APP_ID`, `META_APP_SECRET`, `META_PIXEL_ID`, `META_INSTAGRAM_USER_ID` |
 | TikTok campaigns | the TikTok MCP server (no key), or a developer app for the toolkit | `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, `TIKTOK_ACCESS_TOKEN`, `TIKTOK_ADVERTISER_ID`; optional `TIKTOK_PIXEL_ID` |
+| LinkedIn campaigns and reports | a LinkedIn developer app with the Advertising API product (no MCP server) | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_AD_ACCOUNT_ID`; optional `LINKEDIN_REFRESH_TOKEN`, `LINKEDIN_TOKEN_EXPIRES`, `LINKEDIN_ORGANIZATION_ID`, `LINKEDIN_REDIRECT_URI` |
 
 One creative key is enough to start: Gemini covers image, video, voice, music and analysis. OpenAI has no video. fal.ai has the widest catalogue.
 
@@ -74,6 +75,7 @@ Work through one service at a time. Read its guide before giving the first instr
 | Google Ads, Search Console | [keys-google.md](references/keys-google.md) | about 30 minutes; production access to a live account may need approval |
 | Meta | [keys-meta.md](references/keys-meta.md) | about 30 minutes; a system-user token for the user's own ad account |
 | TikTok | [keys-tiktok.md](references/keys-tiktok.md) | MCP sign-in in minutes; a developer app takes days of review |
+| LinkedIn | [keys-linkedin.md](references/keys-linkedin.md) | about an hour of setup, then the Advertising API review: days to about three weeks, no official figure |
 
 The same guides are copied into the project as `ads/tools/guides/`.
 
@@ -88,11 +90,11 @@ For each service:
 python3 ads/tools/ads.py doctor --live --only firecrawl
 ```
 
-`--only` takes a comma list of `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`. A row reads `working`, `configured`, `incomplete`, `not configured` or `rejected`; for `rejected` the `next:` line says what to fix.
+`--only` takes a comma list of `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A row reads `working`, `configured`, `incomplete`, `not configured` or `rejected`; for `rejected` the `next:` line says what to fix.
 
 If the user pastes a key into the chat anyway, store it in `ads/.env` with a file edit, do not repeat it in any reply, and suggest rotating it after setup.
 
-Three services have a step the toolkit does for the user. The guides explain each in full; in short:
+Four services have a step the toolkit does for the user. The guides explain each in full; in short:
 
 - **Google.** After the OAuth client id and secret are in `ads/.env` (guide, steps 1 to 4), the sign-in takes two commands. The first prints a consent address; the user opens it, allows access, and the browser ends on an address that starts with `http://localhost:8080` (the page failing to load is expected). The user copies that whole address into the second command, which stores the refresh token. Without Search Console, add `--scopes ads` to the first command. `google customers` then lists the accounts to choose `GOOGLE_ADS_CUSTOMER_ID` from, and `gsc sites` the properties for `GSC_SITE_URL`. Developer tokens no longer exist: do not send the user to any guide that asks for one.
 
@@ -107,6 +109,13 @@ python3 ads/tools/ads.py google customers
 
 ```bash
 python3 ads/tools/ads.py tiktok oauth-exchange --auth-code CODE --write
+```
+
+- **LinkedIn.** There is no MCP route: everything goes through a developer app. Start the Advertising API request first, because LinkedIn reviews it for days to about three weeks (no official figure), and do the rest while it waits: Company Page, ad account with billing, app, verification, redirect URL. After approval, add the ad account to the app, put the client id and secret, the account id and the Page id into `ads/.env`, and sign in. The first command prints the consent link; the user allows access, and the browser ends on their registered redirect address with `code=` in it (the page itself may be a plain page: that is expected). The second takes that whole address and stores the access token, its expiry date (60 days) and a refresh token when LinkedIn issues one. Without a refresh token the sign-in is repeated before the date. The guide also shows the free test ad account.
+
+```bash
+python3 ads/tools/ads.py linkedin login
+python3 ads/tools/ads.py linkedin login --redirect-url 'PASTED_ADDRESS'
 ```
 
 ## Step 4: Verify everything
@@ -138,7 +147,7 @@ The command merges the known keys into the `env` block of `.claude/settings.loca
 
 For the `google-ads` server, before the sync: set `GOOGLE_CLOUD_PROJECT` in `ads/.env` and run `python3 ads/tools/ads.py google export-adc`, which writes the credentials file the server reads and stores its path. An account under a manager account also needs `GOOGLE_ADS_LOGIN_CUSTOMER_ID` in the session environment; the sync copies it.
 
-A server whose variable is missing shows as failed and is otherwise harmless. Nothing in this plugin requires an MCP server: the toolkit covers every operation, with dry runs and a ledger the servers do not have.
+LinkedIn and Search Console have no server here. A server whose variable is missing shows as failed and is otherwise harmless. Nothing in this plugin requires an MCP server: the toolkit covers every operation, with dry runs and a ledger the servers do not have.
 
 ## Step 6: Choose generation models
 

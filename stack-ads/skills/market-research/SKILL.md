@@ -1,6 +1,6 @@
 ---
 name: market-research
-description: This skill should be used when the user asks to "research ad competitors", "find keywords for ads", "what are competitors advertising", "estimate CPC and search volume", "find interest ids for Meta or TikTok" before a media plan. Not for SEO audits or the product brief.
+description: This skill should be used when the user asks to "research ad competitors", "find keywords for ads", "what are competitors advertising", "estimate CPC and search volume", "find interest ids for Meta or TikTok", "find job titles and company sizes to target on LinkedIn" before a media plan. Not for SEO audits or the product brief.
 ---
 
 # Market research for targeting
@@ -21,10 +21,10 @@ Raw API output goes to `ads/research/raw/`, which stays out of git.
 2. Check which research keys work and scope the work to them:
 
 ```bash
-python3 ads/tools/ads.py doctor --only firecrawl,apify,dataforseo,google,gsc,meta,tiktok,gemini,openai
+python3 ads/tools/ads.py doctor --only firecrawl,apify,dataforseo,google,gsc,meta,tiktok,linkedin,gemini,openai
 ```
 
-3. Choose the tracks. Search ads need the keyword track; Meta, TikTok and Demand Gen need the audience track; every plan benefits from the competitor track.
+3. Choose the tracks. Search ads need the keyword track; Meta, TikTok, LinkedIn and Demand Gen need the audience track; every plan benefits from the competitor track.
 4. Agree a research budget before the first paid call. Most calls here cost money: DataForSEO per call, Apify per result, Firecrawl in credits per page, and `analyze` a model call.
    - Show a table of the planned calls: call, how many, unit price, subtotal. The prices are stated with each recipe in the references, and the competitor reference ends with a table of the cheapest call per question. Firecrawl credits are not dollars: state them as credits.
    - Propose a ceiling for the session in US dollars, 5 unless the user names another, and wait for a yes.
@@ -43,6 +43,7 @@ What each key adds, and what remains without it:
 | Google Ads | Keyword Planner, geo ids, audiences | DataForSEO for keywords; no forecasts |
 | Search Console | real organic queries of the site | seeds from the brief only |
 | Meta, TikTok | interest and geo ids, reach estimates | describe the audience in words and resolve ids at launch |
+| LinkedIn | geo, job function, seniority, industry, company size, title and skill ids | describe the audience in words and resolve ids at launch |
 | Gemini or OpenAI | `analyze`: a description of a competitor's image or video ad | describe the ad from its text only |
 
 With no research key at all, write the three files from the brief and the repository, and mark every line as an assumption to test with a small budget.
@@ -121,9 +122,10 @@ python3 ads/tools/ads.py meta search --type adgeolocation --q Berlin -p 'locatio
 python3 ads/tools/ads.py meta search --type adinterest --q freelancing -p limit=10
 python3 ads/tools/ads.py tiktok get search/region/
 python3 ads/tools/ads.py tiktok get tool/interest_category/
+python3 ads/tools/ads.py linkedin get adTargetingFacets
 ```
 
-2. Prefer broad targeting with the platform's automation (Advantage+ audience on Meta, automatic targeting on TikTok Smart+, optimised targeting on Google) and let the creative select the audience. Narrow interest stacks shrink reach and raise cost; use interests as suggestions unless the brief gives a reason to restrict.
+2. Prefer broad targeting with the platform's automation (Advantage+ audience on Meta, automatic targeting on TikTok Smart+, optimised targeting on Google) and let the creative select the audience. LinkedIn is the exception: its value is the professional facets (job function, seniority, industry, company size), so choose two or three that describe the buyer and no more, and check that the audience stays above 300 members. Narrow interest stacks shrink reach and raise cost; use interests as suggestions unless the brief gives a reason to restrict.
 3. Check the size before planning a budget for it: an audience too small for the daily budget never leaves the learning phase. The reference has the estimate calls.
 4. Write down exclusions (existing customers, irrelevant regions) and anything a regulated category forbids, such as age or postcode targeting for housing, employment and credit.
 

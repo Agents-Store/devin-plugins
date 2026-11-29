@@ -59,6 +59,13 @@ SERVICES = [
      "guide": "keys-tiktok.md", "where": "https://business-api.tiktok.com/portal/apps",
      "how": "the TikTok MCP server needs no key (OAuth in the client); for direct calls register a developer app, "
             "authorize it, then run: python3 ads/tools/ads.py tiktok oauth-exchange --auth-code CODE --write"},
+    {"name": "linkedin", "title": "LinkedIn", "group": "linkedin",
+     "use": "LinkedIn campaigns and reports through direct API calls (LinkedIn has no official MCP server)",
+     "keys": ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "LINKEDIN_ACCESS_TOKEN", "LINKEDIN_AD_ACCOUNT_ID"],
+     "optional": ["LINKEDIN_REFRESH_TOKEN", "LINKEDIN_TOKEN_EXPIRES", "LINKEDIN_ORGANIZATION_ID", "LINKEDIN_REDIRECT_URI"],
+     "guide": "keys-linkedin.md", "where": "https://www.linkedin.com/developers/apps",
+     "how": "create a developer app, request the Advertising API product, add the ad account to the app after approval, "
+            "then run: python3 ads/tools/ads.py linkedin login"},
 ]
 BY_NAME = {s["name"]: s for s in SERVICES}
 
@@ -90,13 +97,14 @@ def table(ctx):
 
 
 def _live(ctx, name):
-    from . import creative, google, meta, recon, tiktok  # late: these modules import core
+    from . import creative, google, linkedin, meta, recon, tiktok  # late: these modules import core
     checks = {
         "firecrawl": lambda: recon.check_firecrawl(ctx), "apify": lambda: recon.check_apify(ctx),
         "dataforseo": lambda: recon.check_dataforseo(ctx), "openai": lambda: creative.check(ctx, "openai"),
         "gemini": lambda: creative.check(ctx, "gemini"), "fal": lambda: creative.check(ctx, "fal"),
         "google": lambda: google.check(ctx), "gsc": lambda: google.check_gsc(ctx),
         "meta": lambda: meta.check(ctx), "tiktok": lambda: tiktok.check(ctx),
+        "linkedin": lambda: linkedin.check(ctx),
     }
     return checks[name]()
 
