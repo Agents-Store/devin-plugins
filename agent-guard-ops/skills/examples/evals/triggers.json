@@ -1,0 +1,15 @@
+[
+  {"query": "Why did the guard ask me before that curl command? Explain what the agent-guard-ops prompt said.", "should_trigger": true},
+  {"query": "Set up agent-guard-ops for my server: where do I list my production folders and my own domains?", "should_trigger": true},
+  {"query": "The guard keeps asking when I send my deploy key to our own API host. How do I add the host to the guard options?", "should_trigger": true},
+  {"query": "Walk me through the first install of the guard plugin and what to answer to its four options.", "should_trigger": true},
+  {"query": "I want to change the guard hook and add a case to its tests. What is the safe process, given that the guard guards its own files?", "should_trigger": true},
+  {"query": "Почему защита спросила подтверждение перед командой с ключом? Объясни, что значит её сообщение и как это настроить для моего сервера.", "should_trigger": true},
+  {"query": "Покажи пример: как добавить свой домен в доверенные для плагина защиты, чтобы ключ к нему не вызывал вопрос.", "should_trigger": true},
+  {"query": "Write a pre-tool hook for Claude Code that blocks rm -rf in my own project from scratch.", "should_trigger": false},
+  {"query": "How do I configure permissions.allow in settings.json for npm test?", "should_trigger": false},
+  {"query": "Explain how git branch protection rules work on GitHub.", "should_trigger": false},
+  {"query": "Help me write a Dockerfile that does not run as root.", "should_trigger": false},
+  {"query": "What does the safety scan of a plugin repository check?", "should_trigger": false},
+  {"query": "Set up a PreToolUse hook that formats files after every edit.", "should_trigger": false}
+]

@@ -11,10 +11,11 @@ git clone <this-repo>
 cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 ```
 
-## Плагины (45)
+## Плагины (47)
 
 | Плагин | Описание | Skills | Agents | Commands | MCP |
 |---|---|---|---|---|---|
+| [agent-guard-ops](./agent-guard-ops) | Safety guards for Claude Code, three PreToolUse hooks that ask before the riskiest operations and stay silent on everyday work: irreversible deletion, takeover  | 1 | 0 | 0 | — |
 | [atlassian-ops](./atlassian-ops) | Atlassian Jira + Confluence Cloud ops plugin. Drive the full Jira Cloud REST API v3 and Confluence Cloud REST API v2 by curl — Jira: issues (create/edit/transit | 6 | 1 | 0 | — |
 | [chatwoot-dev](./chatwoot-dev) | Chatwoot dev plugin for Agents Store. Full REST API coverage (Application, Platform, and Public/Client APIs) with bundled OpenAPI specs, official chatwoot CLI r | 6 | 1 | 2 | — |
 | [codemap-dev](./codemap-dev) | Code understanding plugin for developers. Helps onboard to unfamiliar projects through beginner-friendly code review, step-by-step explanations, visual diagrams | 5 | 4 | 7 | ✓ |
@@ -53,6 +54,7 @@ cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 | [stack-directus-nextjs](./stack-directus-nextjs) | Directus + Next.js architecture plugin. How Directus (content, files, access) and a Next.js App Router frontend fit together: who holds the token, how the cache | 6 | 1 | 0 | ✓ |
 | [stack-directus-nextjs-trigger](./stack-directus-nextjs-trigger) | Directus + Next.js + Trigger.dev architecture plugin. How Directus (content, files, access), a Next.js App Router frontend and self-hosted Trigger.dev (durable  | 8 | 1 | 0 | ✓ |
 | [stack-flask-sqlalchemy](./stack-flask-sqlalchemy) | Flask + SQLAlchemy architecture plugin. How the application factory, the Flask-SQLAlchemy session, Alembic migrations and Jinja2 templates fit together: where d | 2 | 1 | 0 | — |
+| [superpowers-ops](./superpowers-ops) | A development process on top of the superpowers plugin: TDD chosen by the kind of work without asking, reviews by size and risk, a re-review only after a Critic | 3 | 1 | 0 | — |
 | [taiga-ops](./taiga-ops) | Taiga project-management ops plugin. Drive the full Taiga REST API by curl — projects, memberships, roles, milestones (sprints), epics, user stories, tasks, iss | 5 | 1 | 0 | — |
 | [teams-dev](./teams-dev) | Microsoft Teams SDK dev plugin for Agents Store. TypeScript guidance for building Teams bots, message extensions, tabs, dialogs and AI agents on Teams SDK 2.1 a | 17 | 1 | 2 | — |
 | [teleshop-ops](./teleshop-ops) | Teleshop store management plugin. Manage products, orders, categories, attributes, customers, webhooks, and addons for your Telegram store via 50 MCP tools. | 9 | 2 | 13 | ✓ |

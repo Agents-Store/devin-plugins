@@ -262,11 +262,13 @@ Write `.claude/settings.json` (committed) from the **public** plugins in that li
     }
   },
   "enabledPlugins": {
+    "superpowers-ops@agents-store-claude-plugins": true,
+    "agent-guard-ops@agents-store-claude-plugins": true,
     "directus-dev@agents-store-claude-plugins": true
   }
 }
 ```
-Add one `"<name>@agents-store-claude-plugins": true` entry per public plugin from `stack.json`. Plugins found only in the private source stay in `stack.json` and in the CLAUDE.md Installed Plugins section, but are NOT written to `.claude/settings.json`: they do not exist in the public marketplace, and a committed file must never name a private marketplace. The owner installs them separately from their own marketplace. Keep any other keys the parent already has; never put `env` values or tokens in this file.
+`superpowers-ops` (the development process) and `agent-guard-ops` (the safety guards) are written into every new project's `.claude/settings.json`, whatever the stack, together with the `agents-store-claude-plugins` marketplace above. If `stack.json` already lists them, do not add them twice. Beyond those two, add one `"<name>@agents-store-claude-plugins": true` entry per public plugin from `stack.json`. Plugins found only in the private source stay in `stack.json` and in the CLAUDE.md Installed Plugins section, but are NOT written to `.claude/settings.json`: they do not exist in the public marketplace, and a committed file must never name a private marketplace. The owner installs them separately from their own marketplace. Keep any other keys the parent already has; never put `env` values or tokens in this file.
 
 Report:
 ```

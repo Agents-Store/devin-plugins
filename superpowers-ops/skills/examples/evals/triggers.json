@@ -1,0 +1,17 @@
+[
+  {"query": "Show me a worked example of how the dev process handles a small layout change: which TDD mode, how many reviews, which tests.", "should_trigger": true},
+  {"query": "Can you walk me through a full example of a risky database migration under the superpowers-ops rules, including the re-review?", "should_trigger": true},
+  {"query": "What does a quick edit look like end to end - the first line, the commit, the report? I want a sample.", "should_trigger": true},
+  {"query": "Give me an example of the Testing: line in a plan header and how mixed mode works task by task.", "should_trigger": true},
+  {"query": "Покажи на примере, как по этим правилам выбирается TDD и сколько ревью нужно для исправления бага.", "should_trigger": true},
+  {"query": "Хочу пример быстрой правки целиком: первая строка, тест, коммит и отчёт.", "should_trigger": true},
+  {"query": "Walk me through the process on a real case so I can see where the whole test suite runs only once.", "should_trigger": true},
+  {"query": "Should I use TDD for this bug fix in the invoice calculation?", "should_trigger": false},
+  {"query": "How many code reviews does an eleven-task plan that touches payments need?", "should_trigger": false},
+  {"query": "Show me an example of a Jest test with a mocked fetch call.", "should_trigger": false},
+  {"query": "Give me a sample GitHub Actions workflow that runs tests and a linter.", "should_trigger": false},
+  {"query": "Пример SQL-миграции, которая разделяет колонку name на first_name и last_name.", "should_trigger": false},
+  {"query": "Make a quick fix: rename the variable tmp to total in utils.py.", "should_trigger": false},
+  {"query": "Show me an example of a CLAUDE.md for a Next.js project.", "should_trigger": false},
+  {"query": "What is the difference between TDD and BDD? Give me an example.", "should_trigger": false}
+]

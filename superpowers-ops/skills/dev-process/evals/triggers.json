@@ -1,0 +1,18 @@
+[
+  {"query": "I'm about to start a plan with eleven tasks that touches the payment flow. How many code reviews does this need and when do they happen?", "should_trigger": true},
+  {"query": "Should I use TDD for this bug fix in the invoice calculation, or is it fine to write the test afterwards?", "should_trigger": true},
+  {"query": "I just changed one helper in the CSV exporter. Which tests should I run now - the whole suite or only the ones for that helper?", "should_trigger": true},
+  {"query": "Is this a quick edit or does it need the full brainstorm-plan-review process? It renames one config key in two files.", "should_trigger": true},
+  {"query": "Which model should the implementer subagents use and which one the reviewer, when I run subagent-driven development?", "should_trigger": true},
+  {"query": "Нужен ли здесь TDD? Правлю вёрстку карточки товара и пару стилей, бизнес-логики нет.", "should_trigger": true},
+  {"query": "Сколько ревью делать для плана из шести задач без рисков, и когда гонять полный набор тестов?", "should_trigger": true},
+  {"query": "The reviewer found a Critical issue and I fixed it. Do I dispatch another review, or check the fix myself?", "should_trigger": true},
+  {"query": "Write a failing test for the retry logic in src/queue.ts and then implement it.", "should_trigger": false},
+  {"query": "Review this pull request for security problems and style issues.", "should_trigger": false},
+  {"query": "Explain how Jest mocks work and when to use jest.spyOn instead of jest.fn.", "should_trigger": false},
+  {"query": "Set up a GitHub Actions workflow that runs the unit tests on every push.", "should_trigger": false},
+  {"query": "Напиши юнит-тест для функции calculateTotal, которая считает сумму заказа со скидкой.", "should_trigger": false},
+  {"query": "Brainstorm three possible designs for a notification service and compare them.", "should_trigger": false},
+  {"query": "Which of the Claude models is cheapest for summarising long documents?", "should_trigger": false},
+  {"query": "Why does my pytest run fail with an ImportError on conftest.py?", "should_trigger": false}
+]
