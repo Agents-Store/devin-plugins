@@ -258,7 +258,8 @@ Write `.claude/settings.json` (committed) from the **public** plugins in that li
 {
   "extraKnownMarketplaces": {
     "agents-store-claude-plugins": {
-      "source": { "source": "github", "repo": "Agents-Store/claude-plugins" }
+      "source": { "source": "github", "repo": "Agents-Store/claude-plugins" },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {
