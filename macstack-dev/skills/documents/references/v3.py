@@ -80,8 +80,8 @@ try:
     with io.open(_CONTRACT_PATH, encoding='utf-8') as _fh:
         READ, EMIT, EMIT_BY_KIND, VALUES = _tables(json.load(_fh))
 except (IOError, ValueError) as _e:          # the contract is not lying nearby: read as best we can
-    sys.stderr.write('v3: doc-contracts.json не прочитан (%s); '
-                     'ярлыки недоступны, поля разбираться не будут\n' % _e)
+    sys.stderr.write('v3: doc-contracts.json could not be read (%s); '
+                     'labels are unavailable, fields will not be parsed\n' % _e)
     READ, EMIT, EMIT_BY_KIND, VALUES = {'en': {}}, {'en': {}}, {}, {'en': {}}
 
 LABELS = READ          # the name is kept: five modules import it

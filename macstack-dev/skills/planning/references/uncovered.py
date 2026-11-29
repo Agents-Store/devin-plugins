@@ -294,7 +294,7 @@ def main():
         for c in group:
             mark = '  ⏸ ' + ','.join(blocked[c.id]) if c.id in blocked else ''
             print('    %-7s %s%s' % (c.id, title_of(c)[:66], mark))
-            print('        spec: client/USER-CASES.md %s — %d пункт(ов) приёмки' % (c.id, acceptance_count(c)))
+            print(msg(lang, 'unc_spec_line', id=c.id, n=acceptance_count(c)))
 
     if await_client:
         print('\n=== awaiting the client — no task is written for these (%d) ===' % len(await_client))

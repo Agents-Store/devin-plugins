@@ -130,11 +130,14 @@ def main():
         print(__doc__)
         return 0
     root = argv[0]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from i18n import doc_lang, msg                            # noqa: E402
+    lang = doc_lang(os.path.join(root, MACSTACK))
 
     docs = [os.path.join(root, MACSTACK, 'client', n)
             for n in ('USER-CASES.md', 'OPEN-QUESTIONS.md')]
     if not any(os.path.exists(d) for d in docs):
-        print('в %s нет ни USER-CASES.md, ни OPEN-QUESTIONS.md — это не проект macstack' % root)
+        print(msg(lang, 'mig_not_project', root=root))
         return 1
 
     cases, opens = declared(root)
@@ -142,7 +145,7 @@ def main():
         # The documents are in place, but there is not one id of the OLD form in the headings. This is a
         # normal outcome of a second run, not a refusal: exit code 1 here
         # would look in the caller's script like a broken migration.
-        print('старой формы id в заголовках нет — проект уже переведён, делать нечего')
+        print(msg(lang, 'mig_already'))
         return 0
     everywhere, macstack_only = rename_map(cases, opens)
 
@@ -164,9 +167,8 @@ def main():
     re_glob = (re.compile(r'\b(' + '|'.join(letters) + r')-\*')
                if letters else None)
 
-    print('объявлено кейсов: %d, вопросов: %d' % (len(cases), len(opens)))
-    print('кейсы правятся везде; вопросы — только внутри %s/ (вне её A4 это размер страницы)'
-          % MACSTACK)
+    print(msg(lang, 'mig_declared', cases=len(cases), opens=len(opens)))
+    print(msg(lang, 'mig_scope', dir=MACSTACK))
     ms_root = os.path.join(os.path.abspath(root), MACSTACK)
     touched, total = 0, 0
     for path in walkable(root, sent):
@@ -191,17 +193,17 @@ def main():
                 with io.open(path, 'w', encoding='utf-8') as f:
                     f.write(new)
 
-    print('\nфайлов: %d, замен: %d' % (touched, total))
+    print('\n' + msg(lang, 'mig_totals', files=touched, n=total))
     if total == 0:
         # Zero replacements with a NON-EMPTY map is a normal outcome of a repeat run, not
         # a refusal. It used to be caught by an empty map, but the map is now also built
         # from the new form (for the catch-up pass), so the signal became zero.
-        print('старой формы не осталось — проект уже переведён, делать нечего')
+        print(msg(lang, 'mig_nothing_left'))
         return 0
     if not apply_:
-        print('это показ. чтобы переписать — добавьте --apply')
+        print(msg(lang, 'mig_preview'))
     else:
-        print('переписано. дальше: пересобрать generated/ и прогнать линт')
+        print(msg(lang, 'mig_done'))
     return 0
 
 

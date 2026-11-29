@@ -709,12 +709,12 @@ def main():
         print(json.dumps([f._asdict() for f in found], ensure_ascii=False, indent=1))
         return code
     if not found:
-        print('чисто: %d правил, ноль находок' % len(_RULES))
+        print('clean: %d rules, no findings' % len(_RULES))
         return code
     by = collections.Counter(f.rule for f in found)
     for f in sorted(found, key=lambda x: (x.severity != ERROR, x.rule, x.path, x.line)):
         print('%-8s %-7s %s:%s  %s' % (f.rule, f.severity, f.path, f.line or '-', f.message))
-    print('\nнаходок: %d по %d правилам (%s)'
+    print('\nfindings: %d across %d rules (%s)'
           % (len(found), len(by), ', '.join('%s×%d' % (k, v) for k, v in sorted(by.items()))))
     return code
 

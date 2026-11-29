@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', '..', 'documents', 'references')))
 import v3                                             # noqa: E402
 import ledger                                         # noqa: E402
-from i18n import doc_lang                             # noqa: E402
+from i18n import doc_lang, msg                        # noqa: E402
 
 TODO = '_TODO —'
 
@@ -617,7 +617,7 @@ SECTION_KEYS = ('product', 'goals', 'roles', 'automation', 'cases',
                 'questions', 'screens', 'handbook')
 
 
-def _select(sections, only, skip):
+def _select(sections, only, skip, lang='en'):
     """Split the package into several without silently losing a single section.
 
     Open questions are the only part the customer reads NOT like the
@@ -637,8 +637,8 @@ def _select(sections, only, skip):
         got = [x.strip() for x in str(v).replace(',', ' ').split() if x.strip()]
         bad = [x for x in got if x not in SECTION_KEYS]
         if bad:
-            raise SystemExit('неизвестный раздел: %s\nизвестные: %s'
-                             % (', '.join(bad), ', '.join(SECTION_KEYS)))
+            raise SystemExit(msg(lang, 'pkg_unknown_section', bad=', '.join(bad),
+                                 known=', '.join(SECTION_KEYS)))
         return got
 
     only, skip = parse(only), parse(skip)
@@ -648,7 +648,7 @@ def _select(sections, only, skip):
     if skip:
         out = [(k, v) for k, v in out if k not in skip]
     if not out:
-        raise SystemExit('выбор не оставил ни одного раздела — пакет не собран')
+        raise SystemExit(msg(lang, 'pkg_empty_selection'))
     return out
 
 
@@ -659,7 +659,7 @@ def build(root, date, slug, lang=None, artifact=False,
     T = STR.get(lang, STR['en'])
     name = (spec.get('identity') or {}).get('title') or spec.get('name', '')
     contract = _contract()
-    sections = _select(collect(root, contract, lang), only, skip)
+    sections = _select(collect(root, contract, lang), only, skip, lang)
 
     # History per item and the reference point for "what changed". The date is taken from the name
     # PREVIOUS package, not from the entry's date: a comment carries the day the client
@@ -776,16 +776,18 @@ def read_answers(root, src, date=None):
     the absence of an answer look the same, and those are different things: the first means
     the person read it and agreed.
     """
+    lang = doc_lang(root)
     raw = io.open(src, encoding='utf-8').read().strip()
     try:
         data = json.loads(raw)
     except ValueError as e:
-        raise SystemExit('не разбирается как JSON: %s' % e)
+        raise SystemExit(msg(lang, 'pkg_bad_json', err=e))
     answers = data.get('answers') if isinstance(data, dict) else data
     if not isinstance(answers, list):
-        raise SystemExit('в файле нет списка ответов')
+        raise SystemExit(msg(lang, 'pkg_no_answers'))
     pkg = (data.get('package') or '') if isinstance(data, dict) else ''
     when = date or (data.get('date') if isinstance(data, dict) else None) or _today(root)
+    words = STR.get(lang, STR['en'])      # the verdict word, in the project's language
     rows_ = []
     for a in answers:
         ident = (a.get('id') or '').strip()
@@ -796,13 +798,10 @@ def read_answers(root, src, date=None):
         if not v and not note:
             continue
         rows_.append({'date': when, 'doc': 'client/', 'item': ident, 'kind': 'comment',
-                      'verdict': v or '', 'why': note or _VERDICT_WORD.get(v, v or ''),
+                      'verdict': v or '', 'why': note or words.get(v, v or ''),
                       'source': 'handoff:%s' % (data.get('handoff') or pkg or 'unknown'),
                       'by': 'client'})
     return rows_
-
-
-_VERDICT_WORD = {'ok': 'верно', 'no': 'не так', 'q': 'вопрос'}
 
 
 # What is printed after the build. Separate from STR, because STR is the text
@@ -884,7 +883,7 @@ def record_url(root, handoff, url):
     """
     p_ = os.path.join(root, 'history', 'ledger.jsonl')
     if not os.path.exists(p_):
-        raise SystemExit('нет %s' % p_)
+        raise SystemExit(msg(doc_lang(root), 'pkg_no_file', path=p_))
     lines, hit = [], 0
     for ln in io.open(p_, encoding='utf-8').read().splitlines():
         if ln.strip():
@@ -895,8 +894,7 @@ def record_url(root, handoff, url):
                 ln = json.dumps(r, ensure_ascii=False, sort_keys=True)
         lines.append(ln)
     if hit != 1:
-        raise SystemExit('строк handoff с именем %s: %d — ожидалась ровно одна'
-                         % (handoff, hit))
+        raise SystemExit(msg(doc_lang(root), 'pkg_handoff_lines', name=handoff, n=hit))
     io.open(p_, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     return hit
 
@@ -926,10 +924,11 @@ def main():
             args.append(a)
         i += 1
     root = args[0] if args else 'macstack'
+    lang = lang_of(root)
     bad = [k for k in flags if k not in FLAGS]
     if bad:
-        print('неизвестный ключ: %s' % ', '.join('--' + b for b in bad))
-        print('известные: %s' % ' '.join('--' + f for f in FLAGS))
+        print(msg(lang, 'pkg_unknown_flag', flags=', '.join('--' + b for b in bad)))
+        print(msg(lang, 'pkg_known_flags', flags=' '.join('--' + f for f in FLAGS)))
         return 2
     if not os.path.isdir(root):
         print('no macstack/ folder at %s' % root)
@@ -937,23 +936,23 @@ def main():
     if flags.get('record-url'):
         h = flags.get('handoff')
         if not h or h is True:
-            print('--record-url требует --handoff <имя файла в history/handoffs/>')
+            print(msg(lang, 'pkg_record_needs_handoff'))
             return 2
         record_url(root, h, flags['record-url'])
-        print('URL записан в строку handoff: %s' % h)
+        print(msg(lang, 'pkg_url_recorded', h=h))
         return 0
     if flags.get('read'):
         rows_ = read_answers(root, flags['read'], flags.get('date'))
         import collections as _c
         by = _c.Counter(r['verdict'] or '—' for r in rows_)
-        print('ответов: %d  %s' % (len(rows_), dict(by)))
+        print(msg(lang, 'pkg_answers', n=len(rows_), by=dict(by)))
         if flags.get('dry'):
             for r in rows_[:12]:
                 print('   %-14s %-5s %s' % (r['item'], r['verdict'], r['why'][:60]))
-            print('сухой прогон — в журнал не записано')
+            print(msg(lang, 'pkg_dry'))
             return 0
         ledger.append(root, rows_)
-        print('записано в history/ledger.jsonl — следующий пакет подставит эти ответы')
+        print(msg(lang, 'pkg_recorded'))
         return 0
     date = flags.get('date') or _today(root)
     slug = flags.get('slug') or 'user-cases'
@@ -977,11 +976,10 @@ def main():
         stem = os.path.basename(out).rsplit('.', 1)[0]
         ledger.append(root, {'date': date, 'doc': 'history/handoffs/' + os.path.basename(out),
                              'item': 'project', 'kind': 'handoff',
-                             'now': 'пакет на согласование: %d пунктов, версия %s'
-                                    % (counted, version),
+                             'now': msg(lang, 'pkg_ledger_now', n=counted, v=version),
                              'source': 'handoff:' + stem, 'by': 'claude'})
     except Exception as e:                                        # noqa: BLE001
-        sys.stderr.write('ledger не записан: %s\n' % e)
+        sys.stderr.write(msg(lang, 'pkg_ledger_fail', err=e) + '\n')
 
     # The output is in the documents' language, and says DIFFERENT things about two different files.
     # The earlier version printed two consecutive `if artifact:` with one and the same

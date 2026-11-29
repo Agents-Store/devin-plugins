@@ -27,6 +27,10 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.normpath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', '..', 'documents', 'references')))
+from i18n import doc_lang, msg                                # noqa: E402
+
 # ------------------------------------------------------------------ conventions
 # The key is 'category' or 'category:software-id'. The more precise one wins.
 # `glob` is from the project root. `id_from` is how to get the candidate's name:
@@ -133,16 +137,15 @@ def _iglob(root, pattern):
     return sorted(set(out))
 
 
-def collect(root, mac='macstack'):
+def collect(root, mac='macstack', lang=None):
+    lang = lang or doc_lang(os.path.join(root, mac))
     specp = os.path.join(root, mac, 'macstack.json')
     if not os.path.exists(specp):
-        return None, ['нет %s — перечислять не по чему: конвенции берутся из '
-                      'software[].category, а не угадываются по дереву файлов' % specp]
+        return None, [msg(lang, 'inv_no_spec', path=specp)]
     spec = json.load(io.open(specp, encoding='utf-8'))
     software = spec.get('software') or []
     if not software:
-        return None, ['macstack.json не объявляет ни одного software[] — '
-                      'какие конвенции применять, сказать нечем']
+        return None, [msg(lang, 'inv_no_software')]
 
     keys = _probes_for(software)
     notes, cands, seen = [], [], set()
@@ -171,13 +174,12 @@ def collect(root, mac='macstack'):
     for (key, kind, sid), pats in sorted(empty.items()):
         if (key, kind) in filled:
             continue
-        notes.append('ничего не найдено: %s (стек объявляет %s) — искали в %s'
-                     % (kind, sid or key, ', '.join(pats)))
+        notes.append(msg(lang, 'inv_nothing_found', kind=kind, sid=sid or key,
+                         pats=', '.join(pats)))
     if not keys:
-        notes.append('ни одна конвенция не подошла к объявленному стеку: %s. '
-                     'Добавьте пробу в PROBES или назовите категорию точнее.'
-                     % ', '.join('%s/%s' % (s.get('id'), s.get('category'))
-                                 for s in software))
+        notes.append(msg(lang, 'inv_no_convention',
+                         stack=', '.join('%s/%s' % (s.get('id'), s.get('category'))
+                                         for s in software)))
     return {'root': os.path.abspath(root), 'software': [s.get('id') for s in software],
             'candidates': cands, 'notes': notes}, []
 
@@ -188,10 +190,13 @@ def main():
              for a in argv if a.startswith('--')}
     args = [a for a in argv if not a.startswith('--')]
     root = args[0] if args else '.'
+    mac = flags.get('macstack')
+    mac = mac if isinstance(mac, str) and mac else 'macstack'
+    lang = doc_lang(os.path.join(root, mac))
     if not os.path.isdir(root):
-        sys.stderr.write('нет папки %s\n' % root)
+        sys.stderr.write(msg(lang, 'inv_no_dir', path=root) + '\n')
         return 2
-    data, errs = collect(root, flags.get('macstack') or 'macstack')
+    data, errs = collect(root, mac, lang)
     if errs:
         for e in errs:
             sys.stderr.write(e + '\n')
@@ -205,7 +210,7 @@ def main():
     by = {}
     for c in data['candidates']:
         by.setdefault(c['kind'], []).append(c)
-    print('%s  ·  стек: %s' % (data['root'], ', '.join(data['software'])))
+    print(msg(lang, 'inv_header', root=data['root'], software=', '.join(data['software'])))
     print('')
     for kind in sorted(by, key=lambda k: -len(by[k])):
         items = by[kind]
@@ -213,14 +218,14 @@ def main():
         for c in items[:8]:
             print('    %-28s %s' % (c['name'][:28], c['path']))
         if len(items) > 8:
-            print('    … ещё %d' % (len(items) - 8))
+            print('    ' + msg(lang, 'inv_more', n=len(items) - 8))
         print('')
     for n in data['notes']:
         print('  ! ' + n)
-    print('всего кандидатов: %d' % len(data['candidates']))
+    print(msg(lang, 'inv_total', n=len(data['candidates'])))
     print('')
-    print('Это кандидаты, не выводы. Сопоставьте их с документами:')
-    print('  нет в документах · нет в коде · противоречит')
+    print(msg(lang, 'inv_hint1'))
+    print(msg(lang, 'inv_hint2'))
     return 0
 
 

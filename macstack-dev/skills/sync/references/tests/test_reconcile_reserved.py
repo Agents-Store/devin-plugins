@@ -66,11 +66,11 @@ class Reconcile(unittest.TestCase):
         return buf.getvalue()
 
     def orphans(self, out):
-        m = re.search(r'(\d+) кейсов не покрыты ни одним roles\[\]\.cases: (.*)', out)
+        m = re.search(r'(\d+) cases are not covered by any roles\[\]\.cases: (.*)', out)
         return [x.strip() for x in m.group(2).split(',')] if m else []
 
     def reserved_count(self, out):
-        m = re.search(r'ничьих по определению \(X/S/Z\) — (\d+)', out)
+        m = re.search(r"nobody's by definition \(X/S/Z\) — (\d+)", out)
         self.assertIsNotNone(m, out)
         return int(m.group(1))
 

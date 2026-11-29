@@ -652,9 +652,8 @@ def main():
         kinds = {}
         for r in script_only:
             kinds[r['kind']] = kinds.get(r['kind'], 0) + 1
-        print('  · ещё %d — имя на языке проекта против латиницы в спеке, '
-              'так и задумано (%s). Показать: --script'
-              % (len(script_only), ', '.join('%s %d' % kv for kv in sorted(kinds.items()))))
+        print(msg(lang, 'ss_script_only', n=len(script_only),
+                  kinds=', '.join('%s %d' % kv for kv in sorted(kinds.items()))))
         if '--script' in sys.argv:
             for rec in script_only:
                 print('    ~ %-10s %-16s %-10s spec=%r  doc=%r'

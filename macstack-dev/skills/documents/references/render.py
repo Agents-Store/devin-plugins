@@ -141,6 +141,10 @@ MISC = {
         no_scenario='сценарного теста нет',
         supported_by='есть инженерные: %d',
         not_covered='не покрыт',
+        cov_line='- **{key}** — кейсов {cases}, пунктов приёмки {acc}, покрыто тестами {cov}{gap}',
+        cov_gap=', без теста {n}',
+        proven_line='**Проверено сценарием: {proven} из {total} · {pct}%.** Ещё {supported} '
+                    'имеют только инженерные тесты.',
     ),
     'en': dict(
         banner_note="Generated from `{src}`. Hand edits are lost on the next render — edit the source.",
@@ -185,6 +189,10 @@ MISC = {
         no_scenario='no scenario test',
         supported_by='engineering tests: %d',
         not_covered='not covered',
+        cov_line='- **{key}** — cases {cases}, acceptance bullets {acc}, covered by tests {cov}{gap}',
+        cov_gap=', {n} without a test',
+        proven_line='**Proven by a scenario: {proven} of {total} · {pct}%.** {supported} more '
+                    'with engineering tests only.',
     ),
 }
 
@@ -461,9 +469,9 @@ def _coverage_v3(cases, tests, lang):
     lines = []
     for key, n_cases, n_acc, n_cov in per:
         gap = n_acc - n_cov
-        lines.append('- **%s** — кейсов %d, пунктов приёмки %d, покрыто тестами %d%s'
-                     % (esc(key), n_cases, n_acc, n_cov,
-                        (', без теста %d' % gap) if gap else ''))
+        lines.append(m['cov_line'].format(
+            key=esc(key), cases=n_cases, acc=n_acc, cov=n_cov,
+            gap=m['cov_gap'].format(n=gap) if gap else ''))
     lines.append('')
     return lines
 
@@ -586,16 +594,15 @@ def render_test_cases(root, lang):
             mark = '`%s`' % sorted(set(scen))[0]
         elif eng:
             supported += 1
-            mark = '%s · %s' % (m.get('no_scenario', 'сценарного теста нет'),
-                                m.get('supported_by', 'есть инженерные: %d') % len(eng))
+            mark = '%s · %s' % (m['no_scenario'], m['supported_by'] % len(eng))
         else:
-            mark = m.get('not_covered', 'не покрыт')
+            mark = m['not_covered']
         body.append('- `%s` %s — %s' % (cid, name[:52], mark))
 
     total = len(rows)
     pct = (100 * proven // total) if total else 0
-    out_lines += ['**Проверено сценарием: %d из %d · %d%%.** Ещё %d имеют только '
-                  'инженерные тесты.' % (proven, total, pct, supported), '']
+    out_lines += [m['proven_line'].format(proven=proven, total=total, pct=pct,
+                                          supported=supported), '']
     out_lines += body
     return '\n'.join(out_lines).rstrip('\n') + '\n'
 
@@ -659,7 +666,7 @@ def render_requirements(root, lang):
         for n, a in enumerate(acc, 1):
             out_lines.append('- `%s.a%d` %s' % (it.id, n, a.lstrip('- ').rstrip(';')))
         if not acc:
-            out_lines.append('- ' + m.get('no_acceptance', 'нет пунктов приёмки'))
+            out_lines.append('- ' + m['no_acceptance'])
         out_lines.append('')
 
     out_lines += ['## ' + h.get('screens', 'Screens'), '']
@@ -839,12 +846,7 @@ def build_full(doc_key, lang, src, body):
 
 
 # ---------------------------------------------------------------- main
-USAGE = '''Использование: render.py [КАТАЛОГ] [--check] [--date ГГГГ-ММ-ДД] [--only ИМЯ]
-
-  КАТАЛОГ   папка macstack (по умолчанию: macstack)
-  --check   не писать, а сказать, разошлись ли файлы со спекой (код 1 при расхождении)
-  --date    дата для строк журнала вместо сегодняшней
-  --only    собрать один документ: architecture | index | requirements | test-cases | readme'''
+# The usage text lives in the catalogue (i18n.py, key `render_usage`): it is tool output.
 
 
 def main():
@@ -862,13 +864,16 @@ def main():
         if a == '--check':
             i += 1; continue
         if a in ('-h', '--help'):
-            print(USAGE); return 0
+            print(msg(doc_lang(positional[0] if positional else 'macstack'),
+                      'render_usage')); return 0
         # Otherwise `--help` ended up in positional and became the PROJECT ROOT:
         # the script created a directory named `--help` and wrote five
         # documents into it. Any flag we do not know is a typo, and
         # silently taking it for a path costs more than refusing.
         if a.startswith('-'):
-            sys.stderr.write('render.py: неизвестный флаг %s\n\n%s\n' % (a, USAGE))
+            ulang = doc_lang(positional[0] if positional else 'macstack')
+            sys.stderr.write('%s\n\n%s\n' % (msg(ulang, 'render_unknown_flag', flag=a),
+                                              msg(ulang, 'render_usage')))
             return 2
         positional.append(a); i += 1
     root = positional[0] if positional else 'macstack'

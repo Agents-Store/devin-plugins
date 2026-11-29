@@ -790,8 +790,8 @@ def r_12_36(c):
         rows = [r for r in led if str(r.get('doc') or '') == rel]
         if not rows:
             out.append(Finding('12.36', ERROR, rel, 1,
-                               'документ версии %s, а в history/ledger.jsonl о нём '
-                               'нет ни одной строки — значит правки не записаны'
+                               'the document is at version %s, yet history/ledger.jsonl '
+                               'has no line about it — so its edits were not recorded'
                                % ver))
     return out
 
@@ -810,7 +810,7 @@ def _ledger_rows(c):
         except ValueError:
             # A broken line is not "there is no journal". A silent skip here
             # would mean the rule passes the more confidently, the worse the journal is.
-            c.errors.append('history/ledger.jsonl:%d не разбирается' % (n + 1))
+            c.errors.append('history/ledger.jsonl:%d cannot be parsed' % (n + 1))
     return rows
 
 
@@ -838,8 +838,8 @@ def r_12_38(c):
         if name.startswith('.') or name in want:
             continue
         out.append(Finding('12.38', ERROR, 'client/' + name, 0,
-                           'не один из документов — входящий материал: перенесите '
-                           'в inbox/ и разберите через /macstack-dev:intake'))
+                           'not one of the documents — it is incoming material: move it '
+                           'to inbox/ and process it with /macstack-dev:intake'))
     return out
 
 
@@ -865,7 +865,7 @@ def r_12_39(c):
             continue
         if not os.path.exists(os.path.join(root, src)):
             out.append(Finding('12.39', ERROR, 'macstack.json', 0,
-                               '%s: source указывает на %s — файла нет'
+                               '%s: source points to %s — no such file'
                                % (w.get('id'), src)))
     return out
 
@@ -899,20 +899,20 @@ def r_12_40(c):
         p = os.path.join(root, name)
         if not os.path.exists(p):
             out.append(Finding('12.40', ERROR, '../' + name, 0,
-                               'файла нет — агент, работающий в этом проекте, не '
-                               'узнает ни про macstack/, ни про то, когда её '
-                               'обновлять. Заводит /macstack-dev:start'))
+                               'file is missing — an agent working in this project will '
+                               'learn neither about macstack/ nor when to update it. '
+                               '/macstack-dev:start creates it'))
             continue
         try:
             body = io.open(p, encoding='utf-8').read()
         except IOError as e:
             out.append(Finding('12.40', ERROR, '../' + name, 0,
-                               'не читается: %s' % e))
+                               'cannot be read: %s' % e))
             continue
         missing = [k for k in _KEEPERS if k not in body]
         if missing:
             out.append(Finding('12.40', ERROR, '../' + name, 0,
-                               'не называет %s — сказано, ГДЕ лежит спецификация, '
-                               'и не сказано, КОГДА её обновлять'
-                               % ' и '.join(missing)))
+                               'does not name %s — it says WHERE the specification '
+                               'lives and not WHEN to update it'
+                               % ' and '.join(missing)))
     return out

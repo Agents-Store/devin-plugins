@@ -33,6 +33,7 @@ sys.path.insert(0, REF)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(REF)),
                                 'documents', 'references'))
 import package as pk                                              # noqa: E402
+import i18n                                                       # noqa: E402
 
 CORPUS = os.path.join(os.path.dirname(os.path.dirname(REF)),
                       'documents', 'references', 'tests', 'corpus')
@@ -218,7 +219,9 @@ class Cli(unittest.TestCase):
                 r = subprocess.run([sys.executable, os.path.join(REF, 'package.py'),
                                     root] + argv, capture_output=True, text=True)
                 self.assertEqual(r.returncode, 2, argv)
-                self.assertIn('неизвестн', r.stdout + r.stderr)
+                # the fixture project is Russian (docs.language = ru), so the refusal is too
+                self.assertIn(i18n.msg('ru', 'pkg_unknown_flag', flags='').strip(),
+                              r.stdout + r.stderr)
         finally:
             shutil.rmtree(root, ignore_errors=True)
 

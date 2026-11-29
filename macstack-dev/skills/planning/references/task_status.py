@@ -47,6 +47,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(_HERE, '..', '..', 'documents',
                                                  'references')))
 import v3                                                      # noqa: E402
+from i18n import doc_lang, msg                                 # noqa: E402
 import ledger as _L                                            # noqa: E402
 
 CONTRACT = os.path.normpath(os.path.join(_HERE, '..', '..', 'documents',
@@ -248,11 +249,12 @@ def main():
         print(res['error'])
         return 2
     moves, held = res['moves'], res['held']
-    print('задач: %d · кейсов с вердиктом: %d' % (res['tasks'], res['verdicts']))
+    lang = doc_lang(root)
+    print(msg(lang, 'ts_summary', tasks=res['tasks'], verdicts=res['verdicts']))
     if not moves:
-        print('статусы согласны с вердиктами — двигать нечего')
+        print(msg(lang, 'ts_agree'))
     for m in moves:
-        arrow = 'ЗАКРЫТЬ ' if m['now'] == 'done' else 'ПЕРЕОТКРЫТЬ'
+        arrow = msg(lang, 'ts_close' if m['now'] == 'done' else 'ts_reopen')
         print('  %s %-10s %s -> %s   %s' % (arrow, m['task'], m['was'] or '—',
                                             m['now'], m['why']))
         if m['evidence']:
@@ -262,14 +264,14 @@ def main():
     # "no verdict at all" would be lost.
     quiet = [h for h in held if 'agrees with' not in h['why']]
     if quiet:
-        print('\nне двигали (%d):' % len(quiet))
+        print('\n' + msg(lang, 'ts_held', n=len(quiet)))
         for h in quiet:
             print('  %-10s %-12s %s' % (h['task'], h['status'] or '—', h['why']))
     if res['applied']:
-        print('\nприменено: %d, каждое — строкой в журнале' % len(moves))
+        print('\n' + msg(lang, 'ts_applied', n=len(moves)))
         return 0
     if moves:
-        print('\n--apply запишет их в TASKS.md и в журнал')
+        print('\n' + msg(lang, 'ts_apply_hint'))
         return 1
     return 0
 

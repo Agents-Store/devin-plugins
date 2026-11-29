@@ -173,6 +173,9 @@ def main():
               '[--kind changed] [--stats]')
         return 0
     root = argv[0]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from i18n import doc_lang, msg                            # noqa: E402
+    lang = doc_lang(root)
     def opt(name):
         return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
     item, since_, kind = opt('--item'), opt('--since'), opt('--kind')
@@ -181,12 +184,14 @@ def main():
         by_kind = collections.Counter(r.get('kind') for r in rows)
         by_doc = collections.Counter(r.get('doc') for r in rows)
         items = len({r.get('item') for r in rows})
-        print('записей: %d · предметов: %d' % (len(rows), items))
-        print('по виду : %s' % ', '.join('%s×%d' % kv for kv in by_kind.most_common()))
-        print('по файлу: %s' % ', '.join('%s×%d' % (os.path.basename(k or '—'), v)
-                                         for k, v in by_doc.most_common(6)))
+        print(msg(lang, 'ledger_head', n=len(rows), items=items))
+        print(msg(lang, 'ledger_by_kind',
+                  v=', '.join('%s×%d' % kv for kv in by_kind.most_common())))
+        print(msg(lang, 'ledger_by_doc',
+                  v=', '.join('%s×%d' % (os.path.basename(k or '—'), v)
+                              for k, v in by_doc.most_common(6))))
         h = last_handoff(root)
-        print('последний пакет клиенту: %s' % (h or 'не было'))
+        print(msg(lang, 'ledger_last_pkg', v=h or msg(lang, 'ledger_none_yet')))
         return 0
     if item:
         rows = by_item(root, item)
@@ -199,9 +204,9 @@ def main():
                                       (r.get('why') or r.get('now') or '')[:80])
         print(line)
         if r.get('was') and r.get('kind') == 'changed':
-            print('%s было: %s' % (' ' * 12, str(r['was'])[:80]))
+            print('%s %s' % (' ' * 12, msg(lang, 'ledger_was', v=str(r['was'])[:80])))
     if not rows:
-        print('ничего не найдено')
+        print(msg(lang, 'ledger_nothing'))
     return 0
 
 

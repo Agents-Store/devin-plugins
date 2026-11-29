@@ -25,6 +25,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(os.path.dirname(HERE), 'migrate_ids.py')
+sys.path.insert(0, os.path.dirname(HERE))
+import i18n                                                    # noqa: E402
 
 
 def write(path, text):
@@ -155,7 +157,10 @@ class MigrateIds(unittest.TestCase):
     def test_running_twice_does_not_double_the_prefix(self):
         self.run_script('--apply')
         again = self.run_script('--apply')
-        self.assertIn(u'уже переведён', again)  # zero replacements with a non-empty map
+        # zero replacements with a non-empty map; the text comes from the catalogue, in the
+        # language the script resolves for this project
+        want = i18n.msg(i18n.doc_lang(os.path.join(self.root, 'macstack')), 'mig_nothing_left')
+        self.assertIn(want, again)
         tasks = read(os.path.join(self.root, 'macstack', 'history', 'TASKS.md'))
         self.assertIn('CC-14', tasks)
         self.assertNotIn('CCC-14', tasks)

@@ -27,6 +27,7 @@ import io, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, '..', '..', 'documents', 'references')))
 import v3                                                          # noqa: E402
+from i18n import doc_lang, msg                                     # noqa: E402
 
 STATES = ('backlog', 'todo', 'in_progress', 'done', 'cancelled')
 TASK_ID = re.compile(r'^M\d+(-T\d+)?$')
@@ -66,7 +67,7 @@ def read_tasks(root):
     return out
 
 
-def summary(task):
+def summary(task, lang='en'):
     """What goes off to the tracker: the gist and a pointer to the file, not the whole task text.
 
     The file is the source of truth about WHAT the work is; the tracker is the place where it is
@@ -84,8 +85,7 @@ def summary(task):
     closes = task.get('closes') or '—'
     if isinstance(closes, (list, tuple)):
         closes = ', '.join(closes)
-    return ('Закрывает кейс %s. %s\n\nПолное описание — macstack/history/TASKS.md, задача %s.'
-            % (closes, first[:400], task['id']))
+    return msg(lang, 'pl_description', closes=closes, first=first[:400], id=task['id'])
 
 
 def _status_problem(status):
@@ -109,6 +109,7 @@ def _status_problem(status):
 def plan(root, tracker=None):
     """-> {'create': [...], 'update': [...], 'conflict': [...], 'binding': {...}}."""
     tasks = read_tasks(root)
+    lang = doc_lang(root)
     known = {}
     for w in (tracker or []):
         ext = (w.get('external_id') or '').strip()
@@ -123,7 +124,7 @@ def plan(root, tracker=None):
         w = known.get(t['id'])
         payload = {'external_id': t['id'], 'external_source': SOURCE,
                    'name': '%s · %s' % (t['id'], t['title']),
-                   'description_stripped': summary(t),
+                   'description_stripped': summary(t, lang),
                    'state': t['status']}
         if w is None:
             create.append(payload)
@@ -160,16 +161,20 @@ def main():
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 1 if res['conflict'] else 0
     b = res['binding']
-    print('проект: %s · %s' % (b.get('identifier') or '—', b.get('baseUrl') or 'нет .plane.json'))
-    print('задач в файле: %d' % res['tasks'])
-    print('  завести  : %d  %s' % (len(res['create']), ', '.join(c['external_id'] for c in res['create'][:8])))
-    print('  обновить : %d  %s' % (len(res['update']), ', '.join(c['external_id'] for c in res['update'][:8])))
-    print('  в трекере, но не в файле: %d  %s' % (len(res['orphan']), ', '.join(res['orphan'][:8])))
+    lang = doc_lang(root)
+    print(msg(lang, 'pl_project', id=b.get('identifier') or '—',
+              url=b.get('baseUrl') or msg(lang, 'pl_no_binding')))
+    print(msg(lang, 'pl_tasks', n=res['tasks']))
+    print(msg(lang, 'pl_create', n=len(res['create']),
+              ids=', '.join(c['external_id'] for c in res['create'][:8])))
+    print(msg(lang, 'pl_update', n=len(res['update']),
+              ids=', '.join(c['external_id'] for c in res['update'][:8])))
+    print(msg(lang, 'pl_orphan', n=len(res['orphan']), ids=', '.join(res['orphan'][:8])))
     for c in res['conflict']:
-        print('  РАСХОЖДЕНИЕ %s: %s' % (c['task'], c.get('why')))
+        print(msg(lang, 'pl_conflict', task=c['task'], why=c.get('why')))
     if not (tr is not None):
-        print('\nтрекер не прочитан — это только то, что файл предлагает отправить.')
-        print('Передайте выгрузку `workitem list` через --tracker, чтобы увидеть расхождения.')
+        print('\n' + msg(lang, 'pl_tracker_unread1'))
+        print(msg(lang, 'pl_tracker_unread2'))
     return 1 if res['conflict'] else 0
 
 
