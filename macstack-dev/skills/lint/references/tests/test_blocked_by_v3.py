@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Ветка `blocked_by` правила 12.4 читает TASKS.md в форме v3.
+"""The `blocked_by` branch of rule 12.4 reads TASKS.md in the v3 form.
 
-Запуск: python3 skills/lint/references/tests/test_blocked_by_v3.py
+Run: python3 skills/lint/references/tests/test_blocked_by_v3.py
 
-Ветка читала `history/TASKS.md` через `mdblocks` и видела только записи с якорем
-`<!-- macstack:task= -->` и блоком yaml — форму v2. Контракт же давно требует v3:
-заголовки и пункты-метки без единого якоря. На v3-файле ветка не находила ни одной
-задачи и молчала — как когда-то молчало правило 12.0 на пустом фильтре, и по той же
-причине: «ничего не проверено» выглядело как «всё в порядке». Висячий `blocked_by`
-(задача, которой нет, вопрос, которого нет) проходил линтер.
+The branch read `history/TASKS.md` through `mdblocks` and saw only records with the
+`<!-- macstack:task= -->` anchor and a yaml block, the v2 form. The contract has long required v3:
+headings and label items without a single anchor. On a v3 file the branch found no
+task and stayed silent, as rule 12.0 was once silent on an empty filter, and for the same
+reason: "nothing checked" looked like "all fine". A dangling `blocked_by`
+(a task that does not exist, a question that does not exist) passed the linter.
 
-Решение владельца (2026-10-04): сначала предупреждения, ошибки потом. Поэтому ветка
-теперь читает v3 — и сообщает о находках ПРЕДУПРЕЖДЕНИЯМИ, говоря об этом в тексте:
-на проектах, где `blocked_by` уже заведён, она начнёт срабатывать, и красить их сразу
-значило бы красить файлы, которые никто не проверял. Форма v2 по-прежнему читается.
+Owner's decision (2026-10-04): warnings first, errors later. So the branch
+now reads v3 and reports findings as WARNINGS, saying so in the text:
+on projects where `blocked_by` is already set up it will start firing, and painting them red at once
+would mean painting files nobody had checked. The v2 form is still read.
 """
 import io
 import json

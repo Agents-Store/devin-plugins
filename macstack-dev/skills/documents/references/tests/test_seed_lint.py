@@ -1,25 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Заготовка AUTOMATION.md проходит собственный линтер плагина.
+"""The AUTOMATION.md seed passes the plugin's own linter.
 
-Запуск: python3 skills/documents/references/tests/test_seed_lint.py
+Run: python3 skills/documents/references/tests/test_seed_lint.py
 
-`seed.py` пишет первую версию client/AUTOMATION.md из macstack.json, и эта версия —
-первое, что видит человек после `start`. Если линтер плагина красен на свежей
-заготовке, красен он на каждом новом проекте с первой минуты, и ни одной правки
-человека за этим нет. Измерено на схемно-валидной спецификации:
+`seed.py` writes the first version of client/AUTOMATION.md from macstack.json, and that version is
+the first thing a person sees after `start`. If the plugin's linter is red on a fresh
+seed, it is red on every new project from the first minute, with not one edit
+by a person behind it. Measured on a schema-valid specification:
 
-  * триггеры `email` и `queue` — два из семи значений `triggers[].type` в схеме —
-    не имели записи в `SOURCE_BY_TYPE`; `source` выходил пустым и отбрасывался, а
-    контракт требует его у каждого триггера (12.21);
-  * задача без блока `human` (чисто машинная, `workflow` без человека) писалась в
-    документ с `gate: none`. Такого значения нет в `human.gate` схемы — там
-    `approve | input | review | execute`, — а правило 12.22 прямо говорит, что
-    машинная половина документу не принадлежит. Итог: «task … is in the document,
-    but the spec has no human gate for it» и «a role_task must declare role».
+  * the triggers `email` and `queue`, two of the seven values of `triggers[].type` in the schema,
+    had no entry in `SOURCE_BY_TYPE`; `source` came out empty and was dropped, while
+    the contract requires it on every trigger (12.21);
+  * a task without a `human` block (purely machine, a `workflow` with no human) was written into the
+    document with `gate: none`. There is no such value in the schema's `human.gate`, which has
+    `approve | input | review | execute`, and rule 12.22 says outright that
+    the machine half does not belong to the document. The result: "task … is in the document,
+    but the spec has no human gate for it" and "a role_task must declare role".
 
-Схема — канон, поэтому ожидание берётся из неё, а не пишется списком в тесте: добавят
-в схему восьмой тип триггера — тест покраснеет, пока заготовка его не научится
-называть.
+The schema is the canon, so the expectation is taken from it and not written as a list in the test: if an eighth
+trigger type is added to the schema, the test turns red until the seed learns to
+name it.
 """
 import io
 import json
@@ -49,16 +49,16 @@ def load(path):
 
 
 def trigger_types():
-    """Все значения `triggers[].type`, как их называет схема."""
+    """All values of `triggers[].type`, as the schema names them."""
     return load(SCHEMA)['properties']['triggers']['items']['properties']['type']['enum']
 
 
 def spec(lang, with_machine_task=True):
-    """Схемно-валидная спецификация: все семь типов триггеров и одна машинная задача."""
+    """A schema-valid specification: all seven trigger types and one machine task."""
     triggers = [
         {'id': 'trg-%s' % t.replace('_', '-'), 'name': 'Trigger %s' % t, 'type': t}
         for t in trigger_types()]
-    # конфиг, который схема допускает и документ показывает, — расписание и путь
+    # a config the schema allows and the document shows: a schedule and a path
     for t in triggers:
         if t['type'] == 'schedule':
             t['config'] = {'schedule': '0 3 * * *'}
@@ -109,7 +109,7 @@ class SeedAgainstOwnLint(unittest.TestCase):
         return json.loads(proc.stdout.decode('utf-8'))
 
     def test_the_fixture_is_schema_valid(self):
-        # Без этого тест доказывал бы «заготовка проходит линтер на мусоре».
+        # Without this the test would prove "the seed passes the linter on garbage".
         try:
             import jsonschema
         except ImportError:
@@ -163,9 +163,9 @@ class SeedAgainstOwnLint(unittest.TestCase):
         text = self.seeded(data)
         self.assertNotIn('`send-digest`', text)
         self.assertIn(seed.MISC['en']['no_human_tasks'], text)
-        # Правило 12.0 здесь молчать не обязано: оно читает «ни одной сущности вида»
-        # как сломанный фильтр, а у проекта без человеческих задач их и нет — то же,
-        # что у спецификации без триггеров. Это его собственная граница, не заготовки.
+        # Rule 12.0 need not stay silent here: it reads "not one entity of the kind"
+        # as a broken filter, and a project without human tasks has none, just like
+        # a specification without triggers. That is its own boundary, not the seed's.
         self.assertEqual(self.lint('12.21', '12.22'), [])
 
 

@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""`migrate.py` не пишет `gate: none` никогда.
+"""`migrate.py` never writes `gate: none`.
 
-Запуск: python3 skills/documents/references/tests/test_migrate_gate.py
+Run: python3 skills/documents/references/tests/test_migrate_gate.py
 
-Решение владельца (2026-10-04). Пустая ячейка гейта в таблице v1 означала «человека
-тут нет» — машинную задачу; такая задача не получает пункта «что от человека
-требуется» вовсе. В схеме нет `human.gate: none` и не будет: задача, которая только
-запускает workflow, не имеет блока `human`. Сам же `none` читался как «ничей», то есть
-как противоположность тому, что говорила строка, — и конвертер, не знавший слова из
-ячейки, молча писал его на каждую такую задачу (33 штуки на живом проекте).
+Owner's decision (2026-10-04). An empty gate cell in the v1 table meant "there is no human
+here": a machine task; such a task gets no "what is required of the human" item at all.
+The schema has no `human.gate: none` and never will: a task that only
+starts a workflow has no `human` block. `none` itself read as "nobody's", that is,
+the opposite of what the row said, and a converter that did not know the word in the
+cell quietly wrote it on every such task (33 of them on a live project).
 """
 import os
 import re
@@ -56,7 +56,7 @@ class GateNone(unittest.TestCase):
         self.assertRegex(tasks['cleanup-nightly'], r'(?m)^role: customer$')
 
     def test_an_unrecognised_gate_word_is_not_guessed(self):
-        # «whatever» — не гейт и не пустота: не `none`, не любое другое слово.
+        # "whatever" is neither a gate nor empty: not `none`, not any other word.
         self.assertNotRegex(self.convert()['odd'], r'(?m)^gate:')
 
     def test_the_gate_table_has_no_none_in_it(self):

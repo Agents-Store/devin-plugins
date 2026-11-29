@@ -1,23 +1,23 @@
 # -*- coding: utf-8 -*-
-"""Пространство кейсов: `CX-01` и `X-01` — один номер, один и тот же вид сущности.
+"""Case space: `CX-01` and `X-01` are one number, one and the same kind of entity.
 
-Запуск: python3 skills/lint/references/tests/test_case_space_c_prefix.py
+Run: python3 skills/lint/references/tests/test_case_space_c_prefix.py
 
-Волна 1 научила читателей id двухбуквенной форме кейса (`CX-01`, `CS-02`, `CZ-14`),
-но два места остались на старой грамматике:
+Wave 1 taught the readers the two-letter case id form (`CX-01`, `CS-02`, `CZ-14`),
+but two places stayed on the old grammar:
 
-  * `Ctx.entity_kind` узнавал кейс без указателя по `^[XSZ]-\\d\\d$`. `CX-01` без
-    указателя в этот список не попадал, заголовок выпадал из фильтра сущностей, а на
-    документе, где все такие кейсы записаны новой формой, к этому добавлялось 12.0
-    «сломанный фильтр»;
-  * правило 12.3 сводило к одному номеру `A5` и `QA5`, но не `X-01` и `CX-01`:
-    повтор одного кейса в двух написаниях не ловился — а «номера не переиспользуются»
-    держится именно на этой проверке.
+  * `Ctx.entity_kind` recognised a case without a pointer by `^[XSZ]-\\d\\d$`. `CX-01` without
+    a pointer did not get into that list, the heading dropped out of the entity filter, and on a
+    document where all such cases are written in the new form, rule 12.0
+    "broken filter" was added on top;
+  * rule 12.3 reduced `A5` and `QA5` to one number, but not `X-01` and `CX-01`:
+    the repetition of one case in two spellings was not caught, and "numbers are not reused"
+    rests on exactly this check.
 
-Обратная сторона: нормализация не должна склеить разные номера. `CA-01` и `A-02` —
-разные, `CX-01` и `CS-01` — разные, а `C-01` (одна буква: наследие, где `C` — роль) и
-`CC-01` (две: `C` как «case» и `C` как роль) — один номер в двух написаниях, как
-сказано в `id_spaces.case`.
+The other side: normalisation must not merge different numbers. `CA-01` and `A-02` are
+different, `CX-01` and `CS-01` are different, while `C-01` (one letter: a legacy form where `C` is a role) and
+`CC-01` (two: `C` as "case" and `C` as a role) are one number in two spellings, as
+`id_spaces.case` says.
 """
 import io
 import json
@@ -82,7 +82,7 @@ class EntityKindOfAPointerlessCase(Folder):
             self.assertEqual(self.kind_of(h), 'case', h)
 
     def test_a_role_case_without_a_pointer_is_still_not_one(self):
-        # Кейс роли обязан нести указатель на себя; безуказательной формы у него нет.
+        # A role's case must carry a pointer to itself; it has no pointerless form.
         for h in ('CA-01 · Role case', 'A-01 · Legacy role case'):
             self.assertIsNone(self.kind_of(h), h)
 

@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Статус задачи против вердикта аудита — недостающее звено обратной связи.
+"""A task's status against the audit verdict: the missing link of the feedback loop.
 
-`conformance` пишет в журнал вердикт на КЕЙС: сделано, частично, отсутствует.
-`TASKS.md` держит статус на ЗАДАЧЕ. Связь между ними — буллет «Закрывает» — до сих
-пор читалась ровно в одну сторону: `uncovered.py` спрашивал «у этого кейса есть
-задача?», чтобы не предлагать работу дважды. Обратного вопроса — «эта задача ещё
-актуальна?» — не задавал никто, и оба его следствия молчаливые:
+`conformance` writes into the ledger a verdict on a CASE: done, partial, absent.
+`TASKS.md` holds the status on a TASK. The link between them, the "Closes" bullet (a Russian label in the file), has until now
+been read in exactly one direction: `uncovered.py` asked "does this case have a
+task?", so as not to propose work twice. The reverse question, "is this task still
+current?", nobody asked, and both its consequences are silent:
 
-  * задача висит `todo`, хотя код давно делает обещанное. Список работ показывает
-    объём, которого нет, и человек планирует уже сделанное;
-  * задача стоит `done`, хотя аудит нашёл `absent`. Это хуже первого: список работ
-    выглядит короче правды, и никто не ищет то, что считается закрытым.
+  * a task hangs at `todo` although the code long since does what was promised. The work list shows
+    a volume that is not there, and a person plans what is already done;
+  * a task stands at `done` although the audit found `absent`. This is worse than the first: the work list
+    looks shorter than the truth, and nobody looks for what is considered closed.
 
-Отсюда обе стороны, а не одна. Закрывать по вердикту без переоткрытия — значит
-построить храповик, который умеет только уменьшать список работ.
+Hence both sides, not one. Closing on a verdict without reopening means
+building a ratchet that can only shrink the work list.
 
-## Правило свежести: доказательство новее заявления
+## The freshness rule: evidence is newer than the claim
 
-Вердикт применяется, только если он ДАТИРОВАН ПОЗЖЕ самой свежей собственной даты
-задачи (`Заведена`/`Взята`/`Закрыта`). Иначе аудит, прогнанный до работы, каждый
-следующий запуск переоткрывал бы задачу, закрытую после него, — и скрипт спорил бы
-с человеком, у которого больше сведений. Это то же различение, что `reviewed` и
-`updated` у документов: дата проверки и дата изменения — разные утверждения.
+A verdict applies only if it is DATED LATER than the freshest date of the task's own
+(`Created`/`Taken`/`Closed`, the Russian labels in the file). Otherwise an audit run before the work would, on every
+following run, reopen a task closed after it, and the script would argue
+with a human who has more information. It is the same distinction as `reviewed` and
+`updated` on documents: the date of checking and the date of change are different claims.
 
-## Задача, закрывающая несколько кейсов
+## A task that closes several cases
 
-`done` — только если КАЖДЫЙ названный кейс `implemented`. Переоткрытие — если ХОТЯ
-БЫ ОДИН `absent` или `partial`. Оба правила консервативны в одну и ту же сторону:
-не считать сделанным то, про что это не доказано.
+`done` only if EVERY named case is `implemented`. Reopening if AT LEAST ONE is `absent` or `partial`.
+Both rules are conservative in the same direction:
+do not count as done what is not proven.
 
-## Словарь статусов
+## The status vocabulary
 
-Берётся из контракта (`fields.status.enum`) — того же места, по которому судит
-правило линтера 12.14, — за вычетом токенов из `fields.status.deprecated` (`doing`,
-`blocked`, `dropped`): их линтер допускает, но предупреждает о каждом, и писать их
-скрипт не должен. Захардкоженный список разошёлся бы с контрактом молча. Карту
-`documents.tasks.statuses` не читает никто — поэтому она здесь не источник.
+It is taken from the contract (`fields.status.enum`), the same place that linter rule 12.14
+judges by, minus the tokens of `fields.status.deprecated` (`doing`,
+`blocked`, `dropped`): the linter allows them but warns about each, and the
+script must not write them. A hardcoded list would silently diverge from the contract. The map
+`documents.tasks.statuses` is read by nobody, so it is not a source here.
 
 Usage: task_status.py <macstack-dir> [--apply] [--json]
-       выход 1, если есть расхождения (без --apply), 0 если применено или чисто
+       exit 1 if there are divergences (without --apply), 0 if applied or clean
 """
 import sys, os, io, json, re, datetime
 
@@ -55,16 +55,16 @@ TASK_ID = re.compile(r'^M\d+-T\d+$')
 CASE_ID = re.compile(r'\b(C?[A-Z]-\d{2})\b')
 DATE = re.compile(r'(\d{4})-(\d{2})-(\d{2})')
 
-# Вердикт -> в какой статус он переводит задачу. Значения проверяются по enum
-# контракта перед употреблением: если проект переименует статус, скрипт откажется
-# писать, а не запишет несуществующий токен.
+# A verdict -> the status it moves the task to. The values are checked against the contract's enum
+# before use: if a project renames a status, the script refuses to
+# write instead of writing a non-existent token.
 FROM_VERDICT = {
     'implemented': 'done',
     'absent': 'todo',
     'partial': 'in_progress',
-    # `externally-blocked` намеренно НЕ переоткрывает: код закончен, мешает
-    # внешнее — кредитив, ответ клиента, чужой аккаунт. Переоткрытая задача
-    # вернула бы в очередь работу, которую взявший её не сможет доделать.
+    # `externally-blocked` deliberately does NOT reopen: the code is finished, something
+    # external interferes (a letter of credit, the client's answer, someone else's account). A reopened task
+    # would put back in the queue work that whoever takes it cannot finish.
 }
 NEVER_TOUCH = ('cancelled', 'dropped', 'backlog')
 
@@ -84,7 +84,7 @@ def _date(value):
 
 
 def newest_verdicts(root):
-    """{case_id: (вердикт, дата, доказательство)} — по свежайшей строке `audit`."""
+    """{case_id: (verdict, date, evidence)} from the freshest `audit` row."""
     out = {}
     for r in _L.read(root):
         if r.get('kind') != 'audit' or not r.get('item') or not r.get('now'):
@@ -99,10 +99,10 @@ def newest_verdicts(root):
 
 
 def task_claim_date(item):
-    """Самая свежая собственная дата задачи, или None.
+    """The task's own freshest date, or None.
 
-    Это «когда про эту задачу в последний раз что-то утверждали». Вердикт старше
-    её — сведения, устаревшие относительно заявления, и действовать по ним нельзя.
+    This is "when something was last asserted about this task". A verdict older than
+    it is information stale relative to the claim, and one must not act on it.
     """
     best = None
     for key in ('finished', 'started', 'opened'):
@@ -113,7 +113,7 @@ def task_claim_date(item):
 
 
 def cases_of(item):
-    """Кейсы, которые задача закрывает. `closes` — буллет «Закрывает»."""
+    """The cases a task closes. `closes` is the "Closes" bullet."""
     raw = item.get('closes')
     if isinstance(raw, (list, tuple)):
         raw = ' '.join(str(x) for x in raw)
@@ -121,10 +121,10 @@ def cases_of(item):
 
 
 def decide(status, cases, verdicts, claim):
-    """-> (новый_статус | None, причина, доказательство).
+    """-> (new_status | None, reason, evidence).
 
-    None означает «не трогать», и причина объясняет почему — молчаливое
-    бездействие неотличимо от «расхождений нет», а это разные вещи.
+    None means "do not touch", and the reason explains why: silent
+    inaction is indistinguishable from "no divergences", and those are different things.
     """
     status = (status or '').strip().lower()
     if status in NEVER_TOUCH:
@@ -136,7 +136,7 @@ def decide(status, cases, verdicts, claim):
     if not seen:
         return None, 'no audit verdict for %s' % ', '.join(cases), ''
 
-    # Доказательство должно быть новее заявления.
+    # The evidence must be newer than the claim.
     fresh = [(c, v) for c, v in seen if claim is None or v[1] > claim]
     if not fresh:
         newest = max(v[1] for _, v in seen)
@@ -148,8 +148,8 @@ def decide(status, cases, verdicts, claim):
 
     bad = [(c, v) for c, v in fresh if v[0] in ('absent', 'partial')]
     if bad and status == 'done':
-        # Переоткрытие. `absent` сильнее `partial`: если хоть один кейс не
-        # построен вовсе, задача не «в работе», она не начата по этому кейсу.
+        # Reopening. `absent` is stronger than `partial`: if at least one case is not
+        # built at all, the task is not "in progress", it is not started for that case.
         want = 'todo' if any(v[0] == 'absent' for _, v in bad) else 'in_progress'
         return want, 'audit found %s' % ', '.join('%s %s' % (c, v[0]) for c, v in bad), why
 
@@ -161,12 +161,12 @@ def decide(status, cases, verdicts, claim):
 
 
 def writable_statuses(contract):
-    """Статусы, которые скрипт вправе ЗАПИСАТЬ: словарь контракта без устаревших.
+    """The statuses the script may WRITE: the contract's vocabulary without the obsolete ones.
 
-    `doing`, `blocked` и `dropped` линтер допускает (иначе рухнул бы каждый
-    существующий файл), но предупреждает о каждом, поэтому писать их нельзя:
-    скрипт, записавший токен, о котором линтер тут же предупредит, сам создаёт
-    находки (решение владельца, 2026-10-04)."""
+    The linter allows `doing`, `blocked` and `dropped` (otherwise every
+    existing file would break), but warns about each, so they must not be written:
+    a script that wrote a token the linter immediately warns about itself creates
+    findings (the owner's decision, 2026-10-04)."""
     f = (contract.get('fields') or {}).get('status') or {}
     return set(f.get('enum') or []) - set(f.get('deprecated') or {})
 
@@ -178,18 +178,18 @@ def run(root, apply=False):
     if not os.path.exists(tasks_p):
         return {'error': 'missing: %s' % tasks_p}
 
-    # Язык берётся из ЗАГОЛОВКА документа (`lang=` в первой строке), а не из
-    # `docs.language` проекта. Схема разрешает язык на документ
-    # (`docs.files.<key>.language`), поэтому проект на английском законно держит
-    # русский TASKS.md — и читатель, доверившийся проектной настройке, разберёт
-    # русские метки английской таблицей и увидит документ БЕЗ ЕДИНОГО ПОЛЯ. Не
-    # ошибка, не исключение: ноль задач, то есть «двигать нечего».
+    # The language is taken from the document's HEADER (`lang=` in the first line), not from the
+    # project's `docs.language`. The schema allows a language per document
+    # (`docs.files.<key>.language`), so a project in English legitimately keeps
+    # a Russian TASKS.md, and a reader that trusted the project setting would parse the
+    # Russian labels with the English table and see a document WITHOUT A SINGLE FIELD. Not an
+    # error, not an exception: zero tasks, that is, "nothing to move".
     doc = v3.load_doc(tasks_p)
     items = [i for i in doc.items if i.id and TASK_ID.match(i.id)]
     if not items:
-        # v2 (`<!-- macstack:task= -->` + блок yaml) читается `uncovered.py`, но
-        # писателя у него нет. Тихо ничего не сделать здесь нельзя: отчёт «0
-        # расхождений» на непрочитанном файле — это ложь, а не чистый прогон.
+        # v2 (`<!-- macstack:task= -->` + a yaml block) is read by `uncovered.py`, but it has
+        # no writer. Quietly doing nothing here is not allowed: a report "0
+        # divergences" on an unread file is a lie, not a clean run.
         return {'error': 'no v3 tasks in %s — migrate it first '
                          '(/macstack-dev:start --migrate), then re-run' % tasks_p}
 
@@ -216,8 +216,8 @@ def run(root, apply=False):
         for m in moves:
             it = m['item']
             v3.set_field(doc, it, 'status', m['now'])
-            # Дата закрытия — часть утверждения «сделано»; без неё следующий
-            # прогон не сможет отличить свежее доказательство от старого.
+            # The closing date is part of the claim "done"; without it the next
+            # run cannot tell fresh evidence from old.
             if m['now'] == 'done':
                 v3.set_field(doc, it, 'finished', today)
             rows.append({'date': today, 'doc': 'history/TASKS.md', 'item': m['task'],
@@ -257,9 +257,9 @@ def main():
                                             m['now'], m['why']))
         if m['evidence']:
             print('              %s' % m['evidence'])
-    # Причины бездействия печатаются только те, что означают недостаток сведений:
-    # «согласен с вердиктом» — это норма, и в списке она была бы шумом, за
-    # которым потерялось бы «вердикта нет вовсе».
+    # Only the reasons for inaction that mean a lack of information are printed:
+    # "agrees with the verdict" is the norm, and in the list it would be noise, in which
+    # "no verdict at all" would be lost.
     quiet = [h for h in held if 'agrees with' not in h['why']]
     if quiet:
         print('\nне двигали (%d):' % len(quiet))

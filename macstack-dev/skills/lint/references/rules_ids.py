@@ -11,7 +11,7 @@ blind as the parser. Scanning the raw line for "the token right after the hashes
 sidesteps that: it does not care which separator character follows.
 
 The same raw-text approach is what makes the homoglyph check possible at all: a
-Cyrillic capital KA (U+041A) in `### К-1 · ...` LOOKS like `K-1` to a human and to
+Cyrillic capital KA (U+041A) in `### <Cyrillic K>-1 · ...` LOOKS like `K-1` to a human and to
 `grep 'K-1'`, but `re.match(r'^K-\\d+$', tok)` correctly says no. Folding the classic
 Cyrillic/Greek confusables back to ASCII and re-testing is what turns "silently not
 an id" into "an id, spelled wrong" - the finding this rule exists to produce.
@@ -40,33 +40,33 @@ def _fold(token):
 
 
 # ---------------------------------------------------------------- open-item ids
-# Один и тот же номер пишется в двух формах (`doc-contracts.json` -> id_spaces.open_item):
-# `A27` / `B3` — наследие, `QA27` / `QB3` — форма, в которую переводит `migrate_ids.py`.
-# Приставка `Q` называет ФАЙЛ (client/OPEN-QUESTIONS.md), а не состояние: закрытость
-# по-прежнему читается со строки заголовка — зачёркнуто `~~QA6~~` и/или слово CLOSED.
-# Правила этой группы раньше знали только `[AB]\d+`: пункт в новой форме не входил ни в
-# проверку повторов (12.3), ни в поиск закрытых (12.4/12.6), и миграция тихо отключала
-# каждую из них.
+# One and the same number is written in two forms (`doc-contracts.json` -> id_spaces.open_item):
+# `A27` / `B3` is the legacy, `QA27` / `QB3` is the form `migrate_ids.py` converts to.
+# The prefix `Q` names the FILE (client/OPEN-QUESTIONS.md), not the state: closedness
+# is still read from the heading line: struck through `~~QA6~~` and/or the word CLOSED.
+# The rules of this group used to know only `[AB]\d+`: an item in the new form fell outside both
+# the check for repeats (12.3) and the search for closed ones (12.4/12.6), and the migration quietly switched off
+# each of them.
 OPEN_ITEM_ID = r'^Q?[AB][0-9]+$'
 
 
 def _open_item_number(token):
-    """`QA5` -> `A5`. Номер один, форм две: повтор в любой из них — повтор."""
+    """`QA5` -> `A5`. One number, two forms: a repeat in either of them is a repeat."""
     return token[1:] if token.startswith('Q') else token
 
 
 def _case_number(token):
-    """`CX-01` -> `X-01`. Номер один, форм две — как у открытого пункта выше.
+    """`CX-01` -> `X-01`. One number, two forms, like the open item above.
 
-    Двухбуквенная форма — `C` («case») и буква вида или роли; одна буква — наследие.
-    `C-01` и `CC-01` поэтому тоже один номер (роль `C` в старой записи), а `CA-01` и
-    `A-02` — разные. Срезается только `C`, за которой стоит ещё буква и дефис."""
+    The two-letter form is `C` ("case") and a kind or role letter; one letter is legacy.
+    So `C-01` and `CC-01` are also one number (the role `C` in the old notation), while `CA-01` and
+    `A-02` are different. Only a `C` that is followed by another letter and a hyphen is stripped."""
     return token[1:] if re.match(r'^C[A-Z]-', token) else token
 
 
 # ---------------------------------------------------------------- raw-line extraction
 # "The first token after the hashes" - works for every heading-based id space this
-# project has (`### A1 · ...`, `### К-1 · ...`, `## M11 · ...`, `### BL-3 · ...`)
+# project has (`### A1 · ...`, `### <Cyrillic K>-1 · ...`, `## M11 · ...`, `### BL-3 · ...`)
 # because in every one of them the id is the first thing on the line, regardless of
 # which separator or which script follows it.
 _HEAD_TOKEN = re.compile(r'^#{2,6}\s+~*([^\s~]+)~*(?:\s|$)')
@@ -150,13 +150,13 @@ def _check_space(out, seen, path, occurrences, strict, space, canon=None):
     is the homoglyph itself - reported here, immediately, because 12.4 and 12.6
     would otherwise just report the id as "missing" with no clue why. Anything that
     matches neither is not id-shaped for this space at all (ordinary heading prose,
-    e.g. "## Как читать этот документ") and is silently skipped, on
+    e.g. "## How to read this document" in Russian) and is silently skipped, on
     purpose: folding a handful of letters never turns real prose into a valid id
     shape, since the shape still demands the digits/hyphens land in the right spots.
     """
     strict_re = re.compile(strict)
-    # `canon` сводит разные написания одного номера к одному ключу (см. OPEN_ITEM_ID);
-    # без него у пространства ключ — сам токен.
+    # `canon` reduces different spellings of one number to one key (see OPEN_ITEM_ID);
+    # without it the space's key is the token itself.
     key_of = canon or (lambda token: token)
     for lineno, raw, line in occurrences:
         if strict_re.match(raw):
@@ -252,15 +252,15 @@ def r_12_3(c):
         if len(occ) < 2:
             continue
         first_path, first_line, _, first_tok = occ[0]
-        # У открытого пункта ключ — номер без `Q`, а зачёркнут может быть любой из
-        # двух написаний: `~~A5~~` и `~~QA5~~` — одно и то же «закрыт».
+        # For an open item the key is the number without `Q`, and either of
+        # the two spellings may be struck through: `~~A5~~` and `~~QA5~~` are the same "closed".
         pref = 'Q?' if space == 'open_item' else ''
         struck = any(re.search(r'~~%s%s~~' % (pref, re.escape(ident)), raw) or 'CLOSED' in raw
                      for _, _, raw, _ in occ)
         for path, lineno, raw, tok in occ[1:]:
             why = (' - A/B numbers are never reused after a strike-through'
                    if space == 'open_item' and struck else '')
-            # Первое вхождение названо, когда оно написано иначе: «QA5 reused ... (as A5)».
+            # The first occurrence is named when it is written differently: "QA5 reused ... (as A5)".
             as_ = ' (as %s)' % first_tok if first_tok != tok else ''
             out.append(Finding('12.3', ERROR, path, lineno,
                                 '%s %s reused: already assigned at %s:%d%s%s'
@@ -328,8 +328,8 @@ def _v3_style_field(body_lines, field_key, lang):
 
     What "both" reaches is bounded by the contract, and the bound is worth stating
     because it was measured rather than assumed: a field reads from a bullet in any
-    language the contract declares a label for. `covers` carries `Проверяет`, and
-    `blocked_by` carries `Чем заблокирована` / `Blocked by` / `Blockiert durch`; the
+    language the contract declares a label for. `covers` carries the Russian "Verifies", and
+    `blocked_by` carries the Russian label for "Blocked by" / `Blocked by` / `Blockiert durch`; the
     ASCII key itself is accepted as well. (`blocked_by` once had no label here and read
     only from yaml — that is why the `TASKS.md` leg of 12.4 now goes through `v3` first
     and uses this fallback only for the legacy anchored shape.)
@@ -437,7 +437,7 @@ def r_12_4(c):
             except IOError:
                 continue
             # `_unfenced`, not `splitlines`: a howto that shows how a citation is
-            # written ("следующий номер - D45") is quoting a form, not naming a
+            # written ("next number - D45", in Russian) is quoting a form, not naming a
             # decision, and reporting it as dangling is how a linter gets muted.
             for n, line in enumerate(_unfenced(text.splitlines()), 1):
                 for m in D_CITE.finditer(line):
@@ -477,11 +477,11 @@ def r_12_4(c):
                     out.append(Finding('12.4', ERROR, 'macstack.json', 0,
                                         "roles[id=%s].cases glob %r matches no case "
                                         "heading in USER-CASES.md" % (r.get('id'), g)))
-        # Буква РОЛИ — та, что стоит непосредственно перед дефисом, а не первая
-        # в строке. В двухбуквенной форме первая буква всегда `C` («case»), и
-        # `cid[0]` сложил бы все кейсы всех ролей в одну корзину `C`, после чего
-        # правило 12.4 сообщало бы, что кейсы заявлены более чем одной ролью —
-        # на совершенно исправном файле.
+        # The ROLE letter is the one standing immediately before the hyphen, not the first
+        # in the line. In the two-letter form the first letter is always `C` ("case"), and
+        # `cid[0]` would fold all cases of all roles into one bucket `C`, after which
+        # rule 12.4 would report that cases are claimed by more than one role,
+        # on a perfectly sound file.
         by_letter = {}
         for cid in case_ids:
             head = cid.split('-', 1)[0]
@@ -608,7 +608,7 @@ def r_12_5(c):
 
     # -------- docs.files.<key>.version vs the <!-- macstack:doc= --> header, and
     # vs the version the document shows a human near its own top, when it shows
-    # one at all (a handful of documents carry a "**Версия X.Y · ...**" byline
+    # one at all (a handful of documents carry a "**Version X.Y · ...**" byline (in Russian)
     # left over from before the journal moved to history/; it is exactly the kind
     # of copy this rule exists to keep from rotting silently) --------
     for key, entry in sorted((c.files or {}).items()):
@@ -643,8 +643,8 @@ def r_12_6(c):
     items = _open_item_ids(c)
     if items is None:
         return out
-    # §A — это `A<n>` и `QA<n>`; `startswith('A')` не узнавал вторую форму, и открытый
-    # вопрос в ней молча выпадал из проверки «клиента спросят».
+    # §A is `A<n>` and `QA<n>`; `startswith('A')` did not recognise the second form, and an open
+    # question in it silently fell out of the "the client will be asked" check.
     a_open = sorted(i for i, (n, closed) in items.items()
                      if re.match(r'^Q?A', i) and not closed)
     view = (c.spec.get('lifecycle') or {}).get('needs_from_client') or []

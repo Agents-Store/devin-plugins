@@ -12,12 +12,13 @@ above the document and one above each entity naming where the same data sits in
 macstack.json:
 
     <!-- macstack:ref=triggers[id=trg-report-close] -->
-    ### Закрытие отчётного периода — `trg-report-close`
+    ### Closing the reporting period — `trg-report-close`
 
-    - **Что это за событие:** расписание
-    - **Кто его создаёт:** часы, по расписанию
+    - **Kind of event:** schedule
+    - **Created by:** the clock, on a schedule
 
-    **Что происходит.** 1-го и 16-го магазин собирает период…
+    **What happens.** On the 1st and the 16th the shop collects the period…
+    (labels are shown in English here; a Russian document carries the Russian ones)
 
 So the reader matches bullet labels through a per-language table. That is the price of
 a document a human will actually correct, and it is the right price: the labels are
@@ -33,18 +34,18 @@ BULLET = re.compile(r'^\s*[-*]\s+\*\*(.+?):\*\*\s*(.*)$')
 PROSE = re.compile(r'^\*\*(.+?)[.:]?\*\*\s*(.*)$')
 
 # ---------------------------------------------------------------- labels
-# Ярлыки живут в doc-contracts.json и строятся отсюда инверсией. Здесь их
-# больше нет: два места, объявляющие одно и то же, расходятся — и разошлись.
-# Контракт объявил ASCII-псевдонимы для сгенерированных документов, а таблица
-# в этом файле о них не знала, поэтому линтер считал ARCHITECTURE.md разобранным,
-# а читатель находил в нём ноль полей и 149 неизвестных ярлыков.
+# The labels live in doc-contracts.json and are built from there by inversion. They are no
+# longer here: two places declaring the same thing diverge, and they did diverge.
+# The contract declared ASCII aliases for the generated documents, and the table
+# in this file did not know about them, so the linter counted ARCHITECTURE.md as parsed,
+# while the reader found zero fields in it and 149 unknown labels.
 #
-# READ многие-к-одному: у поля бывает больше одного имени. Цели говорят «Чем
-# измеряем», результаты — «Что измеряем», и это одно поле; задачи говорят «Кто
-# делает», процедуры — «Кто». Единственное имя на поле молча теряло 103 пункта
-# из 430.
+# READ is many-to-one: a field can have more than one name. Goals say "What we
+# measure with", results say "What we measure", and that is one field; tasks say "Who
+# does it", procedures say "Who". A single name per field silently lost 103 items
+# of 430.
 #
-# EMIT один-к-одному и по видам: писатель никогда не выводит псевдоним.
+# EMIT is one-to-one and per kind: the writer never emits an alias.
 _CONTRACT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               'doc-contracts.json')
 
@@ -65,7 +66,7 @@ def _tables(contract):
         for lang, vmap in (f.get('value_label') or {}).items():
             for canon, word in vmap.items():
                 values.setdefault(lang, {})[word.strip().lower()] = canon
-    # значения, не привязанные к enum: да/нет и автоматически/руками
+    # values not bound to an enum: yes/no and automatically/by hand
     for lang, extra in ((u'ru', {u'да': True, u'нет': False,
                                  u'автоматически': 'auto', u'руками': 'manual'}),
                         ('en', {'yes': True, 'no': False})):
@@ -78,12 +79,12 @@ def _tables(contract):
 try:
     with io.open(_CONTRACT_PATH, encoding='utf-8') as _fh:
         READ, EMIT, EMIT_BY_KIND, VALUES = _tables(json.load(_fh))
-except (IOError, ValueError) as _e:          # контракт рядом не лежит — читаем как умеем
+except (IOError, ValueError) as _e:          # the contract is not lying nearby: read as best we can
     sys.stderr.write('v3: doc-contracts.json не прочитан (%s); '
                      'ярлыки недоступны, поля разбираться не будут\n' % _e)
     READ, EMIT, EMIT_BY_KIND, VALUES = {'en': {}}, {'en': {}}, {}, {'en': {}}
 
-LABELS = READ          # имя сохранено: его импортируют пять модулей
+LABELS = READ          # the name is kept: five modules import it
 
 
 class Item(object):
@@ -94,9 +95,9 @@ class Item(object):
         self.id = self.title = self.ref = self.section = self.kind = None
         self.level = 0
         self.fields, self.sections, self.body = {}, {}, []
-        # Позиции — то, что делает писателя патчером, а не рендерером.
-        # 75 % живого клиентского документа это проза, которой в модели нет;
-        # инструмент, пересобирающий файл из модели, уничтожает три четверти.
+        # Positions are what makes the writer a patcher and not a renderer.
+        # 75 % of a live client document is prose that has no place in the model;
+        # a tool that rebuilds the file from the model destroys three quarters of it.
         self.span = (0, 0)
         self.head_line = self.ref_line = None
         self.field_lines = {}          # key -> (lineno, label, raw_value)
@@ -109,7 +110,7 @@ class Item(object):
 
 
 def _split_heading(text):
-    """«C-04 · Название» или «Название — `slug`» -> (id, title)."""
+    """"C-04 · Title" or "Title — `slug`" -> (id, title)."""
     m = re.match(r'^~*(C?[A-Z]-\d{2}|Q?[AB]\d+|M\d+(?:-T\d+)?)~*\s*·\s*(.+)$', text)
     if m:
         return m.group(1), m.group(2).strip()
@@ -120,33 +121,33 @@ def _split_heading(text):
 
 
 IDENT = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._*-]*$')
-# Путь тоже делится по запятой. IDENT не знает `/`, поэтому «- **Документы:**
-# `a/b.md`, `c/d.pdf`» возвращался ОДНОЙ строкой с кавычками внутри, а `screens`
-# рядом честно становился списком. Требование «без пробелов и есть `/`» узкое
-# нарочно: cron `0 6 1,16 * *` содержит пробелы и остаётся текстом, а
-# `buecher.price_unit` в «Куда пойдёт» не содержит слэша и остаётся скаляром.
+# The path is split by comma too. IDENT does not know `/`, so "- **Documents:**
+# `a/b.md`, `c/d.pdf`" came back as ONE string with backticks inside, while `screens`
+# beside it honestly became a list. The requirement "no spaces and there is a `/`" is narrow
+# on purpose: the cron `0 6 1,16 * *` contains spaces and stays text, and
+# `buecher.price_unit` in a "Where it goes" field contains no slash and stays a scalar.
 PATHISH = re.compile(r'^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._#-]+)+$')
 
 
 def _value(raw, lang):
-    """Список — только когда КАЖДАЯ часть выглядит идентификатором.
+    """A list only when EVERY part looks like an identifier.
 
-    Наивное деление по запятой резало cron `0 6 1,16 * *` пополам и превращало
-    «часы, по расписанию» в два значения. Запятая в тексте — это запятая, а не
-    разделитель списка."""
+    Naive splitting by comma cut the cron `0 6 1,16 * *` in half and turned
+    "the clock, on a schedule" into two values. A comma in text is a comma, not
+    a list separator."""
     v = raw.strip().rstrip('.')
     tbl = VALUES.get(lang, {})
 
     def one(x):
         x = x.strip()
-        # обратные кавычки снимаем только если в них ВСЁ значение: иначе
-        # «workflow `wf-x`» теряет закрывающую и перестаёт быть кодом
+        # the backticks are stripped only if they enclose the WHOLE value: otherwise
+        # "workflow `wf-x`" loses its closing one and stops being code
         if len(x) > 1 and x[0] == '`' and x[-1] == '`' and x.count('`') == 2:
             x = x[1:-1].strip()
         return tbl.get(x.lower(), x)
 
     if ',' in v:
-        parts = [p.strip().strip('`').strip() for p in v.split(',')]  # список — только из id
+        parts = [p.strip().strip('`').strip() for p in v.split(',')]  # a list only of ids
         if len(parts) > 1 and all(IDENT.match(p) or PATHISH.match(p)
                                   for p in parts if p):
             return [one(p) for p in parts if p]
@@ -162,7 +163,7 @@ def read(text, lang=None, undeclared=None):
     """Every heading of the document as an Item, in order.
 
     A bullet becomes a FIELD only when its label is declared. An undeclared
-    label is prose that happens to be bold — `- **По-прежнему блокирует:** …`
+    label is prose that happens to be bold — `- **Still blocks:** …`
     sits in a plain list beside two ordinary sentences — and inventing a field
     from it puts a raw Cyrillic key into the model that no consumer reads.
     Undeclared labels are collected for lint rather than swallowed or guessed.
@@ -207,7 +208,7 @@ def read(text, lang=None, undeclared=None):
                 continue
             if undeclared is not None:
                 undeclared.append((n + 1, raw_label))
-            # не поле — значит проза, и она остаётся прозой
+            # not a field means prose, and it stays prose
         pm = PROSE.match(line.strip())
         if pm:
             cur.sections[pm.group(1).strip()] = [pm.group(2)] if pm.group(2).strip() else []
@@ -241,15 +242,15 @@ def load(path, lang=None):
         return []
 
 
-# ---------------------------------------------------------------- документ
+# ---------------------------------------------------------------- document
 class Doc(object):
-    """Документ — это его строки. Ничто другое не авторитетно.
+    """A document is its lines. Nothing else is authoritative.
 
-    Замер на живом корпусе: из 3837 строк шести клиентских документов модель
-    видит 955 (25 %). Остальные 2882 — проза, которой в модели нет: вступления
-    к ролям, «Как читать», списки вне объёма. Поэтому писатель патчит названную
-    строку, а файл целиком собирается ровно в двух случаях — seed по
-    несуществующему пути и render в generated/.
+    A measurement on the live corpus: of the 3837 lines of six client documents the model
+    sees 955 (25 %). The remaining 2882 are prose that has no place in the model: introductions
+    to roles, "How to read", lists outside the scope. So the writer patches the named
+    line, and the whole file is assembled in exactly two cases: seed onto a
+    non-existent path and render into generated/.
     """
     __slots__ = ('lines', 'header', 'items', 'lang', 'path', 'dirty',
                  'undeclared', '_final_nl')
@@ -293,7 +294,7 @@ def load_doc(path, lang=None):
 
 
 def save(doc, path=None):
-    """Пишет только если что-то менялось. Возвращает, писал ли."""
+    """Writes only if something changed. Returns whether it wrote."""
     if not doc.dirty:
         return False
     target = path or doc.path
@@ -302,7 +303,7 @@ def save(doc, path=None):
     return True
 
 
-# ---------------------------------------------------------------- эмиттеры
+# ---------------------------------------------------------------- emitters
 class ContractError(Exception):
     pass
 
@@ -325,7 +326,7 @@ def _invert_values(lang):
 
 
 def value_text(value, lang):
-    """Значение в том виде, в каком его читает человек."""
+    """The value in the form a human reads it."""
     if value is None:
         return ''
     if isinstance(value, bool):
@@ -342,10 +343,10 @@ def value_text(value, lang):
 
 
 def emit_field(key, value, lang, kind=None):
-    """'- **Насколько важно:** критично'.
+    """'- **How important:** critical'.
 
-    Пустое значение не даёт висящего пробела: seed.py писал '- **Кто:** ' и
-    оставил 41 такую строку в HANDBOOK.md живого проекта.
+    An empty value gives no dangling space: seed.py wrote '- **Who:** ' and
+    left 41 such lines in a live project's HANDBOOK.md.
     """
     text = value_text(value, lang)
     label = label_of(key, lang, kind)
@@ -366,7 +367,7 @@ def emit_heading(level, ident, title, form='id'):
 
 def emit_entity(kind, ident, title, fields=None, prose=(), pointer=None,
                 lang='ru', level=3, form='id', order=None):
-    """Строки ОДНОЙ сущности: без ведущей и без хвостовой пустой строки."""
+    """The lines of ONE entity: without a leading and without a trailing empty line."""
     out = []
     if pointer:
         out.append(emit_pointer(pointer))
@@ -384,16 +385,16 @@ def emit_entity(kind, ident, title, fields=None, prose=(), pointer=None,
     return out
 
 
-# ---------------------------------------------------------------- патчеры
+# ---------------------------------------------------------------- patchers
 def set_field(doc, item, key, value):
-    """Переписать ровно одну строку-пункт. Возвращает, менялось ли что-нибудь.
+    """Rewrite exactly one item line. Returns whether anything changed.
 
-    ПРАВИЛО ХОЛОСТОГО ХОДА: если поле уже есть и разобранное значение совпадает
-    — не трогать ничего. Сравнение по РАЗОБРАННОМУ значению, не по байтам:
-    «заказ.» остаётся «заказ.», cron `0 6 1,16 * *`, написанный без обратных
-    кавычек, их не получает, а пункт, переставленный человеком, остаётся там,
-    куда его поставили. Это то свойство, которое делает `sync --write`
-    безопасным.
+    THE NO-OP RULE: if the field already exists and the parsed value matches,
+    touch nothing. The comparison is by the PARSED value, not by bytes:
+    "order." stays "order.", the cron `0 6 1,16 * *` written without backticks
+    does not get them, and an item a human moved stays where
+    it was put. This is the property that makes `sync --write`
+    safe.
     """
     if key in item.field_lines:
         n, label, raw = item.field_lines[key]
@@ -405,7 +406,7 @@ def set_field(doc, item, key, value):
         item.field_lines[key] = (n, label, text)
         doc.dirty = True
         return True
-    # нового поля ещё нет — вставляем после последнего существующего
+    # the new field does not exist yet: insert after the last existing one
     if item.field_lines:
         after = max(n for n, _, _ in item.field_lines.values())
     else:
@@ -423,7 +424,7 @@ def set_field(doc, item, key, value):
 
 
 def _shift(doc, at, by):
-    """Сдвинуть все запомненные позиции ниже точки вставки."""
+    """Shift all remembered positions below the insertion point."""
     for it in doc.items:
         if it.head_line is not None and it.head_line >= at:
             it.head_line += by
@@ -452,7 +453,7 @@ def set_pointer(doc, item, path):
 
 
 def remove_entity(doc, item):
-    """Убрать сущность целиком. Возвращает удалённые строки — для переписи."""
+    """Remove an entity entirely. Returns the removed lines, for the census."""
     a, b = item.span
     gone = doc.lines[a:b]
     del doc.lines[a:b]

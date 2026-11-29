@@ -240,8 +240,8 @@ is the `container` binding, and it is why "heading id equals pointer id" cannot 
 rule — here the pointer names the area the screen lives in, not the screen.
 
 All three prose blocks are required on every screen, and the third is the one that
-earns the document its keep: what must **never** appear here. A screen with `Открытый
-доступ: да` has no role list — `register` is the one such screen — and that is a rule,
+earns the document its keep: what must **never** appear here. A screen with
+`Открытый доступ: да` (open access: yes) has no role list — `register` is the one such screen — and that is a rule,
 not an omission.
 
 ### A goal — `client/OVERVIEW.md`

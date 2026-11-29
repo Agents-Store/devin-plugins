@@ -53,9 +53,9 @@ from i18n import doc_lang, msg  # noqa: E402
 
 CASE_ID = re.compile(r'\b(C?[A-Z]-\d{2})\b')
 CASE_HEADING = re.compile(r'^C?[A-Z]-\d{2}$')    # a case's own heading id, full match
-# `A5` и `QA5` — один вопрос в двух написаниях (id_spaces.open_item); приставка `Q`
-# называет файл, а не состояние. Без `Q?` шаблон не видел ни заголовок `### QA5 · …`,
-# ни упоминание `QA5` в кейсе: границы слова между `Q` и `A` нет.
+# `A5` and `QA5` are one question in two spellings (id_spaces.open_item); the prefix `Q`
+# names the file, not the state. Without `Q?` the pattern saw neither the heading `### QA5 · …`
+# nor the mention of `QA5` in a case: there is no word boundary between `Q` and `A`.
 OPEN_ID = re.compile(r'\b(Q?[AB]\d+)\b')
 # Fallback for the v1 table format: | C-01 | Implemented | evidence... |
 LEGACY_ROW = re.compile(r'^\|\s*\*?\*?([A-Z]-\d+)\*?\*?\s*\|\s*([^|]+?)\s*\|', re.M)
@@ -80,7 +80,7 @@ def case_full_text(item):
 
 def acceptance_count(item):
     """Every dash-bullet in the entity's body. A case has exactly one bulleted section
-    (`**Готово, если:**` / `**Done if:**`) on the live corpus, so counting body-wide
+    (`**Done if:**`, or its Russian equivalent) on the live corpus, so counting body-wide
     dashes gives the same number as counting that section alone, without hard-coding
     the section's label in a language it might not be written in."""
     return sum(1 for line in item.body if line.strip().startswith('- '))
@@ -89,7 +89,7 @@ def acceptance_count(item):
 def live_open_ids(oq_path, lang):
     """Open-item ids from OPEN-QUESTIONS.md that are not struck (closed/promoted).
 
-    Deferred-work items (`### B1 — Сделать до того…`) use an em-dash heading v3's
+    Deferred-work items (`### B1 — Do this before…`) use an em-dash heading v3's
     id/title split does not recognise, so they never carry an id. They were outside this
     set before the port too, and not by accident: the v2 file this document replaced
     anchored §A and nothing else — all 25 of its `macstack:open=` anchors are A-items.
@@ -169,13 +169,13 @@ def main():
 
     cases = [i for i in v3.load(uc_p, lang) if i.id and CASE_HEADING.match(i.id)]
 
-    # `TASKS.md` живёт в двух формах: v2 — якорь `<!-- macstack:task= -->` плюс блок
-    # yaml, и v3 — заголовок `### M15-T1 · Название` с буллетами. Читаем v3 ПЕРВЫМ,
-    # потому что документ мог быть переведён, а читатель за ним не пошёл — и тогда
-    # `entities(...,'task')` возвращает пустоту молча. Измерено 2026-08-27 на
-    # живом проекте: отчёт сказал «запланировано 0» и предложил завести восемь
-    # задач, все восемь из которых уже лежали в файле. Это ровно та ложная работа,
-    # против которой написан абзац про вердикты аудита выше.
+    # `TASKS.md` lives in two forms: v2, an `<!-- macstack:task= -->` anchor plus a yaml
+    # block, and v3, a `### M15-T1 · Title` heading with bullets. We read v3 FIRST,
+    # because the document may have been converted while the reader did not follow, and then
+    # `entities(...,'task')` returns emptiness silently. Measured 2026-08-27 on
+    # a live project: the report said "planned 0" and proposed creating eight
+    # tasks, all eight of which already lay in the file. This is exactly the false work
+    # the paragraph about audit verdicts above is written against.
     class _Task(object):
         __slots__ = ('id', 'yaml')
 
@@ -194,7 +194,7 @@ def main():
         for i in v3_tasks:
             y = dict(i.fields)
             if not y.get('spec'):
-                # В v3 связь с кейсом несёт буллет «Закрывает» -> поле `closes`.
+                # In v3 the link to the case is carried by the "Closes" bullet (a Russian label in the file) -> the field `closes`.
                 cl = y.get('closes')
                 if isinstance(cl, (list, tuple)):
                     cl = ' '.join(str(x) for x in cl)
@@ -210,17 +210,17 @@ def main():
 
     live_a = live_open_ids(oq_p, lang)
 
-    # Вердикт аудита — данные, а не документ: он спрашивается по id кейса, а не
-    # перечитывается подряд, и отчёт устаревает быстрее, чем его читают. Строки
-    # `audit` в журнале правок и есть этот вердикт; markdown-отчёты уехали в
-    # archive/ вместе с остальными рабочими продуктами.
+    # An audit verdict is data, not a document: it is asked for by case id, not
+    # reread in sequence, and a report gets stale faster than it is read. The `audit`
+    # rows in the edit journal are this verdict; the markdown reports moved to
+    # archive/ together with the other working products.
     yml, legacy, rev_name = {}, {}, None
     _here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, os.path.normpath(
         os.path.join(_here, '..', '..', 'documents', 'references')))
-    import ledger as _L                # намеренно без try: если журнал не читается,
-                                       # отчёт скажет «ничего не проверено» — и это
-                                       # ложь, которую тихий except делает незаметной
+    import ledger as _L                # deliberately without try: if the journal cannot be read,
+                                       # the report would say "nothing checked", and that is
+                                       # a lie that a quiet except makes unnoticeable
     rows = [r for r in _L.read(root) if r.get('kind') == 'audit']
     for r in sorted(rows, key=lambda x: x.get('date') or ''):
         if r.get('item') and r.get('now'):
@@ -233,9 +233,9 @@ def main():
         spec = str(t.yaml.get('spec') or '')
         for cid in CASE_ID.findall(spec):
             covered.setdefault(cid, []).append((t.id, t.yaml.get('status')))
-    # Кейс, чья единственная задача снята, всё равно считается решённым: снятие — это
-    # тоже решение, и оно записано в самой задаче с причиной. Но молчать об этом нельзя,
-    # иначе снятая работа исчезает из виду. Поэтому — отдельная строка отчёта.
+    # A case whose only task was withdrawn is still counted as resolved: withdrawal is
+    # also a decision, and it is recorded in the task itself with a reason. But one must not stay silent about it,
+    # otherwise the withdrawn work vanishes from sight. Hence a separate report line.
     withdrawn = {cid: v for cid, v in covered.items()
                  if v and all(str(s or '').lower() in DEAD for _, s in v)}
 
@@ -258,7 +258,7 @@ def main():
     done = [r for r in rows if r[1] == 'done']
     partial = [r for r in rows if r[1] == 'partial']
     unc_all = [r for r in rows if r[1] == 'todo']
-    # Ждущие ответа клиента отделяются ДО отчёта и до --emit: они не работа.
+    # Those waiting for the client's answer are separated BEFORE the report and before --emit: they are not work.
     await_client = [r for r in unc_all if r[0].id in blocked]
     unc = [r for r in unc_all if r[0].id not in blocked]
 

@@ -1,23 +1,23 @@
 # -*- coding: utf-8 -*-
-"""`gate: none` не пишется никогда; написанный — предупреждение с исправлением.
+"""`gate: none` is never written; a written one is a warning with a fix.
 
-Запуск: python3 skills/lint/references/tests/test_gate_none.py
+Run: python3 skills/lint/references/tests/test_gate_none.py
 
-Решение владельца (2026-10-04). В схеме `human.gate` — `approve | input | review |
-execute`, и `none` там нет и не будет: задача, которая только запускает workflow, не
-имеет блока `human` вовсе, а блок `human` означает, что в цепочке есть человек. Контракт
-документа при этом допускал `none` («ничей»), `migrate.py` писал его на каждую задачу с
-пустой ячейкой гейта, а правило 12.22 за такой документ ставило ОШИБКУ — хотя ошибся не
-автор документа, а инструмент, который документ создал.
+Owner's decision (2026-10-04). In the schema `human.gate` is `approve | input | review |
+execute`, and `none` is not there and never will be: a task that only starts a workflow has
+no `human` block at all, and a `human` block means there is a human in the chain. The document
+contract nevertheless allowed `none` ("nobody's"), `migrate.py` wrote it on every task with an
+empty gate cell, and rule 12.22 raised an ERROR for such a document, though the one at fault was not the
+document's author but the tool that created the document.
 
-Теперь:
+Now:
 
-  * `none` убран из `fields.gate.enum` контракта; перечень гейтов контракта совпадает с
-    `human.gate` схемы (схема — канон, поэтому тест читает её, а не список);
-  * документ, в котором `gate: none` уже стоит, получает ПРЕДУПРЕЖДЕНИЕ 12.22 с
-    исправлением — не ошибку: ломать существующие файлы из-за чужой ошибки нельзя;
-  * расхождение гейта настоящим значением — по-прежнему ошибка (охранный тест), как и
-    задача, которая есть в спеке и не названа в документе.
+  * `none` is removed from the contract's `fields.gate.enum`; the contract's list of gates matches
+    the schema's `human.gate` (the schema is the canon, so the test reads it, not a list);
+  * a document in which `gate: none` already stands gets a 12.22 WARNING
+    with a fix, not an error: existing files must not be broken because of someone else's mistake;
+  * a mismatch of the gate with a real value is still an error (a guard test), as is
+    a task that is in the spec and not named in the document.
 """
 import io
 import json
@@ -64,7 +64,7 @@ SPEC = {
 
 
 def automation(tasks):
-    """AUTOMATION.md v3: роль, процесс и перечисленные задачи. tasks = [(id, role, gate)]."""
+    """AUTOMATION.md v3: a role, a process and the listed tasks. tasks = [(id, role, gate)]."""
     out = ['<!-- macstack:doc=automation lang=en version=1.0 -->', '# Automation', '',
            '## Roles', '',
            '<!-- macstack:ref=roles[id=ops] -->', '### Operations — `ops`', '',
@@ -123,7 +123,7 @@ class GateNoneInADocument(Folder):
         self.assertIn('approve-refund', found[0].message)
 
     def test_none_on_a_machine_task_is_a_warning_telling_to_remove_the_entry(self):
-        # то, что писал старый seed: машинная задача с гейтом none и ролью
+        # what the old seed wrote: a machine task with the gate none and a role
         self.doc([('approve-refund', 'ops', '`approve`'), ('send-digest', 'ops', '`none`')])
         found = self.lint()
         self.assertEqual([f.severity for f in found], [lf.WARNING], found)

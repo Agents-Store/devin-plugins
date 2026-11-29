@@ -89,7 +89,7 @@ def r_12_7(c):
     out = []
     rx, pat, warn_mb = _inbox_rules(c)
 
-    # Recursive on purpose. A flat os.listdir made `inbox/round-2/секрет.pdf` invisible
+    # Recursive on purpose. A flat os.listdir made `inbox/round-2/<Cyrillic file name>.pdf` invisible
     # to all three legs at once — no name check, no manifest check, no immutability
     # check — and no other rule in the pass looks below the folder's root either.
     files = []
@@ -300,7 +300,7 @@ def _env_value_is_credential_shaped(v):
     """A value that could BE a credential, as opposed to prose that happens to sit
     after an equals sign. Four exclusions, each one a measured false positive:
 
-      `FIO = Иванов Иван`   — whitespace, and letters outside the Latin alphabet;
+      `FIO = <a name in Cyrillic>`   — whitespace, and letters outside the Latin alphabet;
                               this is a Russian sentence, not a shell assignment.
       `MAX_ITEMS = 50`      — a bare number is a count.
       `BASE_URL=https://…`  — a URL with no user:pass in it; _URL_CRED owns the
@@ -446,12 +446,12 @@ def r_12_10(c):
 
 
 # ================================================================== 12.17
-# Дата последней сверки и срок годности считаются в `hooks/macstack_freshness.py`
-# — том же модуле, которым живут оба хука. Здесь была своя копия, и она разошлась:
-# копия линтера поднимала часы ещё и по `archive/reviews/`, хуковая — нет, так что
-# на проекте, отревьюенном до переезда вердиктов в журнал, правило молчало, а хук
-# на старте сессии заявлял «ни разу не сверяли». Расхождение двух копий одного
-# порога и должно было всплыть именно так — спором инструментов о свежести.
+# The date of the last reconciliation and the shelf life are counted in `hooks/macstack_freshness.py`,
+# the same module both hooks live by. There was a copy of its own here, and it diverged:
+# the linter's copy advanced the clock from `archive/reviews/` as well, the hook's did not, so
+# on a project reviewed before the verdicts moved into the ledger the rule was silent, while the hook
+# at session start said "never reconciled". The divergence of two copies of one
+# threshold was bound to surface exactly like this: as a dispute between tools about freshness.
 _latest_conformance_date = macstack_freshness.last_audit
 
 
@@ -460,9 +460,9 @@ def r_12_17(c):
     if not c.files:
         return []
     out = []
-    # Сгенерированный документ не сверяют с кодом: его пересобирают, и это
-    # проверяет правило 12.18. Требовать с него дату «когда сверяли» значит
-    # требовать проверку, которой для него не существует.
+    # A generated document is not reconciled with the code: it is rebuilt, and rule 12.18
+    # checks that. Demanding a "last reconciled" date from it means
+    # demanding a check that does not exist for it.
 
     today = datetime.date.today()
     docs = c.spec.get('docs') or {}
@@ -524,12 +524,12 @@ def r_12_17(c):
 
 # ================================================================== 12.18
 def _render_jobs():
-    """Работы рендера читаются ИЗ render.py, а не перечисляются здесь.
+    """The render's jobs are read FROM render.py, not listed here.
 
-    Список жил копией в этом правиле и разошёлся с оригиналом ровно тогда, когда
-    появились REQUIREMENTS.md и TEST-CASES.md: генераторы есть, а правило
-    докладывало, что их нет. Ровно тот же класс, что и README.md, из-за которого
-    12.18 три релиза было невыполнимо.
+    The list lived as a copy in this rule and diverged from the original exactly when
+    REQUIREMENTS.md and TEST-CASES.md appeared: the generators exist, while the rule
+    reported that they did not. Exactly the same class as README.md, because of which
+    12.18 was unsatisfiable for three releases.
     """
     try:
         src = io.open(os.path.join(_lf.DOCS, 'render.py'), encoding='utf-8').read()
@@ -758,29 +758,29 @@ def _r_12_25_one(c, key, decl, path, text):
 
 @rule('12.36', 'A document that moved has a ledger row saying what moved')
 def r_12_36(c):
-    """Правка без строки в журнале — дефект, и это не бюрократия.
+    """An edit without a line in the journal is a defect, and this is not bureaucracy.
 
-    Клиентский пакет показывает КАЖДОЕ утверждение с его собственной историей:
-    что было, что стало, почему. Строка, называющая только файл, к утверждению не
-    цепляется, а значит клиент увидит документ без следа изменения — ровно то,
-    ради чего журнал и заводился.
+    The client package shows EVERY assertion with its own history:
+    what it was, what it became, why. A line that names only a file does not
+    attach to an assertion, so the client would see a document with no trace of the change: exactly what
+    the journal was started for.
 
-    Проверка дешёвая и не требует git: версия в шапке документа против самой
-    свежей строки журнала, которая этот документ называет. Версию поднимают, когда
-    документ меняют; если журнал об этой версии не знает, правка прошла мимо него.
+    The check is cheap and needs no git: the version in the document's header against the
+    freshest journal line that names this document. The version is raised when the
+    document is changed; if the journal does not know about this version, the edit bypassed it.
     """
     led = _ledger_rows(c)
     if led is None:
-        return []                     # журнала ещё нет — это ловит 12.13, не мы
+        return []                     # there is no journal yet: 12.13 catches that, not we
     seen = {}
     for r in led:
         d = str(r.get('doc') or '')
         if d:
             seen[d] = max(seen.get(d, ''), str(r.get('date') or ''))
     out = []
-    # Только авторские. Сгенерированный документ переписывает его генератор, и за
-    # его свежесть отвечает 12.18; требовать от рендера строку в журнале о самом
-    # себе — значит завести шум, в котором утонет правка, сделанная человеком.
+    # Authored ones only. A generated document is rewritten by its generator, and its
+    # freshness is 12.18's responsibility; demanding from the render a journal line about
+    # itself means creating noise in which a human's edit would drown.
     for key in sorted(k for k in c.client_keys() if not c.is_generated(k)):
         doc = c.docs[key]
         rel = c.rel(doc.path)
@@ -808,22 +808,22 @@ def _ledger_rows(c):
         try:
             rows.append(json.loads(line))
         except ValueError:
-            # Битая строка — это не «журнала нет». Молчаливый пропуск здесь
-            # означал бы, что правило проходит тем увереннее, чем хуже журнал.
+            # A broken line is not "there is no journal". A silent skip here
+            # would mean the rule passes the more confidently, the worse the journal is.
             c.errors.append('history/ledger.jsonl:%d не разбирается' % (n + 1))
     return rows
 
 
 @rule('12.38', 'client/ holds documents, and nothing else')
 def r_12_38(c):
-    """Файл, который не является одним из шести документов, — входящий материал.
+    """A file that is not one of the six documents is incoming material.
 
-    Клиент пришлёт правки как умеет: положит .docx рядом с документами, скинет
-    скриншот, сохранит свой вариант под другим именем. Оставить это в `client/`
-    значит завести седьмой документ, которого не знает ни рендер, ни пакет, ни
-    спека, — и через месяц никто не скажет, он источник правды или чей-то черновик.
+    The client will send edits however they can: put a .docx next to the documents, drop a
+    screenshot, save their own variant under another name. Leaving that in `client/`
+    means starting a seventh document that neither the render, nor the package, nor the
+    spec knows, and a month later nobody can say whether it is the source of truth or somebody's draft.
 
-    Место такому файлу — `inbox/`, где он неизменяем и имеет строку в манифесте.
+    The place for such a file is `inbox/`, where it is immutable and has a line in the manifest.
     """
     want = set()
     for key, decl in (c.contract.get('documents') or {}).items():
@@ -845,17 +845,17 @@ def r_12_38(c):
 
 @rule('12.39', 'Every workflow source path still exists')
 def r_12_39(c):
-    """`workflows[].source` говорит, где workflow живёт в коде. Файл переименуют
-    или удалят — поле останется, и следующий аудит отчитается зелёным по пути,
-    которого нет.
+    """`workflows[].source` says where a workflow lives in the code. The file gets renamed
+    or deleted and the field stays, and the next audit reports green on a path
+    that does not exist.
 
-    Поле появилось потому, что имена две стороны не связывают: на живом проекте
-    код зовёт workflow по предметной области, спека — по шагу, и сходятся 3 из
-    17. Связь, которую нельзя вывести, приходится хранить; хранимую связь надо
-    проверять, иначе она хуже отсутствующей — ей верят.
+    The field appeared because the names do not link the two sides: on a live project
+    the code calls a workflow by subject area, the spec by step, and only 3 of
+    17 coincide. A link that cannot be derived has to be stored; a stored link must be
+    checked, otherwise it is worse than a missing one: it is believed.
 
-    Пустое `source` здесь не ошибка: workflow может быть ещё не написан. Ошибка
-    — заполненное и неверное.
+    An empty `source` is not an error here: the workflow may not be written yet. The error
+    is a filled-in and wrong one.
     """
     root = os.path.normpath(os.path.join(c.root, '..'))
     out = []
@@ -870,28 +870,28 @@ def r_12_39(c):
     return out
 
 
-# Команды, без которых папка перестаёт обновляться. Не весь список из семи: правило
-# требует того, что держит документы в согласии с кодом, а не полноты перечисления.
+# The commands without which the folder stops being updated. Not the whole list of seven: the rule
+# demands what keeps the documents in agreement with the code, not completeness of enumeration.
 _KEEPERS = ('/macstack-dev:update', '/macstack-dev:intake')
 
 
 @rule('12.40', 'The project tells its agents when to update the folder')
 def r_12_40(c):
-    """`CLAUDE.md` и `AGENTS.md` должны называть команды, которыми папку
-    поддерживают, а не только путь к ней.
+    """`CLAUDE.md` and `AGENTS.md` must name the commands that maintain the folder,
+    not only the path to it.
 
-    Блок, который говорит «читай macstack.json первым» и молчит о том, что делать
-    после работы, даёт агента, который по папке сверяется и оставляет её стареть.
-    Указание «поддерживай документы в актуальном состоянии» без названного повода
-    и команды — пожелание, а не инструкция.
+    A block that says "read macstack.json first" and is silent about what to do
+    after the work produces an agent that consults the folder and leaves it to age.
+    An instruction "keep the documents up to date" without a named occasion
+    and command is a wish, not an instruction.
 
-    Требуются два имени, а не таблица целиком: формулировку перепишут, и правило,
-    придирающееся к словам, будут обходить. `update` и `intake` — то, без чего
-    папка перестаёт обновляться вообще; остальные команды её не ведут.
+    Two names are required, not the whole table: the wording will be rewritten, and a rule
+    that nitpicks words will be worked around. `update` and `intake` are what
+    the folder stops being updated without altogether; the other commands do not maintain it.
 
-    Оба файла, а не один: документы читает тот агент, которого запустила команда,
-    и спецификация, которую находит только Claude Code, — это спецификация,
-    которой половина команды пользоваться не может.
+    Both files, not one: the documents are read by whichever agent the command launched,
+    and a specification that only Claude Code finds is a specification
+    that half the team cannot use.
     """
     root = os.path.normpath(os.path.join(c.root, '..'))
     out = []

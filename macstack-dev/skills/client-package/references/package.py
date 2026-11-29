@@ -43,11 +43,11 @@ def _label(contract, key, lang):
 
 
 def _block(item, label):
-    """Содержимое прозаического блока сущности, по его ярлыку.
+    """The content of an entity's prose block, by its label.
 
-    Блок бывает и списком, и абзацем: экран перечисляет, что на нём, списком, а
-    роль описывает, что она видит, одним предложением. Первая версия брала
-    только списки и молча теряла все три роли целиком.
+    A block may be a list or a paragraph: a screen lists what is on it as a list, while
+    a role describes what it sees in one sentence. The first version took
+    only lists and silently lost all three roles entirely.
     """
     for k, v in item.sections.items():
         if k.rstrip(':.').strip() != label:
@@ -65,15 +65,15 @@ ENTITY_MD = re.compile(r'^#{1,6}\s')
 
 
 def _entity_md(doc_lines, item, drop_labels):
-    """Сущность целиком, как её читает человек — без машинных пунктов.
+    """An entity as a whole, as a human reads it, without the machine items.
 
-    Клиенту показывают ЛОГИКУ, а не чек-лист. Пункты приёмки — это тест-кейсы,
-    они для машины; в документе они живут внутри кейса и читаются как его часть,
-    а не как отдельные вопросы. Первая версия расплющила их в 611 отдельных
-    строк по 400 символов, и получился длинный опросник вместо документа.
+    The client is shown the LOGIC, not a checklist. Acceptance items are test cases,
+    they are for the machine; in the document they live inside the case and read as part of it,
+    not as separate questions. The first version flattened them into 611 separate
+    lines of 400 characters, and the result was a long questionnaire instead of a document.
 
-    Машинные пункты (`- **Насколько важно:** критично`) убираются: клиенту они
-    ничего не говорят, а приоритет показывается отдельной пометкой.
+    Machine items (`- **How important:** critical`) are removed: they tell the client
+    nothing, and the priority is shown by a separate mark.
     """
     a, b = item.span
     out, seen_head = [], False
@@ -85,7 +85,7 @@ def _entity_md(doc_lines, item, drop_labels):
             if seen_head:
                 break
             seen_head = True
-            continue                      # заголовок печатаем отдельно
+            continue                      # the heading is printed separately
         m = re.match(r'^\s*-\s+\*\*(.+?):\*\*', s)
         if m and m.group(1).strip() in drop_labels:
             continue
@@ -98,7 +98,7 @@ def _entity_md(doc_lines, item, drop_labels):
 
 
 def _machine_labels(contract, lang):
-    """Ярлыки машинных полей на языке документа — их клиенту не показывают."""
+    """The labels of machine fields in the document's language: they are not shown to the client."""
     out = set()
     for f in (contract.get('fields') or {}).values():
         lab = (f.get('label') or {}).get(lang)
@@ -114,46 +114,46 @@ _HINT = re.compile(r'_[^_\n][^_]*_|<em>.*?</em>', re.S)
 
 
 def _is_stub(body):
-    """Сущность, в которой нет ничего, кроме подсказки генератора.
+    """An entity that has nothing in it except the generator's hint.
 
-    `seed.py` пишет заготовку строкой курсива — `_Опишите шаги от начала до конца
-    этой процедуры._` — и рядом жирную подпись раздела. Пока никто не заполнил
-    процедуру, это ВСЁ её содержимое, и в пакет уходит заголовок с просьбой,
-    обращённой к нам, а не к клиенту. Измерено 2026-08-27 на живом проекте: раздел
-    «Как этим пользоваться» — 41 такая заготовка, ни одной отвечаемой, и поля,
-    куда клиент мог бы написать ответ, под ними нет. Раздел обещал пошаговые
-    инструкции и отдавал 41 бланк.
+    `seed.py` writes the placeholder as an italic line (a Russian sentence meaning "Describe the steps from
+    the start to the end of this procedure.") and next to it a bold section caption. While nobody has filled in the
+    procedure, that is ALL its content, and what goes into the package is a heading with a request
+    addressed to us, not to the client. Measured 2026-08-27 on a live project: the section
+    "How to use this" (Russian in the document) was 41 such placeholders, not one answerable, and no field
+    under them where the client could write an answer. The section promised step-by-step
+    instructions and handed over 41 blank forms.
 
-    Условие намеренно узкое: «кроме подсказки НИЧЕГО нет». Курсивная строка
-    среди настоящего текста — это выделение автора, и она остаётся; молча
-    выбрасывать слова, которые клиент написал сам, было бы хуже показанной
-    заготовки. Вызывается только там, где у сущности нет id (`want_id=False`),
-    поэтому ни один кейс, экран или вопрос через него не проходит.
+    The condition is deliberately narrow: "there is NOTHING except the hint". An italic line
+    among real text is the author's emphasis, and it stays; silently
+    throwing away words the client wrote himself would be worse than a shown
+    placeholder. It is called only where the entity has no id (`want_id=False`),
+    so no case, screen or question passes through it.
 
-    Ничего не нужно помнить и включать обратно: `collect` уже отбрасывает раздел,
-    в котором не осталось сущностей, так что раздел вернётся сам — в тот день,
-    когда в документе появится первая написанная процедура.
+    Nothing needs to be remembered and switched back on: `collect` already drops a section
+    in which no entities are left, so the section will return by itself, on the day
+    the first written procedure appears in the document.
     """
     if not body:
         return True
-    # `_entity_md` отдаёт СТРОКИ ИСХОДНИКА, а не готовый html — их ещё пройдёт md().
-    # Первая версия этой проверки звала re.sub прямо по body и падала TypeError на
-    # списке; тихо она бы не упала, поэтому проверка есть в тесте ниже по файлу.
+    # `_entity_md` returns the SOURCE LINES, not ready html, and md() will still go over them.
+    # The first version of this check called re.sub straight on body and fell over with a TypeError on
+    # a list; it would not have fallen quietly, which is why the check is in the test further down the file.
     t = '\n'.join(body) if isinstance(body, (list, tuple)) else body
-    t = re.sub(r'\*\*.*?\*\*|<strong>.*?</strong>', ' ', t, flags=re.S)  # подписи заготовки
+    t = re.sub(r'\*\*.*?\*\*|<strong>.*?</strong>', ' ', t, flags=re.S)  # the placeholder's captions
     t = _HINT.sub(' ', t)
     t = re.sub(r'<[^>]+>', ' ', t)
     return not t.strip()
 
 
 def collect(root, contract, lang):
-    """Семь разделов, и в каждом — сущности ЦЕЛИКОМ.
+    """Seven sections, and in each the entities AS A WHOLE.
 
-    Единица, на которую отвечает клиент, — кейс, экран, триггер, вопрос. Не
-    строка внутри него. Клиент читает связный текст и говорит про него одно из
-    трёх; разбивать документ на шестьсот отдельных вопросов значит превращать
-    его в опросник, который никто не дочитает. Пункты приёмки — тест-кейсы, они
-    для машины и живут внутри кейса как его часть.
+    The unit the client answers is a case, a screen, a trigger, a question. Not a
+    line inside it. The client reads connected text and says one of three things about it;
+    splitting a document into six hundred separate questions means turning
+    it into a questionnaire that nobody will finish. Acceptance items are test cases, they are
+    for the machine and live inside the case as its part.
     """
     cl = os.path.join(root, 'client')
     drop = _machine_labels(contract, lang)
@@ -210,15 +210,15 @@ def collect(root, contract, lang):
         ('automation', ents('AUTOMATION.md', 'processes[')
                        + ents('AUTOMATION.md', 'triggers[') + tasks),
         ('cases', ents('USER-CASES.md')),
-        # Клиенту уходит §A — то, что должен ОН, — и различается это по указателю
-        # `lifecycle.needs_from_client`, которым §A связан со спекой, а §B нет.
-        # Раньше фильтром было «есть id», и §B выпадал лишь потому, что его
-        # заголовки написаны через тире (`B1 — …`), а §A через точку (`A1 · …`):
-        # разбор id не узнавал тире, id получался пустым. Работало, но случайно —
-        # первый же пункт §B, набранный по образцу соседнего раздела, ушёл бы
-        # клиенту вопросом про нашу отложенную работу. Зачёркнутое отсеивается
-        # отдельно: указатель говорит «должен заказчик», зачёркивание — «уже
-        # закрыто», и это два разных условия.
+        # §A goes to the client, what HE must do, and it is told apart by the pointer
+        # `lifecycle.needs_from_client`, which links §A with the spec and §B does not.
+        # Before, the filter was "has an id", and §B dropped out only because its
+        # headings are written with a dash (`B1 — …`) and §A's with a dot (`A1 · …`):
+        # the id parsing did not recognise the dash, and the id came out empty. It worked, but by accident:
+        # the very first §B item typed on the pattern of the neighbouring section would have gone
+        # to the client as a question about our deferred work. A struck-through item is filtered out
+        # separately: the pointer says "the customer must", the strike-through says "already
+        # closed", and those are two different conditions.
         ('questions', [e for e in ents('OPEN-QUESTIONS.md', 'lifecycle.needs_from_client')
                        if '~~' not in (e['title'] or '')]),
         ('screens', ents('UX-UI.md', 'interfaces[')),
@@ -257,15 +257,15 @@ def md(s):
     return s
 
 
-# Ни одной внешней загрузки. Пакет обещан самодостаточным: его открывают из
-# почтового вложения, с флешки и в самолёте, и страница, которой для вида нужен
-# чужой сервер, этого обещания не держит. Вторая причина весомее первой: запрос за
-# шрифтом сообщает стороннему CDN IP клиента и момент, когда тот открыл документ со
-# своей же коммерческой спецификацией. Платить этим за начертание нельзя.
+# Not one external load. The package is promised to be self-contained: it is opened from an
+# email attachment, from a flash drive and on a plane, and a page that needs someone
+# else's server for show does not keep that promise. The second reason weighs more than the first: a request for
+# a font tells a third-party CDN the client's IP and the moment he opened a document with
+# his own commercial specification. One must not pay that for a typeface.
 #
-# IBM Plex остаётся первым в каждом стеке — у кого он установлен, тот его и увидит.
-# Дальше идут гарнитуры, которые есть в системе и НЕСУТ КИРИЛЛИЦУ: документ русский,
-# и стек, подобранный по латинице, отвалился бы на первом же слове.
+# IBM Plex stays first in every stack: whoever has it installed will see it.
+# Next come typefaces that are in the system and CARRY CYRILLIC: the document is Russian,
+# and a stack chosen for Latin script would fall apart on the very first word.
 FONTS = ''
 
 CSS = """
@@ -502,28 +502,28 @@ STR = {
 
 
 def rows(T, group, hist, since):
-    """Сущность как кусок документа, и ОДИН ответ на неё."""
+    """An entity as a piece of the document, and ONE answer to it."""
     ident = group['id']
     rec = hist.get(ident, []) if ident else []
-    # Сравнение НЕ строгое, и это разница между «жёлтым помечено 18 пунктов» и
-    # «жёлтым не помечено ничего». Журнал датирован днём, а пакет пересобирают в
-    # тот же день, в который правили документы: `since` — дата ПРОШЛОГО пакета,
-    # и при `>` каждая правка того же дня отбрасывается. Измерено 2026-08-27 на
-    # На живом проекте: 16 сущностей реально сдвинулись (8 новых, 8 с новым текстом), `>`
-    # пометил 0 из 209, а страница при этом продолжала обещать клиенту «жёлтым
-    # помечено то, что изменилось после прошлого пакета от 2026-08-27».
-    # День — это вся точность, какая есть, поэтому ошибка неизбежна; выбрана
-    # ошибка в сторону лишней пометки. Лишняя стоит клиенту второго взгляда на
-    # пункт, который он уже видел (на том же замере — 2 пункта из 18);
-    # пропущенная стоит правки, которую клиент не прочитает никогда, а ради неё
-    # эта пометка и существует.
+    # The comparison is NOT strict, and that is the difference between "18 items marked yellow" and
+    # "nothing marked yellow". The journal is dated by day, and the package is rebuilt on
+    # the same day the documents were edited: `since` is the date of the PREVIOUS package,
+    # and with `>` every edit of the same day is discarded. Measured 2026-08-27 on
+    # a live project: 16 entities really moved (8 new, 8 with new text), `>`
+    # marked 0 of 209, while the page went on promising the client "yellow
+    # marks what changed after the previous package of 2026-08-27".
+    # A day is all the precision there is, so an error is unavoidable; the error chosen
+    # is on the side of an extra mark. An extra one costs the client a second look at
+    # an item he has already seen (in the same measurement, 2 items of 18);
+    # a missed one costs an edit the client will never read, and this mark
+    # exists for that.
     moved = [r for r in rec if r.get('kind') in ('added', 'changed')
              and (r.get('date') or '') >= (since or '')]
     said = [r for r in rec if r.get('kind') in ('comment', 'answer')]
-    # Последний ответ клиента по этому куску: он подставляется галочкой и
-    # остаётся изменяемым. Клиент не должен отвечать заново на то, что уже
-    # прошёл, — но и запирать его в прошлом ответе нельзя: документ поменялся,
-    # и «верно» полугодовой давности может перестать быть верным.
+    # The client's last answer on this piece: it is filled in as a tick and
+    # stays changeable. The client must not answer again what he has already
+    # gone through, but he must not be locked into the past answer either: the document changed,
+    # and a "correct" from half a year ago may stop being correct.
     prev = None
     for r in rec:
         if r.get('kind') == 'comment' and r.get('verdict'):
@@ -567,12 +567,12 @@ def rows(T, group, hist, since):
 
 
 def _md_block(lines):
-    """Абзацы, списки и жирные подзаголовки — как в самом документе.
+    """Paragraphs, lists and bold subheadings, as in the document itself.
 
-    Строки абзаца склеиваются ДО преобразования. В документе жирный текст
-    свободно переносится на следующую строку, и построчное преобразование
-    оставляло от него половину: «**заказ» на одной строке и «подтверждает
-    оплату**» на другой — ни одна не пара сама себе.
+    The lines of a paragraph are glued BEFORE conversion. In the document bold text
+    freely wraps onto the next line, and line-by-line conversion
+    left half of it: "**order" on one line and "confirms
+    payment**" on the other, neither of which is a pair by itself.
     """
     out, ul, para = [], False, []
 
@@ -618,18 +618,18 @@ SECTION_KEYS = ('product', 'goals', 'roles', 'automation', 'cases',
 
 
 def _select(sections, only, skip):
-    """Разделить пакет на несколько, не потеряв ни одного раздела молча.
+    """Split the package into several without silently losing a single section.
 
-    Открытые вопросы — единственная часть, которую заказчик читает НЕ так, как
-    остальное: там он не подтверждает наше описание, а отдаёт то, чего у нас нет,
-    и до его ответа работа стоит. Отсюда просьба владельца (2026-08-27) разложить
-    пакет надвое — документы отдельно, вопросы отдельно.
+    Open questions are the only part the customer reads NOT like the
+    rest: there he does not confirm our description but supplies what we do not have,
+    and until his answer the work stands still. Hence the owner's request (2026-08-27) to split
+    the package in two: documents separately, questions separately.
 
-    Ошибка в имени раздела — отказ, а не пустой пакет: `--only question` (без «s»)
-    иначе собрал бы файл из нуля пунктов, записал бы его в журнал как состоявшийся
-    круг и сдвинул бы точку отсчёта «что изменилось» для СЛЕДУЮЩЕГО пакета. Дороже
-    всего здесь именно последнее — про сам файл видно, что он пуст, а про сдвинутую
-    отметку не видно ничего.
+    A mistake in a section name is a refusal, not an empty package: `--only question` (without the "s")
+    would otherwise have built a file of zero items, written it to the journal as a round that
+    took place and moved the "what changed" reference point for the NEXT package. The latter costs
+    most here: the file is visibly empty, while the shifted
+    mark shows nothing at all.
     """
     def parse(v):
         if v in (None, True, False):
@@ -661,22 +661,22 @@ def build(root, date, slug, lang=None, artifact=False,
     contract = _contract()
     sections = _select(collect(root, contract, lang), only, skip)
 
-    # История по пункту и точка отсчёта «что изменилось». Дата берётся из имени
-    # ПРОШЛОГО пакета, а не из даты записи: комментарий несёт день, когда его
-    # написал клиент, и он сдвинул бы отметку за утверждения, которых клиент не
-    # видел, пометив их неизменными.
+    # History per item and the reference point for "what changed". The date is taken from the name
+    # PREVIOUS package, not from the entry's date: a comment carries the day the client
+    # wrote it, and it would have shifted the mark past assertions the client had not
+    # seen, marking them as unchanged.
     hist = ledger.index(root)
     since = ledger.last_handoff(root)
 
-    # Пакет из ОДНОГО раздела называет себя этим разделом. Иначе два пакета,
-    # собранные в один день, уходят клиенту под одним и тем же именем и в галерее
-    # артефактов различаются только ссылкой — а выбирать из них будет человек.
+    # A package of ONE section calls itself by that section. Otherwise two packages
+    # built on the same day go to the client under one and the same name and in the artifact gallery
+    # differ only by the link, and a human will have to choose among them.
     solo = sections[0][0] if len(sections) == 1 else None
     head = T.get('s_' + solo, T['title']) if solo else T['title']
 
-    # Пакет из одного раздела показывает версию СВОЕГО документа. Иначе на пакете
-    # вопросов стоит версия USER-CASES.md — чужая, и она не сдвинется, когда
-    # перепишут сами вопросы: клиент увидит ту же цифру над новым текстом.
+    # A package of one section shows the version of ITS OWN document. Otherwise on the questions package
+    # stands the version of USER-CASES.md, someone else's, and it will not move when
+    # the questions themselves are rewritten: the client would see the same number above new text.
     DOC_OF = {'questions': 'open_questions', 'cases': 'user_cases', 'screens': 'ux_ui',
               'automation': 'automation', 'roles': 'automation', 'handbook': 'handbook',
               'product': 'overview', 'goals': 'overview'}
@@ -684,10 +684,10 @@ def build(root, date, slug, lang=None, artifact=False,
     version = files.get(DOC_OF.get(solo, 'user_cases') if solo else 'user_cases',
                         {}).get('version', '?')
 
-    # Вопросы читают не так, как остальное: там не подтверждают наше описание, а
-    # отдают то, чего у нас нет. Общая инструкция зовёт отметить «верно» — для «дайте
-    # реквизиты компании» это бессмыслица, и она стоит первой строкой, которую человек
-    # читает. Своя инструкция и своя подпись поля есть только у этого раздела.
+    # Questions are read differently from the rest: there one does not confirm our description but
+    # hands over what we do not have. The general instruction calls for marking "correct" (the Russian word), which for "give
+    # us the company details" is nonsense, and it stands as the first line the person
+    # reads. Only this section has its own instruction and its own field caption.
     if solo and T.get('howto_' + solo):
         T = dict(T)
         T['howto'] = T['howto_' + solo]
@@ -695,8 +695,8 @@ def build(root, date, slug, lang=None, artifact=False,
             T['c_c'] = T['c_c_' + solo]
 
     if artifact:
-        # Полный пакет держит короткую форму, какой была: менять имя круга,
-        # который клиент уже видел, значит терять его в галерее.
+        # The full package keeps the short form it had: changing the name of a round
+        # the client has already seen means losing it in the gallery.
         tab = (('%s — %s' % (name, head)) if solo else T['short'].format(n=name)) \
             if name else head
         P = ['<title>%s</title>' % html.escape(tab), FONTS,
@@ -717,7 +717,7 @@ def build(root, date, slug, lang=None, artifact=False,
     for key, groups in sections:
         if not groups:
             continue
-        if key != solo:                      # у пакета из одного раздела это <h1>
+        if key != solo:                      # in a single-section package this is the <h1>
             P.append('<h2>%s</h2>' % html.escape(T.get('s_' + key, key)))
         note = T.get('n_' + key)
         if note:
@@ -726,20 +726,20 @@ def build(root, date, slug, lang=None, artifact=False,
             P.extend(rows(T, g, hist, since))
             counted += 1 if g['id'] else 0
 
-    # `id="go"` вместо `onclick`, и `id="cnt"` — элемент, в который скрипт пишет,
-    # сколько ответов собрано. Раньше скрипт искал `cnt`, а такого элемента в
-    # странице не было вовсе, так что подтверждения не появлялось никогда.
+    # `id="go"` instead of `onclick`, and `id="cnt"`, the element the script writes into to say
+    # how many answers have been collected. Before, the script looked for `cnt`, and there was no such element on
+    # the page at all, so the confirmation never appeared.
     P.append('<div id="bar"><button id="go" type="button">%s</button>'
              '<p id="cnt" class="cnt"></p>'
              '<textarea id="dump" placeholder="%s"></textarea></div>'
              % (html.escape(T['btn']), html.escape(T['dump'])))
     P.append('<footer>%s</footer>' % html.escape(T['foot']))
-    # Константы, которые скрипт ЧИТАЕТ. Их не было ни одной: `save()` падал на
-    # `PKG_DATE` первой же строкой — до того, как что-либо попадало в поле, — и
-    # кнопка «Собрать мои ответы» не работала ни в одном пакете, который этот
-    # сборщик когда-либо выпустил. Тихо: исключение в обработчике никак не видно
-    # тому, кто нажал. Это же объясняет, почему в журнале живого проекта тринадцать строк
-    # `handoff` и ноль строк `comment`: возвращать ответы было нечем.
+    # The constants the script READS. There were none: `save()` fell over on
+    # `PKG_DATE` on its very first line, before anything reached the field, and
+    # the "Collect my answers" button (a Russian label) did not work in any package this
+    # builder ever issued. Silently: an exception in a handler is not visible at all
+    # to the person who pressed. This also explains why a live project's journal had thirteen
+    # `handoff` lines and zero `comment` lines: there was nothing to return the answers with.
     P.append('<script>var PKG_DATE=%s,COUNTED=%s,EMPTY=%s,COPIED=%s;%s</script>%s'
              % (json.dumps(date, ensure_ascii=False),
                 json.dumps(T['counted'], ensure_ascii=False),
@@ -765,16 +765,16 @@ VERDICT = {'ok': 'ok', 'no': 'no', 'q': 'q',
 
 
 def read_answers(root, src, date=None):
-    """Ответы клиента -> строки журнала. Один путь, оба канала.
+    """The client's answers -> journal lines. One path, both channels.
 
-    Клиент возвращает JSON из кнопки внизу страницы — неважно, скопировал он
-    его из HTML-файла или из опубликованной страницы. Второго пути для
-    вернувшихся пакетов строить нельзя: он уже однажды оказался местом, где
-    правки теряются.
+    The client returns JSON from the button at the bottom of the page, no matter whether he copied
+    it from an HTML file or from a published page. A second path for
+    returned packages must not be built: it once already turned out to be a place where
+    edits are lost.
 
-    Строка пишется на КАЖДЫЙ ответ, включая «верно». Молчаливое согласие и
-    отсутствие ответа выглядят одинаково, а это разные вещи: первое означает,
-    что человек прочёл и согласился.
+    A line is written for EVERY answer, including "correct". Silent agreement and
+    the absence of an answer look the same, and those are different things: the first means
+    the person read it and agreed.
     """
     raw = io.open(src, encoding='utf-8').read().strip()
     try:
@@ -805,13 +805,13 @@ def read_answers(root, src, date=None):
 _VERDICT_WORD = {'ok': 'верно', 'no': 'не так', 'q': 'вопрос'}
 
 
-# Что печатается после сборки. Отдельно от STR, потому что STR — это текст
-# ДОКУМЕНТА для заказчика, а это текст ДЛЯ ТОГО, кто собрал: их читают разные
-# люди в разных местах, и смешивать их в одном словаре значит переводить их
-# вместе, когда переводить надо порознь.
+# What is printed after the build. Separate from STR, because STR is the text
+# of the DOCUMENT for the customer, while this is text FOR WHOEVER BUILT IT: they are read by different
+# people in different places, and mixing them in one dictionary means translating them
+# together when they must be translated separately.
 OUT = {
  'ru': dict(
-    items='%s к ответу',        # число + слово согласует plural_ru()
+    items='%s к ответу',        # number + word, agreed by plural_ru()
     is_file='ФАЙЛ ДЛЯ КЛИЕНТА. Открывается в любом браузере, печатается в PDF, '
             'внизу кнопка «Собрать мои ответы».',
     is_artifact='ЭТО НЕ ФАЙЛ ДЛЯ КЛИЕНТА — это тело артефакта. В браузере оно не '
@@ -825,7 +825,7 @@ OUT = {
     back='ответы вернутся так: /macstack-dev:review --read <файл> — они лягут в '
          'журнал, и следующий пакет подставит их под теми же пунктами.'),
  'en': dict(
-    items='%s',                 # 'N answerable item(s)' — согласует plural_en()
+    items='%s',                 # 'N answerable item(s)', agreed by plural_en()
     is_file='THE FILE FOR THE CLIENT. Opens in any browser, prints to PDF, and '
             'carries the "collect my answers" button at the bottom.',
     is_artifact='NOT THE FILE FOR THE CLIENT — this is an artifact body. A browser '
@@ -843,9 +843,9 @@ OUT = {
 
 
 def plural_ru(n, one, few, many):
-    """«24 пунктов» — это не опечатка машины, это машина, которая не умеет
-    согласовывать. Строка, которую человек читает после каждой сборки, читается
-    десятки раз, и небрежность в ней читается как небрежность во всём остальном."""
+    """A wrongly declined count (the Russian "24 items" with the wrong plural) is not a machine typo, it is a machine that cannot
+    agree words. A line a human reads after every build is read
+    dozens of times, and carelessness in it reads as carelessness in everything else."""
     n = abs(int(n))
     if n % 10 == 1 and n % 100 != 11:
         return '%d %s' % (n, one)
@@ -872,15 +872,15 @@ def lang_of(root):
 
 
 def record_url(root, handoff, url):
-    """Вписать URL опубликованного артефакта в его строку журнала.
+    """Enter the URL of the published artifact into its journal line.
 
-    Руками это правка JSONL в 200 строк, и делать её приходится каждый раз после
-    публикации. Трижды за одну сессию (живой проект, 2026-08-27) она делалась одноразовым
-    скриптом на месте — то есть кодом, который никто не проверял и который негде
-    исправить, когда он ошибётся.
+    By hand this is an edit of 200 lines of JSONL, and it has to be done every time after
+    publishing. Three times in one session (a live project, 2026-08-27) it was done with a one-off
+    script on the spot, that is, with code nobody checked and which there is nowhere to
+    fix when it makes a mistake.
 
-    Строка ищется по ИМЕНИ ФАЙЛА, а не по дате: за день собирают несколько
-    пакетов, и дата их не различает.
+    The line is looked up by FILE NAME, not by date: several packages are built in a day,
+    and the date does not tell them apart.
     """
     p_ = os.path.join(root, 'history', 'ledger.jsonl')
     if not os.path.exists(p_):
@@ -901,11 +901,11 @@ def record_url(root, handoff, url):
     return hit
 
 
-# Имена флагов, которые эта команда понимает. Неизвестный флаг — ОТКАЗ, а не
-# молчание: `--slug` без значения (и весь набор, склеенный оболочкой в одну
-# строку) раньше просто не узнавался, команда собирала пакет по умолчанию под
-# именем по умолчанию и записывала его в журнал как состоявшийся круг. Про
-# опечатку не говорилось ничего.
+# The names of the flags this command understands. An unknown flag is a REFUSAL, not
+# silence: `--slug` without a value (and a whole set glued by the shell into one
+# string) used simply not to be recognised, and the command built a package by default under
+# the default name and recorded it in the journal as a round that took place. A typo
+# was not mentioned at all.
 FLAGS = ('date', 'slug', 'artifact', 'lang', 'only', 'skip',
          'read', 'dry', 'record-url', 'handoff')
 
@@ -970,9 +970,9 @@ def main():
         return 2
     io.open(out, 'w', encoding='utf-8').write(doc)
 
-    # Пакет записывает себя в журнал сам. Без этой строки СЛЕДУЮЩИЙ пакет не знает,
-    # от чего считать «что изменилось с прошлого раза», и пометит либо всё, либо
-    # ничего. Дата берётся из имени файла — по ней и считает ledger.last_handoff.
+    # The package records itself in the journal. Without this line the NEXT package does not know
+    # what to count "what changed since last time" from, and will mark either everything or
+    # nothing. The date is taken from the file name, and ledger.last_handoff counts by it.
     try:
         stem = os.path.basename(out).rsplit('.', 1)[0]
         ledger.append(root, {'date': date, 'doc': 'history/handoffs/' + os.path.basename(out),
@@ -983,12 +983,12 @@ def main():
     except Exception as e:                                        # noqa: BLE001
         sys.stderr.write('ledger не записан: %s\n' % e)
 
-    # Вывод — на языке документов, и говорит РАЗНОЕ про два разных файла.
-    # Прежняя версия печатала два подряд идущих `if artifact:` с одной и той же
-    # инструкцией на английском и на русском, а «Дальше» было русским всегда,
-    # при английской же первой строке. Читателю это не сообщало главного: что
-    # `-artifact.html` НЕЛЬЗЯ отдать клиенту и нельзя открыть в браузере — в нём
-    # нет ни <html>, ни <body>, их дописывает издатель.
+    # The output is in the documents' language, and says DIFFERENT things about two different files.
+    # The earlier version printed two consecutive `if artifact:` with one and the same
+    # instruction in English and in Russian, and "Next" was always Russian,
+    # even with an English first line. That did not tell the reader the main thing: that
+    # `-artifact.html` MUST NOT be given to the client and cannot be opened in a browser: it
+    # has neither <html> nor <body>, the publisher adds them.
     W = OUT.get(lang_of(root), OUT['en'])
     print('')
     print(out)

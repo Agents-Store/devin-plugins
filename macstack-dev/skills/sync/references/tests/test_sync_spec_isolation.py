@@ -1,24 +1,24 @@
 # -*- coding: utf-8 -*-
-"""`sync-spec.py` не пишет в `roles[].isolation` ничего, кроме строки, которую знает схема.
+"""`sync-spec.py` writes nothing into `roles[].isolation` except a string the schema knows.
 
-Запуск: python3 skills/sync/references/tests/test_sync_spec_isolation.py
+Run: python3 skills/sync/references/tests/test_sync_spec_isolation.py
 
-Контракт документа объявлял поле `isolation` булевым («Чужого не видит: да/нет»), а схема
-(`roles[].isolation`) — СТРОКА: «Tenant isolation (e.g.: by the company field)». Живая
-спецификация несёт строки («own records only (entries via own Einsätze)»), заготовка
-(`seed.py`) пишет эту строку в документ как есть — а читатель, встретив в документе
-`да`, возвращает `True`. `--apply` записывал бы `True` как JSON `true` в поле, где схема
-требует строку: файл записан, ошибки нет, схема отвергает его при следующем чтении.
+The document contract declared the `isolation` field boolean (the Russian label "Does not see others': yes/no"),
+while the schema (`roles[].isolation`) says STRING: "Tenant isolation
+(e.g.: by the company field)". A live specification carries strings ("own records only (entries via
+own Einsätze)"), the seed (`seed.py`) writes that string into the document as it is, and the reader, meeting
+the Russian "yes" in a document, returns `True`. `--apply` would write `True` as JSON `true` into a field where the schema
+requires a string: the file is written, there is no error, the schema rejects it on the next read.
 
-Правило, как для гейта: показать расхождение можно всегда, записать — только значение,
-допустимое схеме. Булево «да/нет» описания изоляции не несёт, поэтому:
+The rule, as for the gate: a divergence may always be shown, only a value the schema
+permits may be written. A boolean yes/no carries no description of isolation, therefore:
 
-  * `да` и в спеке непустая строка — согласие, расхождения нет;
-  * `да`, а в спеке изоляции нет — расхождение в отчёте, записывать нечего;
-  * `нет`, а в спеке описана изоляция — расхождение в отчёте, не записывается;
-  * строка в документе (на латинице) — записывается как есть, как и раньше.
+  * Russian "yes" and a non-empty string in the spec: agreement, no divergence;
+  * Russian "yes", and the spec has no isolation: a divergence in the report, nothing to write;
+  * Russian "no", and the spec describes isolation: a divergence in the report, not written;
+  * a string in the document (in Latin script): written as is, as before.
 
-Допустимое читается из схемы, а не списком в тесте.
+What is permitted is read from the schema, not from a list in the test.
 """
 import importlib.util
 import io
@@ -71,7 +71,7 @@ def changes(doc_isolation, spec_isolation):
 
 class BooleanAnswers(unittest.TestCase):
     def test_the_schema_wants_a_string(self):
-        # опорный факт: без него «пишем только строку» было бы чьим-то мнением
+        # the anchor fact: without it "we write only a string" would be somebody's opinion
         self.assertEqual(schema_isolation()['type'], 'string')
 
     def test_yes_agrees_with_a_described_isolation(self):
@@ -114,7 +114,7 @@ class StringAnswers(unittest.TestCase):
         self.assertFalse(got[0]['appliable'])
 
     def test_an_appliable_isolation_is_always_what_the_schema_allows(self):
-        # общий замок: что бы ни пришло из документа, записываемое — строка схемы
+        # a shared lock: whatever comes from the document, what is written is a schema string
         allowed = {'string': str}[schema_isolation()['type']]
         for dv in (True, False, 'x', u'ы', ['a', 'b'], '', None, 3):
             got, _ = changes(dv, 'by company')

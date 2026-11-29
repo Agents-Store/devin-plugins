@@ -1,23 +1,23 @@
 # -*- coding: utf-8 -*-
-"""`sync-spec.py` не пишет в macstack.json то, чего схема не знает, и читает `CZ-`.
+"""`sync-spec.py` does not write into macstack.json what the schema does not know, and reads `CZ-`.
 
-Запуск: python3 skills/sync/references/tests/test_sync_spec_ids_gate.py
+Run: python3 skills/sync/references/tests/test_sync_spec_ids_gate.py
 
-Два места, оба найдены при разборе дрейфа заготовки и линтера.
+Two places, both found while analysing the drift between the seed and the linter.
 
-1. **Гейт.** `--apply` переносит гейт задачи из документа в `processes[].tasks[].human.gate`
-   как есть. Контракт документа допускает `none` («ничей»), а схема — только
-   `approve | input | review | execute`, поэтому документ, в который когда-то попало
-   `gate: none` (старый `seed.py` писал его машинным задачам), при следующем `--apply`
-   превращал валидный macstack.json в невалидный: файл записан, ошибки нет, схема
-   отвергает его при следующем чтении. Различие между «показать расхождение» и «записать
-   его» уже есть в `mk_change`: расхождение остаётся в отчёте, но `appliable` False.
+1. **The gate.** `--apply` carries a task's gate from the document into `processes[].tasks[].human.gate`
+   as it is. The document contract allows `none` ("nobody's"), while the schema allows only
+   `approve | input | review | execute`, so a document that once got
+   `gate: none` (the old `seed.py` wrote it for machine tasks) turned a valid macstack.json
+   into an invalid one on the next `--apply`: the file is written, there is no error, the schema
+   rejects it on the next read. The difference between "show the divergence" and "write
+   it" already exists in `mk_change`: the divergence stays in the report, but `appliable` is False.
 
-2. **Запреты.** `compare_cases` отсекает запреты — они живут в `prohibitions[]`, а не в
-   `cases[]` — по `startswith('Z-')`. Двухбуквенная форма `CZ-14` под это не попадала, и
-   каждый запрет проекта на новой форме id выходил строкой `add case`.
+2. **Prohibitions.** `compare_cases` cuts off prohibitions, which live in `prohibitions[]` and not in
+   `cases[]`, by `startswith('Z-')`. The two-letter form `CZ-14` did not match that, and
+   every prohibition of a project on the new id form came out as an `add case` line.
 
-Схема — канон, поэтому допустимые значения гейта читаются из неё, а не списком в тесте.
+The schema is the canon, so the permitted gate values are read from it, not from a list in the test.
 """
 import importlib.util
 import io
@@ -33,7 +33,7 @@ SCHEMA = os.path.join(os.path.dirname(os.path.dirname(REF)), 'lint', 'references
 
 
 def load_sync_spec():
-    # имя файла с дефисом — обычным `import` не взять
+    # a file name with a hyphen cannot be taken by a plain `import`
     spec = importlib.util.spec_from_file_location('sync_spec', os.path.join(REF, 'sync-spec.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -86,7 +86,7 @@ class GateIsOnlyWrittenWhenTheSchemaKnowsIt(unittest.TestCase):
 
     def test_every_gate_the_schema_knows_is_applied(self):
         gates = schema_gates()
-        self.assertEqual(len(gates), 4, gates)         # схема сменила словарь — перечитай тест
+        self.assertEqual(len(gates), 4, gates)         # the schema changed its vocabulary: reread the test
         for g in gates:
             spec = spec_with_gate(next(x for x in gates if x != g))
             ch = gate_change(spec, g)
@@ -119,8 +119,8 @@ class ProhibitionsAreNotCases(unittest.TestCase):
         self.assertEqual(self.added(['CZ-14', 'CC-01']), ['CC-01'])
 
     def test_cross_cutting_cases_and_scenarios_are_still_cases(self):
-        # `CX` и `CS` — настоящие кейсы (сквозной, сценарий), они живут в cases[];
-        # отсекается только запрет.
+        # `CX` and `CS` are real cases (cross-cutting, scenario), they live in cases[];
+        # only the prohibition is cut off.
         self.assertEqual(self.added(['CX-01', 'CS-01', 'CZ-01']), ['CS-01', 'CX-01'])
 
 

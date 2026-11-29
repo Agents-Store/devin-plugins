@@ -1,30 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Правило 12.1 и ключи `docs.files` схемы rev 18.
+"""Rule 12.1 and the `docs.files` keys of schema rev 18.
 
-Запуск: python3 skills/lint/references/tests/test_docs_files_keys.py
+Run: python3 skills/lint/references/tests/test_docs_files_keys.py
 
-12.1 строит перечень ключей `docs.files`, которые обязан называть проект, из
-ВСТРОЕННОЙ копии схемы: «ключ есть в схеме и есть файл на диске — значит, запись
-обязательна». Схема rev 18 добавила в `docs.files` четыре ключа, которые контракт
-документов знал и раньше — `ledger`, `requirements`, `review`, `inbox_manifest`, — и
-пометила `log` устаревшим псевдонимом `ledger`. Копия обновилась, и правило, не
-менявшееся ни на строку, потребовало эти записи у каждого v3-проекта: живой проект
-получил три новых ошибки на исправной папке (`ledger`, `requirements`,
-`inbox_manifest`), хотя схема их не требует — объект `files` открыт, а `required` пуст.
+12.1 builds the list of `docs.files` keys a project must name from the
+EMBEDDED copy of the schema: "the key is in the schema and the file is on disk, so the entry
+is mandatory". Schema rev 18 added four keys to `docs.files` that the document contract
+already knew, `ledger`, `requirements`, `review`, `inbox_manifest`, and
+marked `log` as a deprecated alias of `ledger`. The copy was updated, and the rule, unchanged
+by a single line, demanded these entries from every v3 project: a live project
+got three new errors on a sound folder (`ledger`, `requirements`,
+`inbox_manifest`), though the schema does not require them: the `files` object is open and `required` is empty.
 
-Ошибка на исправном файле — та находка, из-за которой линтер перестают читать, поэтому:
+An error on a sound file is the finding that makes people stop reading the linter, so:
 
-  * ключ, который схема объявила только в rev 18, у проекта, не знавшего о нём, — это
-    ПРЕДУПРЕЖДЕНИЕ с исправлением, а не ошибка;
-  * `log` — псевдоним `ledger`: запись под любым из двух имён закрывает вопрос
-    (и предупреждение называет устаревшее имя и его замену);
-  * ключи, которые схема знала и до rev 18, остаются ошибкой — иначе правило
-    разучилось бы ловить то, ради чего написано.
+  * a key that the schema declared only in rev 18, on a project that did not know about it, is a
+    WARNING with a fix, not an error;
+  * `log` is an alias of `ledger`: an entry under either name settles the question
+    (and the warning names the deprecated name and its replacement);
+  * keys the schema knew before rev 18 remain an error, otherwise the rule
+    would have unlearned to catch what it was written for.
 
-Отдельно: правило не вправе читать ключ документа, которого нет в контракте. В
-`rules_process.py` жила функция, читавшая `c.text.get('log')`; такого документа в
-контракте нет с тех пор, как журнал стал `ledger`, поэтому она всегда возвращала
-пустой список, и ничто этого не замечало.
+Separately: the rule may not read a document key that is not in the contract. In
+`rules_process.py` lived a function that read `c.text.get('log')`; there has been no such document in the
+contract since the journal became `ledger`, so it always returned an
+empty list, and nothing noticed.
 """
 import io
 import json
@@ -62,7 +62,7 @@ def write(path, text=u''):
 
 
 def fixed_documents():
-    """{contract key: path} для документов с фиксированным путём."""
+    """{contract key: path} for documents with a fixed path."""
     return dict((k, d['path']) for k, d in CONTRACT['documents'].items()
                 if d.get('path') and '<' not in d['path'])
 
@@ -72,13 +72,13 @@ def schema_file_keys():
 
 
 class Folder(unittest.TestCase):
-    """Папка `macstack/` v3: каждый документ контракта на месте, спека называет часть."""
+    """A v3 `macstack/` folder: every contract document in place, the spec names some of them."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix='macstack-files-')
         for rel in fixed_documents().values():
             write(os.path.join(self.root, rel))
-        # папки обязаны быть, даже если в них нет документа с фиксированным путём
+        # the folders must exist even if they hold no document with a fixed path
         for d in ('client', 'generated', 'inbox', 'history'):
             if not os.path.isdir(os.path.join(self.root, d)):
                 os.makedirs(os.path.join(self.root, d))
@@ -101,7 +101,7 @@ class Folder(unittest.TestCase):
 
 
 def pre_rev18_keys():
-    """Что называл проект до rev 18: всё, что схема знает, кроме четырёх новых."""
+    """What a project named before rev 18: everything the schema knows except the four new ones."""
     return sorted(k for k in fixed_documents()
                   if k in schema_file_keys() and k not in REV18_KEYS)
 
@@ -115,14 +115,14 @@ class TheMirrorIsRev18(unittest.TestCase):
                         '`log` в схеме должен быть помечен устаревшим')
 
     def test_every_fixed_path_document_of_the_contract_is_a_schema_key(self):
-        # Иначе 12.1 не может спросить запись об этом документе, и дрейф между
-        # контрактом и схемой снова станет невидимым.
+        # Otherwise 12.1 cannot ask for an entry about this document, and the drift between
+        # the contract and the schema becomes invisible again.
         missing = sorted(k for k in fixed_documents() if k not in schema_file_keys())
         self.assertEqual(missing, [], 'контракт знает документы, которых нет в схеме')
 
 
 class ProjectBeforeRev18(Folder):
-    """Живой v3-проект: записи только о тех ключах, что были до rev 18."""
+    """A live v3 project: entries only for the keys that existed before rev 18."""
 
     def test_no_error_on_a_project_that_never_heard_of_the_new_keys(self):
         self.spec(pre_rev18_keys())
@@ -167,7 +167,7 @@ class ProjectOnRev18(Folder):
 
 
 class NoRuleReadsAnUnknownDocument(unittest.TestCase):
-    """Ключ документа в правиле обязан быть в контракте — иначе правило слепо."""
+    """A document key in the rule must be in the contract, otherwise the rule is blind."""
 
     READS = [
         re.compile(r"""\bc\.(?:text|docs|files)(?:\.get\(|\[)\s*['"](\w+)['"]"""),

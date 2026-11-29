@@ -21,11 +21,11 @@ import collections, glob, io, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.normpath(os.path.join(HERE, '..', '..', 'documents', 'references'))
-# Свежесть считает `hooks/macstack_freshness.py` — тот же код, что у обоих хуков.
-# Своя копия расчёта здесь уже была, и она разошлась с хуковой: линтер поднимал
-# часы ещё и по `archive/reviews/`, а хук — нет, так что на проекте, отревьюенном
-# до переезда вердиктов в журнал, линтер молчал, а хук звал сверяться. Путь
-# кладётся здесь по той же причине и тем же способом, что и DOCS.
+# Freshness is counted by `hooks/macstack_freshness.py`, the same code as both hooks.
+# There used to be a copy of the calculation here, and it diverged from the hook's: the linter advanced the
+# clock from `archive/reviews/` as well, and the hook did not, so on a project reviewed
+# before the verdicts moved into the ledger the linter was silent while the hook called for reconciling. The path
+# is put on sys.path here for the same reason and in the same way as DOCS.
 HOOKS = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'hooks'))
 sys.path.insert(0, DOCS)
 sys.path.insert(0, HOOKS)
@@ -57,20 +57,20 @@ class Ctx(object):
         self.contract = self._json(os.path.join(DOCS, 'doc-contracts.json'))
         self.lang = (self.spec.get('docs') or {}).get('language') or 'ru'
         self.files = ((self.spec.get('docs') or {}).get('files') or {})
-        # Какие ключи docs.files допускает СХЕМА. Правило 12.1 не имеет права
-        # требовать записи для документа, которого схема туда не пустит:
-        # inbox/README.md — манифест папки, а не документ проекта, и его там нет.
+        # Which keys of docs.files the SCHEMA allows. Rule 12.1 has no right to
+        # demand an entry for a document the schema will not let in there:
+        # inbox/README.md is the folder's manifest, not a project document, and it is not there.
         sch = self._json(os.path.join(HERE, 'macstack.schema.json'))
         _files_props = (((sch.get('properties') or {}).get('docs') or {})
                         .get('properties', {}).get('files', {}).get('properties') or {})
         self.docs_files_keys = set(_files_props)
-        # Верхнеуровневые коллекции спецификации — массивы схемы (roles, triggers,
-        # cases, …). Нужны правилу 12.0: отсутствие такой коллекции в спеке равно
-        # «ни одной записи», а не «не знаю».
+        # The spec's top-level collections are the schema's arrays (roles, triggers,
+        # cases, …). Rule 12.0 needs them: the absence of such a collection in the spec equals
+        # "not one record", not "I do not know".
         self.spec_lists = set(k for k, v in ((sch.get('properties') or {}).items())
                               if isinstance(v, dict) and v.get('type') == 'array')
-        # Ключи, которые сама схема объявила устаревшими (`log` с rev 18): они
-        # допустимы, но называть их в новом файле не нужно.
+        # Keys the schema itself declared obsolete (`log` since rev 18): they are
+        # acceptable, but there is no need to use them in a new file.
         self.docs_files_deprecated = set(k for k, v in _files_props.items()
                                          if isinstance(v, dict) and v.get('deprecated'))
         self.docs = {}          # contract key -> v3.Doc
@@ -106,9 +106,9 @@ class Ctx(object):
         return bool(((self.contract.get('documents') or {}).get(key) or {}).get('generated'))
 
     def authored_keys(self):
-        """Документы, которые пишет человек. Форму сгенерированного гарантирует
-        его генератор и правило 12.18 — требовать с него указателей значит
-        требовать, чтобы генератор их придумывал."""
+        """Documents a human writes. The form of a generated one is guaranteed by
+        its generator and rule 12.18; demanding pointers from it means
+        demanding that the generator invent them."""
         return [k for k in self.docs if not self.is_generated(k)]
 
     def client_keys(self):
@@ -131,8 +131,8 @@ class Ctx(object):
     def entity_kind(self, item):
         """Which contract entity kind this heading is. None when it is not one."""
         if not item.ref:
-            # Сквозной кейс, сценарий и запрет могли не нести указателя; `C` перед буквой
-            # вида — двухбуквенная форма того же id (`CX-01`), а не другой вид сущности.
+            # A cross-cutting case, scenario and prohibition might carry no pointer; `C` before the kind
+            # letter is the two-letter form of the same id (`CX-01`), not another kind of entity.
             return 'case' if item.id and re.match(r'^C?[XSZ]-\d\d$', item.id) else None
         tail = item.ref.split('.')[-1] if '.' in item.ref else ''
         if tail.startswith('tasks'):
@@ -151,9 +151,9 @@ class Ctx(object):
         if decl is None or doc is None:
             return None, []
         if decl.get('pointerless'):
-            # Сущность, у которой указателя нет по существу: сессия решений — не
-            # запись в macstack.json, и lifecycle.decisions указывает в обратную
-            # сторону. Сопоставлять её по коллекции нечем, значит по id-шаблону.
+            # An entity that by its nature has no pointer: a decisions session is not
+            # a record in macstack.json, and lifecycle.decisions points in the opposite
+            # direction. There is nothing to match it by collection, so by id pattern.
             pat = decl.get('id_pattern')
             return decl, [i for i in doc.items
                           if i.level >= 3 and i.id
@@ -172,17 +172,17 @@ _CONTRACT_KIND = {'screen': 'interfaces', 'trigger': 'triggers', 'role': 'roles'
                   'process': 'processes', 'goal': 'goals', 'result': 'results',
                   'integration': 'integrations', 'open_item': 'lifecycle'}
 
-# Ключи `docs.files`, которые схема объявила только в rev 18. Контракт документов знал
-# эти документы и раньше, но схема о них молчала, и проект, написанный до rev 18, не мог
-# назвать их, не выйдя за схему. Правило 12.1 строит перечень обязательных записей из
-# встроенной копии схемы, поэтому обновление копии молча делало бы ошибкой отсутствие
-# записи, которую никто не просил: схема не ставит их в `required`. Для этих ключей
-# отсутствие записи — предупреждение с исправлением; ошибка остаётся за ключами, которые
-# схема знала до rev 18.
+# The `docs.files` keys that the schema declared only in rev 18. The document contract knew
+# these documents earlier, but the schema was silent about them, and a project written before rev 18 could not
+# name them without going outside the schema. Rule 12.1 builds its list of required entries from the
+# embedded copy of the schema, so updating the copy would silently have turned the absence of an
+# entry that nobody asked for into an error: the schema does not put them in `required`. For these keys
+# the absence of an entry is a warning with a fix; an error stays for the keys that the
+# schema knew before rev 18.
 SCHEMA_REV18_FILE_KEYS = frozenset(('ledger', 'requirements', 'review', 'inbox_manifest'))
-# Устаревшее имя -> текущее. `log` — v2-название журнала (history/log.md); с rev 18 он
-# называется `ledger` (history/ledger.jsonl). Запись под любым из двух имён закрывает
-# вопрос «проект назвал журнал».
+# Obsolete name -> current. `log` is the v2 name of the journal (history/log.md); since rev 18 it
+# is called `ledger` (history/ledger.jsonl). An entry under either of the two names settles
+# the question "the project named the journal".
 FILE_KEY_ALIASES = {'log': 'ledger'}
 
 CODE = re.compile(r'`[^`]*`')
@@ -306,9 +306,9 @@ def r_12_2(c):
         if not doc.header.get('doc'):
             out.append(Finding('12.2', ERROR, c.rel(doc.path), 1,
                                'no <!-- macstack:doc=… --> header'))
-        # Заголовок БЕЗ указателя выпадает из фильтра сущностей раньше любой
-        # проверки, поэтому искать его среди найденных сущностей бесполезно —
-        # его там по определению нет. Признак: заголовок несёт идентификатор.
+        # A heading WITHOUT a pointer drops out of the entity filter before any
+        # check, so looking for it among the found entities is useless:
+        # it is not there by definition. The criterion: the heading carries an identifier.
         reserved = set()
         pointerless = set()
         for e in ((c.contract.get('documents') or {}).get(key) or {}).get('entities') or []:
@@ -325,11 +325,11 @@ def r_12_2(c):
             if any(re.match(pat, it.id) for pat in pointerless):
                 continue
             if '~~' in (doc.lines[it.head_line] if it.head_line is not None else ''):
-                continue                      # зачёркнутый — закрыт, адреса больше нет
+                continue                      # struck through: closed, there is no address any more
             out.append(Finding('12.2', ERROR, c.rel(doc.path), (it.head_line or 0) + 1,
                                '%s carries an id and no pointer — a heading outside the '
                                'model is checked by nothing below it' % it.id))
-        # заголовок с id, который не попал ни в один объявленный вид
+        # a heading with an id that did not land in any declared kind
         claimed = set()
         for e in ((c.contract.get('documents') or {}).get(key) or {}).get('entities') or []:
             claimed.update(id(x) for x in c.entities_of(key, e['kind'])[1])
@@ -558,9 +558,9 @@ def r_12_21(c):
                         continue
                     uv = r.get('unless_value')
                     if uv:
-                        # «нужен, ЕСЛИ значение другого поля не такое-то»: задача в
-                        # бэклоге ещё не заведена в трекере, и требовать с неё номер
-                        # значит требовать выдумать его.
+                        # "needed IF the value of another field is such-and-such": a task in the
+                        # backlog has not been entered in the tracker yet, and demanding a number from it
+                        # means demanding that it be invented.
                         if str(it.fields.get(uv.get('field'))) in [str(x) for x in uv.get('in') or []]:
                             continue
                         out.append(Finding('12.21', ERROR, p, ln,
@@ -577,12 +577,12 @@ def r_12_21(c):
                                        '%s: bullet %s — %s' % (it.id, k, why)))
                 heads = {h.rstrip('.:').strip() for h in it.sections}
                 for k in preq:
-                    # Сравнение по букве ВИДА, а не по началу строки. В
-                    # двухбуквенной форме id первая буква всегда `C` («case»), и
-                    # `startswith('Z')` перестал бы узнавать запрет `CZ-01` —
-                    # после чего правило требовало бы с запрета список приёмки,
-                    # которого у запрета нет по устройству. Опущенный `C`
-                    # обрабатывается тем же выражением.
+                    # Compare by the KIND letter, not by the start of the line. In
+                    # the two-letter id form the first letter is always `C` ("case"), and
+                    # `startswith('Z')` would stop recognising the prohibition `CZ-01`,
+                    # after which the rule would demand an acceptance list from a prohibition,
+                    # which by design a prohibition does not have. A dropped `C`
+                    # is handled by the same expression.
                     head = (it.id or '').split('-', 1)[0]
                     kind_letter = head[-1:] if head else ''
                     if any(kind_letter == x or (it.id or '').startswith(x)
@@ -655,11 +655,11 @@ def _load_rule_modules():
     gets edited by one.
     """
     import importlib
-    # Под `python3 lint_folder.py` этот файл зовётся __main__, и `from lint_folder
-    # import rule` в модуле правил импортировал бы его ВТОРОЙ раз — со своим,
-    # пустым реестром. Регистрация под собственным именем закрывает это раз и
-    # навсегда; без неё правила молча не подключаются, а счётчик показывает своё
-    # прежнее число, то есть ровно тот молчаливый ноль, ради которого всё и затеяно.
+    # Under `python3 lint_folder.py` this file is called __main__, and `from lint_folder
+    # import rule` in a rules module would import it a SECOND time, with its own
+    # empty registry. Registering under its own name closes this once and
+    # for all; without it the rules silently do not connect, and the counter shows its
+    # previous number, exactly the silent zero for the sake of which all this was started.
     sys.modules.setdefault('lint_folder', sys.modules[__name__])
     for f in sorted(glob.glob(os.path.join(HERE, 'rules_*.py'))):
         name = os.path.splitext(os.path.basename(f))[0]

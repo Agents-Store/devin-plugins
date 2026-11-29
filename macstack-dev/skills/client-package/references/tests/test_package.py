@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Пакет — единственный артефакт этого плагина, который ИСПОЛНЯЕТСЯ у читателя.
+"""The package is the only artifact of this plugin that is EXECUTED at the reader's.
 
-Запуск: python3 skills/client-package/references/tests/test_package.py
+Run: python3 skills/client-package/references/tests/test_package.py
 
-Почему эти тесты появились только 2026-08-27. До них проверок у `client-package`
-не было ни одной, и кнопка «Собрать мои ответы» не работала НИ В ОДНОМ пакете за
-всё время жизни плагина: скрипт читал `PKG_DATE` и `COUNTED`, которых сборщик
-никогда не выводил, и `save()` умирал на `ReferenceError` первой же строкой —
-до того, как что-либо попадало в поле. Элемента `#cnt`, куда пишется число
-собранных ответов, в разметке не существовало вовсе.
+Why these tests appeared only on 2026-08-27. Before them `client-package` had no
+checks at all, and the "Collect my answers" button (a Russian label in the page) did not work IN ANY package for
+the whole life of the plugin: the script read `PKG_DATE` and `COUNTED`, which the builder
+never emitted, and `save()` died with a `ReferenceError` on its very first line,
+before anything reached the field. The `#cnt` element, where the number of collected
+answers is written, did not exist in the markup at all.
 
-Не заметили потому, что исключение в обработчике клика невидимо нажавшему: поле
-просто остаётся пустым. В журнале это выглядело как «клиент не отвечает» —
-тринадцать выданных пакетов и ноль ответов, — и было записано именно так.
+It went unnoticed because an exception in a click handler is invisible to the person who clicked: the field
+just stays empty. In the journal this looked like "the client does not answer"
+(thirteen packages issued and zero answers) and was recorded exactly so.
 
-**Отсюда правило, которое держат эти тесты: страница, содержащая скрипт,
-проверяется исполнением, а не чтением.** Всё, что проверялось раньше, работало с
-текстом страницы: считало пункты, искало утечки, сверяло разметку. Ни одна
-проверка не спросила, запустится ли скрипт.
+**Hence the rule these tests hold: a page that contains a script
+is checked by executing it, not by reading it.** Everything checked earlier worked with
+the page's text: counted items, looked for leaks, reconciled markup. No
+check asked whether the script would run.
 
-Зависимостей нет — плагин ими не пользуется намеренно. Класс дефекта («скрипт
-читает то, чего страница не объявляет») ловится статически и полностью. Прогон в
-настоящем браузере есть в `test_button_browser.py`; он пропускается там, где
-Playwright не установлен, поэтому не может стать зависимостью.
+There are no dependencies; the plugin deliberately uses none. The defect class ("the script
+reads what the page does not declare") is caught statically and completely. A run in a
+real browser exists in `test_button_browser.py`; it is skipped where
+Playwright is not installed, so it cannot become a dependency.
 """
 import io, json, os, re, shutil, subprocess, sys, tempfile, unittest
 
@@ -37,7 +37,7 @@ import package as pk                                              # noqa: E402
 CORPUS = os.path.join(os.path.dirname(os.path.dirname(REF)),
                       'documents', 'references', 'tests', 'corpus')
 
-# Идентификаторы, которые скрипт вправе читать, не объявляя: их даёт браузер.
+# Identifiers the script may read without declaring them: the browser provides them.
 BROWSER = {
     'JSON', 'Math', 'Date', 'Object', 'Array', 'String', 'Number', 'Boolean',
     'RegExp', 'Promise', 'Error', 'NaN', 'Infinity',
@@ -45,10 +45,10 @@ BROWSER = {
 
 
 def build_root():
-    """Минимальный `macstack/` из общего корпуса документов.
+    """A minimal `macstack/` from the shared corpus of documents.
 
-    Корпус один на весь плагин — второй набор примерных документов разошёлся бы
-    с первым, и разошёлся бы молча.
+    There is one corpus for the whole plugin: a second set of sample documents would diverge
+    from the first, and would diverge silently.
     """
     root = tempfile.mkdtemp(prefix='macstack-pkg-')
     os.makedirs(os.path.join(root, 'client'))
@@ -73,7 +73,7 @@ def build_root():
 
 
 class PageScript(unittest.TestCase):
-    """Скрипт страницы должен ЗАПУСКАТЬСЯ, а не просто присутствовать."""
+    """The page's script must RUN, not merely be present."""
 
     @classmethod
     def setUpClass(cls):
@@ -87,11 +87,11 @@ class PageScript(unittest.TestCase):
         shutil.rmtree(cls.root, ignore_errors=True)
 
     def test_every_constant_the_script_reads_is_declared(self):
-        """ЭТО тот самый дефект: `PKG_DATE` читалась и никогда не объявлялась.
+        """THIS is the very defect: `PKG_DATE` was read and never declared.
 
-        Соглашение плагина — вставляемая константа пишется ЗАГЛАВНЫМИ. Проверяем
-        каждую такую, а не список известных: список пришлось бы помнить, и
-        следующая забытая константа прошла бы молча, ровно как эта.
+        The plugin's convention is that an inserted constant is written in CAPITALS. We check
+        every such one, not a list of known ones: a list would have to be remembered, and
+        the next forgotten constant would pass silently, exactly like this one.
         """
         used = set(re.findall(r'\b([A-Z][A-Z0-9_]{2,})\b', self.js)) - BROWSER
         declared = set(re.findall(r'\bvar\s+([A-Z][A-Z0-9_]{2,})\s*=', self.js))
@@ -101,7 +101,7 @@ class PageScript(unittest.TestCase):
                          'ReferenceError и не покажет ничего')
 
     def test_every_element_the_script_looks_up_exists(self):
-        """`#cnt` искался, а его в разметке не было. Молча: поиск вернул null."""
+        """`#cnt` was looked up and was not in the markup. Silently: the lookup returned null."""
         want = set(re.findall(r"getElementById\('([^']+)'\)", self.js))
         want |= set(re.findall(r"querySelector\('#([^']+)'\)", self.js))
         self.assertTrue(want, 'скрипт не ищет ни одного элемента — проверка мертва')
@@ -110,18 +110,18 @@ class PageScript(unittest.TestCase):
                           'скрипт ищет #%s, а страница его не содержит' % i)
 
     def test_button_is_bound_from_script_not_by_attribute(self):
-        """Инлайновый `onclick` запрещён политикой безопасности строже той, при
-        которой сам скрипт ещё выполняется, — и кнопка молчит без сообщения."""
+        """An inline `onclick` is forbidden by a security policy stricter than the one
+        under which the script itself still runs, and the button is silent with no message."""
         self.assertIn("addEventListener('click'", self.js)
         markup = re.sub(r'<script>.*?</script>', '', self.page, flags=re.S)
         self.assertNotIn('onclick=', markup)
 
     def test_collect_reads_the_sections_the_page_actually_writes(self):
-        """Селектор скрипта и разметка — два описания одного, и они расходятся.
+        """The script's selector and the markup are two descriptions of one thing, and they diverge.
 
-        Прошлый раз разошлись при переходе на карточки: скрипт продолжал
-        спрашивать `tr[data-id]` и собирал ноль ответов, потому что пустой
-        список — тоже список.
+        Last time they diverged during the move to cards: the script kept
+        asking for `tr[data-id]` and collected zero answers, because an empty
+        list is also a list.
         """
         sel = re.search(r"querySelectorAll\('([^']+)'\)", self.js).group(1)
         tag = sel.split('.')[0] or 'section'
@@ -130,11 +130,11 @@ class PageScript(unittest.TestCase):
                          'скрипт ищет «%s», а страница пишет другое' % sel)
 
     def test_script_is_valid_javascript(self):
-        """Синтаксическая ошибка ломает скрипт целиком и так же молча.
+        """A syntax error breaks the whole script, and just as silently.
 
-        Пропускается там, где нет `node`: это единственная проверка, которой
-        нужен посторонний исполнитель, и делать его зависимостью плагина ради
-        неё нельзя. Всё остальное в этом файле — чистый Python.
+        Skipped where there is no `node`: this is the one check that
+        needs an outside executor, and making it a dependency of the plugin for
+        its sake is not allowed. Everything else in this file is pure Python.
         """
         node = shutil.which('node')
         if not node:
@@ -149,19 +149,19 @@ class PageScript(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
     def test_artifact_is_a_body_and_the_file_is_a_page(self):
-        """Тело артефакта нельзя открыть в браузере и нельзя отдать клиенту."""
+        """The artifact body cannot be opened in a browser and cannot be given to the client."""
         for t in ('<!doctype', '<html', '<body>'):
             self.assertNotIn(t, self.art.lower(), 'в теле артефакта есть %s' % t)
         self.assertIn('<!doctype html>', self.page.lower())
         self.assertIn('<title>', self.art, 'без <title> артефакт безымянный')
-        # Скрипт и кнопка обязаны быть в ОБОИХ: клиент отвечает и на странице.
+        # The script and the button must be in BOTH: the client answers on the page too.
         for doc, what in ((self.page, 'файл'), (self.art, 'артефакт')):
             self.assertIn('id="go"', doc, '%s без кнопки' % what)
             self.assertIn('<script>', doc, '%s без скрипта' % what)
 
 
 class Selection(unittest.TestCase):
-    """`--only` / `--skip` делят пакет, ничего не теряя и не задваивая."""
+    """`--only` / `--skip` split the package without losing or doubling anything."""
 
     @classmethod
     def setUpClass(cls):
@@ -188,7 +188,7 @@ class Selection(unittest.TestCase):
         self.assertEqual(doc.count('<h2>'), 0, 'заголовок раздела задвоен с <h1>')
 
     def test_questions_are_what_the_client_owes_not_what_we_deferred(self):
-        """§B выпадал лишь потому, что его заголовки набраны через тире."""
+        """§B dropped out only because its headings are typed with a dash."""
         doc, _, _, _ = pk.build(self.root, '2026-01-02', 'x', artifact=True,
                                 only='questions')
         ids = re.findall(r'data-id="([^"]+)"', doc)
@@ -202,7 +202,7 @@ class Selection(unittest.TestCase):
                 pk.build(self.root, '2026-01-02', 'x', only=bad)
 
     def test_scaffolder_prompt_is_not_content(self):
-        """Незаполненный HANDBOOK — заголовки с просьбой, обращённой к НАМ."""
+        """An unfilled HANDBOOK: headings with a request addressed to US."""
         doc, _, _, data = pk.build(self.root, '2026-01-02', 'x')
         self.assertNotIn('Опишите шаги', doc)
         self.assertNotIn('handbook', [k for k, v in data if v])
@@ -210,8 +210,8 @@ class Selection(unittest.TestCase):
 
 class Cli(unittest.TestCase):
     def test_unknown_flag_is_refused_not_ignored(self):
-        """Оболочка склеила аргументы в один — ни один ключ не узнался, и пакет
-        собрался по умолчанию, записав себя в журнал состоявшимся кругом."""
+        """The shell glued the arguments into one: no flag was recognised, and the package
+        was built by default, recording itself in the journal as a round that took place."""
         root = build_root()
         try:
             for argv in (['--slugg', 'x'], ['--slug x --only questions']):
@@ -223,7 +223,7 @@ class Cli(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
     def test_record_url_writes_the_ledger_row(self):
-        """URL артефакта вписывается командой, а не правкой JSONL руками."""
+        """The artifact URL is entered by a command, not by editing the JSONL by hand."""
         root = build_root()
         try:
             subprocess.run([sys.executable, os.path.join(REF, 'package.py'), root,
@@ -242,8 +242,8 @@ class Cli(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
     def test_answers_from_the_button_are_readable_back(self):
-        """Обе половины петли, одной проверкой: формат, который печатает кнопка,
-        должен разбираться `--read`. Раньше их связывало только намерение."""
+        """Both halves of the loop, in one check: the format the button prints
+        must be parseable by `--read`. Before, only intention linked them."""
         root = build_root()
         try:
             payload = {'package': 'x', 'date': '2026-01-02', 'answers': [

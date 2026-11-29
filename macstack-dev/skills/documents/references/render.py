@@ -212,7 +212,7 @@ def _bullet(key, value, lang):
 
 
 def _agentic_text(agentic, lang):
-    """'mcp да, api да, cli да, rating `full`' — macstack.json nests this one field;
+    """'mcp yes, api yes, cli yes, rating `full`' (the yes/no words are Russian in a Russian document) — macstack.json nests this one field;
     everything else in a software entity is already flat. The old dump_yaml path
     pre-stringified True/False here because a nested Python bool round-tripped as
     the WORD 'True'; v3.value_text has no such bug, so mcp/api/cli/partial go
@@ -222,7 +222,7 @@ def _agentic_text(agentic, lang):
     A key present but empty is DROPPED rather than rendered as a bare word: it
     would leave '- **agentic:** rating ' with a hanging space, which is the same
     defect v3.emit_field guards against and which put 41 such lines into a live
-    HANDBOOK.md. False is not empty — it renders as 'нет' and stays."""
+    HANDBOOK.md. False is not empty — it renders as the word for "no" (Russian "net") and stays."""
     parts = []
     for k in ('mcp', 'api', 'cli', 'rating'):
         text = v3.value_text(agentic[k], lang) if k in agentic else ''
@@ -289,9 +289,9 @@ def render_architecture(spec, lang):
             for master in sorted(by_master):
                 out_lines += ['**%s:** `%s`' % (m['master_label'], master or '—'), '']
                 for e in by_master[master]:
-                    # Без `master`: сущность уже стоит под заголовком своего master,
-                    # а метка `master` не заявлена в doc-contracts.json — 12.31
-                    # ругался на каждую сущность сгенерированного файла.
+                    # Without `master`: the entity already stands under its master's heading,
+                    # and the `master` label is not declared in doc-contracts.json, so 12.31
+                    # complained about every entity of the generated file.
                     bullets = [
                         _bullet('stores', [st.get('software') for st in (e.get('stores') or [])], lang),
                         _bullet('volume', e.get('volume'), lang),
@@ -362,12 +362,12 @@ def render_architecture(spec, lang):
 
 # ---------------------------------------------------------------- INDEX.md
 def render_index(root, lang):
-    """Оглавление: все кейсы, экраны и триггеры плюс счёт покрытия.
+    """The table of contents: all cases, screens and triggers plus the coverage count.
 
-    Читает КЛИЕНТСКИЕ документы в формате v3 — заголовки и списки. v2-читатель искал
-    здесь якоря сущностей и, когда их убрали, молча отдал пустой указатель: пять
-    разделов по нулю пунктов, и ни одной ошибки. Отсюда правило: генератор, не нашедший
-    ни одного элемента там, где документ не пуст, обязан сказать об этом вслух.
+    Reads the CLIENT documents in v3 format, headings and lists. The v2 reader looked for entity
+    anchors here and, when they were removed, silently returned an empty pointer: five
+    sections with zero items each, and not one error. Hence the rule: a generator that found
+    not one element where the document is not empty must say so out loud.
     """
     h, m = L(HEAD, lang), L(MISC, lang)
     out_lines = ['# ' + L(TITLE, lang)['index'], '']
@@ -379,7 +379,7 @@ def render_index(root, lang):
                 if i.id and (i.ref or '').startswith('triggers[id=')]
     tests = [i for i in v3.load(os.path.join(root, 'generated', 'TEST-CASES.md'), lang) if i.id]
 
-    # ---- кейсы, сгруппированные по разделу документа ----
+    # ---- cases, grouped by the document's section ----
     out_lines += ['## ' + h['cases'], '']
     if not cases:
         out_lines += ['_%s_' % m['no_cases'], '']
@@ -398,7 +398,7 @@ def render_index(root, lang):
                     c.id, esc(c.title or ''), (' — `%s`' % esc(prio)) if prio else ''))
             out_lines.append('')
 
-    # ---- экраны ----
+    # ---- screens ----
     out_lines += ['## ' + h['screens'], '']
     if not screens:
         out_lines += ['_%s_' % m['no_screens'], '']
@@ -413,7 +413,7 @@ def render_index(root, lang):
                 (' (%s)' % esc(str(roles_s))) if roles_s else ''))
         out_lines.append('')
 
-    # ---- триггеры ----
+    # ---- triggers ----
     out_lines += ['## ' + h['triggers'], '']
     if not triggers:
         out_lines += ['_%s_' % m['no_triggers'], '']
@@ -427,7 +427,7 @@ def render_index(root, lang):
                 (' — %s' % esc(str(raises))) if raises else ''))
         out_lines.append('')
 
-    # ---- покрытие ----
+    # ---- coverage ----
     out_lines += ['## ' + h['coverage'], '']
     if not cases:
         out_lines += ['_%s_' % m['no_coverage'], '']
@@ -438,7 +438,7 @@ def render_index(root, lang):
 
 
 def _coverage_v3(cases, tests, lang):
-    """Счёт покрытия списком: пунктов приёмки против тестов, по разделам документа."""
+    """The coverage count as a list: acceptance items against tests, by the document's sections."""
     m = L(MISC, lang)
     covered = set()
     for t in tests:
@@ -479,43 +479,43 @@ def _first_sentence(text):
 
 TEST_TITLE = re.compile(r"""^\s*(?:it|test)\s*\(\s*(['"`])(.*?)\1""", re.M)
 COVERS = re.compile(r'\b(C?[A-Z]-\d{2})(\.a\d+)?\b')
-# Каталоги, в которые сканер тестов не заходит. Помимо очевидного мусора здесь
-# `.claude` и `.codex`: оба держат worktree'ы, а worktree — это второй экземпляр
-# того же дерева. Соседняя проверка на вложенный `.git` ловит остальные случаи,
-# включая чекаут, положенный внутрь проекта руками.
+# Directories the test scanner does not enter. Besides the obvious rubbish, here are
+# `.claude` and `.codex`: both hold worktrees, and a worktree is a second copy
+# of the same tree. The neighbouring check for a nested `.git` catches the other cases,
+# including a checkout placed inside the project by hand.
 SKIP_DIRS = ('node_modules', '.git', '.next', 'dist', 'build', 'coverage',
              '.turbo', '.claude', '.codex', '.venv', '__pycache__')
 
 TEST_EXT = ('.spec.ts', '.test.ts', '.spec.tsx', '.test.tsx', '.spec.js', '.test.js',
             '_test.py', '_spec.rb') + ('.test.sh', '_test.sh', '.spec.sh', '.bats')
 
-# Тесты на shell. В bash-наборе нет `it()`: название — первая строка-аргумент
-# вызова в начале строки (`ok "C-04 …"`, `expect_fail "C-04 …" …`), у bats —
-# `@test "…"`. Без этого сценарный тест на bash не мог доказать кейс вообще, и
-# 12.11 называл «не покрыт» каждый кейс проекта, чьи тесты — shell. Строка без id
-# кейса (`echo "…"`) ничего не значит: её отсекает COVERS.
+# Tests in shell. A bash suite has no `it()`: the name is the first string argument of a
+# call at the start of a line (`ok "C-04 …"`, `expect_fail "C-04 …" …`), in bats it is
+# `@test "…"`. Without this a bash scenario test could not prove a case at all, and
+# 12.11 called every case "not covered" in a project whose tests are shell. A line without a case id
+# (`echo "…"`) means nothing: COVERS cuts it off.
 SHELL_EXT = ('.test.sh', '_test.sh', '.spec.sh', '.bats')
 SHELL_TITLE = re.compile(r"""^\s*(?:@test|[A-Za-z_][\w-]*)\s+(['"])(.*?)\1""", re.M)
 
 
 def scan_tests(project_root):
-    """-> {covered_id: [(file, title)]} — что тесты САМИ про себя говорят.
+    """-> {covered_id: [(file, title)]}: what the tests THEMSELVES say about themselves.
 
-    Связь живёт в названии теста, а не в отдельной таблице соответствия. Таблица
-    — это второй документ, который надо держать в согласии с первым, и она врёт
-    ровно с того дня, как тест удалили: покрытие остаётся зелёным, а проверки
-    нет. Название теста удаляется вместе с тестом.
+    The link lives in the test's name, not in a separate correspondence table. A table
+    is a second document that has to be kept in agreement with the first, and it lies
+    from exactly the day a test was deleted: coverage stays green while the check
+    is gone. A test's name is deleted together with the test.
 
-    Соглашение уже существовало здесь неформально: в живом наборе 36 файлов
-    называют кейс прямо в заголовке — `(C-10)`, `(C-07/Z-03)`. Это его
-    продолжение, только точнее: до пункта приёмки, а не до кейса.
+    The convention already existed here informally: in a live suite 36 files
+    name the case right in the title, `(C-10)`, `(C-07/Z-03)`. This is its
+    continuation, only more precise: down to the acceptance item, not just to the case.
     """
     hits = {}
     for base, dirs, files in os.walk(project_root):
-        # `.claude` и `.codex` держат worktree'ы агентов — это ПОЛНЫЕ чекауты
-        # того же репозитория, и без этой строки покрытие считается по чужой
-        # ветке, а в TEST-CASES.md уезжают пути вида
-        # `.claude/worktrees/agent-…/tests/e2e/…`. Документ читает заказчик.
+        # `.claude` and `.codex` hold agent worktrees, which are FULL checkouts
+        # of the same repository, and without this line coverage is counted over someone else's
+        # branch, and paths of the form
+        # `.claude/worktrees/agent-…/tests/e2e/…` end up in TEST-CASES.md. The customer reads the document.
         dirs[:] = [d for d in dirs
                    if d not in SKIP_DIRS
                    and not os.path.exists(os.path.join(base, d, '.git'))]
@@ -538,24 +538,24 @@ def scan_tests(project_root):
 
 
 def render_test_cases(root, lang):
-    """Покрытие считается ПО КЕЙСАМ, а не по пунктам приёмки.
+    """Coverage is counted PER CASE, not per acceptance item.
 
-    Первая версия считала по пунктам: 384 обещания — 384 связи. Это неверная
-    единица. Пункт приёмки не тест, а строка чек-листа ВНУТРИ кейса: «кнопка
-    видна», «срок возврата проверяется», «отказ называет дату» — человек
-    проходит это одним сценарием, а не пятью.
+    The first version counted by items: 384 promises, 384 links. That is the wrong
+    unit. An acceptance item is not a test but a checklist line INSIDE a case: "the button is
+    visible", "the return deadline is checked", "a refusal names the date"; a person
+    walks through these in one scenario, not in five.
 
-    Поэтому здесь два разных слоя, и путать их нельзя:
+    So there are two different layers here, and they must not be confused:
 
-    - СЦЕНАРНЫЙ тест проходит кейс целиком, как человек. Он и есть доказательство
-      обещания. В этом проекте такие живут в tests/e2e/.
-    - ИНЖЕНЕРНЫЙ тест проверяет функцию или кусок кода. Их 2315, они нужны, и
-      размечать их не надо: они отвечают на вопрос «код не сломался», а не на
-      вопрос «обещание выполнено».
+    - A SCENARIO test walks through a case as a whole, like a person. It is the proof
+      of the promise. In this project they live in tests/e2e/.
+    - An ENGINEERING test checks a function or a piece of code. There are 2315 of them, they are needed, and
+      they need no marking: they answer the question "the code did not break", not the
+      question "the promise is kept".
 
-    Инженерный тест, называющий кейс, показывается как поддержка, но за
-    доказательство не считается: «эта функция работает» и «человек может это
-    сделать» — разные утверждения.
+    An engineering test that names a case is shown as support but is not counted as
+    proof: "this function works" and "a person can do this" are
+    different claims.
     """
     h, m = L(HEAD, lang), L(MISC, lang)
     spec = load_spec(root)
@@ -601,16 +601,16 @@ def render_test_cases(root, lang):
 
 
 def render_requirements(root, lang):
-    """Всё, что утверждают клиентские документы, в машинном виде и на одном экране.
+    """Everything the client documents assert, in machine form and on one screen.
 
-    Это тот файл, по которому агент — Claude Code, Codex, любой другой — сверяет код с
-    договорённостью. INDEX.md перечисляет ЧТО существует; здесь написано, ЧТО ОБЕЩАНО:
-    каждый пункт приёмки с его постоянным адресом, каждый экранный запрет, каждый
-    инвариант, каждый открытый вопрос.
+    This is the file by which an agent (Claude Code, Codex, any other) checks the code against
+    the agreement. INDEX.md lists WHAT exists; here it is written WHAT IS PROMISED:
+    every acceptance item with its permanent address, every screen prohibition, every
+    invariant, every open question.
 
-    Полнота проверяется, а не обещается: правило 12.35 сверяет множество id здесь с
-    множеством id в client/, и расхождение — ошибка. «Абсолютно вся информация»
-    становится проверкой.
+    Completeness is checked, not promised: rule 12.35 compares the set of ids here with
+    the set of ids in client/, and a divergence is an error. "Absolutely all the information"
+    becomes a check.
     """
     h, m = L(HEAD, lang), L(MISC, lang)
     spec = load_spec(root)
@@ -687,8 +687,8 @@ def render_requirements(root, lang):
     for it in roles:
         out_lines.append('- `%s` %s' % (it.id, it.title))
     out_lines.append('')
-    # цели, результаты и интеграции документ называет в OVERVIEW.md, и без них
-    # «всё, что обещано» неполно ровно на десять записей
+    # goals, results and integrations are named by the document in OVERVIEW.md, and without them
+    # "everything that is promised" is incomplete by exactly ten records
     for key in ('goals', 'results', 'integrations'):
         rows = [i for i in v3.load(os.path.join(cl, 'OVERVIEW.md'), lang)
                 if i.id and (i.ref or '').startswith(key + '[id=')]
@@ -784,14 +784,14 @@ def render_readme(contract, lang):
 
 
 # ---------------------------------------------------------------- journal
-# Журнал — список, а не таблица. Строка v2-формата ещё читается, чтобы история,
-# написанная до перехода, не пропала при первой же пересборке.
+# The journal is a list, not a table. A v2-format row is still read, so that history
+# written before the transition is not lost on the very first rebuild.
 JOURNAL_ROW = re.compile(r'^\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\|\s*$')
 JOURNAL_ITEM = re.compile(r'^-\s+\*\*(\d{4}-\d{2}-\d{2})\*\*\s+—\s+(.+?)\s*$')
 
 
 def split_journal(text):
-    """Тело документа и строки журнала: (date, what)."""
+    """The document body and the journal rows: (date, what)."""
     head = None
     for cand in ('## ' + L(HEAD, 'ru')['journal'], '## ' + L(HEAD, 'en')['journal'],
                  anchor('section', 'journal')):
@@ -806,8 +806,8 @@ def split_journal(text):
         m = JOURNAL_ROW.match(ln) or JOURNAL_ITEM.match(ln)
         if m:
             item = (m.group(1), m.group(2).strip())
-            # «пересобран из client/*.md» пять раз подряд — это не история,
-            # это шум от пяти прогонов. Подряд идущие одинаковые схлопываются.
+            # "rebuilt from client/*.md" five times in a row is not history,
+            # it is the noise of five runs. Consecutive identical ones are collapsed.
             if rows and rows[-1][1] == item[1]:
                 rows[-1] = item
                 continue
@@ -818,8 +818,8 @@ def split_journal(text):
 def with_journal(body, rows, lang, date, changed, seed_text):
     m = L(MISC, lang)
     if changed:
-        # одна и та же запись подряд ничего не сообщает: пять «пересобран из
-        # client/*.md» в живом документе появились ровно так
+        # one and the same entry in a row says nothing: five "rebuilt from
+        # client/*.md" in a live document appeared exactly like that
         if not rows or rows[-1][1] != seed_text:
             rows = rows + [(date, seed_text)]
         else:
@@ -863,10 +863,10 @@ def main():
             i += 1; continue
         if a in ('-h', '--help'):
             print(USAGE); return 0
-        # Иначе `--help` попадал в positional и становился КОРНЕМ ПРОЕКТА:
-        # скрипт создавал каталог с именем `--help` и писал в него пять
-        # документов. Любой флаг, которого мы не знаем, — это опечатка, и
-        # молча принимать её за путь дороже, чем отказать.
+        # Otherwise `--help` ended up in positional and became the PROJECT ROOT:
+        # the script created a directory named `--help` and wrote five
+        # documents into it. Any flag we do not know is a typo, and
+        # silently taking it for a path costs more than refusing.
         if a.startswith('-'):
             sys.stderr.write('render.py: неизвестный флаг %s\n\n%s\n' % (a, USAGE))
             return 2

@@ -162,7 +162,7 @@ hands.
    moment of adding: the zone is immutable, so a bad name can never be corrected.
    Watch the homoglyphs: U+041A CYRILLIC CAPITAL KA renders identically to ASCII `K`,
    so an id typed with it greps as absent and silently breaks every cross-reference
-   check. Same trap with А О С Е Р Т Х. Verify the codepoint, not the glyph.
+   check. Same trap with the Cyrillic `А`, `О`, `С`, `Е`, `Р`, `Т`, `Х`. Verify the codepoint, not the glyph.
 3. **Anchors, not headings.** Every section and every entity is marked by an HTML
    comment on the line above it (`<!-- macstack:case=C-04 -->`,
    `<!-- macstack:acceptance -->`). Headings and prose are written in `docs.language`;

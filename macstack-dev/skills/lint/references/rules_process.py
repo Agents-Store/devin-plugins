@@ -37,7 +37,7 @@ own — which is where a reader would end it too.
 FIELD BLOCKS ARE ADDRESSED. `field_body` keeps each `<!-- macstack:<field> -->`
 block's own lines, because "the milestone has a bullet somewhere" is not the
 question 12.16 asks: an empty `done_when` beside a chatty `notes` passed, and a
-`не выполнено` written in `notes` about something else failed a done milestone.
+Russian phrase for "not done" written in `notes` about something else failed a done milestone.
 
 Rewiring note (updated for the ledger): 12.13, 12.15, 12.19, 12.20 and 12.26 read the
 journal through `_ledger()` (`ledger.py`, history/ledger.jsonl) — `log.md` is the v2
@@ -71,7 +71,7 @@ ID_HEAD = re.compile(r'^#{2,6}\s+(\S+)')
 JOURNAL_ITEM = re.compile(r'^\s*[-*]\s+\*\*(\d{4}-\d{2}-\d{2})\*\*\s*[—–-]?\s*(.*)$')
 SEP = re.compile(r'^\s*[|·—–-]\s*')
 DECOR = u'~*`'
-# "не выполнено" is the literal marker the live corpus uses on M15's checks (see
+# The Russian "not done" is the literal marker the live corpus uses on M15's checks (see
 # the lint brief); the English forms are the same idea for a document that never
 # switches alphabets. Not exhaustive by design — a marker this rule does not
 # know about is a marker it says nothing about, which is the honest failure mode.
@@ -84,8 +84,8 @@ def _head_entity(raw, id_pattern, dated_head):
 
     Recognition is by the contract, never by shape alone: a dated head must carry
     an ISO date and a kind, and an id head's leading token must match the
-    `id_spaces` pattern of the entity being looked for. `## Вехи` is not a
-    milestone because `Вехи` does not match `^M[0-9]+$`, and that is the only
+    `id_spaces` pattern of the entity being looked for. A `## Milestones` heading (or its Russian counterpart) is not a
+    milestone because it does not match `^M[0-9]+$`, and that is the only
     reason it is not — no heading is excluded by a list of words.
     """
     if dated_head:
@@ -264,9 +264,9 @@ def _relpath(c, key, fallback):
     return c.rel(p) if p else fallback
 
 
-# `_log_entries()` читала `c.text.get('log')` — документ, которого в контракте нет с тех
-# пор, как журнал стал `ledger` (history/ledger.jsonl). Она всегда возвращала пустой
-# список и не имела ни одного вызова; журнал читает `_ledger()` ниже, через `ledger.py`.
+# `_log_entries()` read `c.text.get('log')`, a document that has not been in the contract since
+# the journal became `ledger` (history/ledger.jsonl). It always returned an empty
+# list and had no calls; the journal is read by `_ledger()` below, through `ledger.py`.
 
 
 # ---------------------------------------------------------------- 12.13
@@ -440,9 +440,9 @@ def _journal(text, columns):
     return start + 1, rows
 
 
-# ---------------------------------------------------------------- журнал правок
+# ---------------------------------------------------------------- edit journal
 def _ledger(c):
-    """Записи journal-а, или пустой список, когда его ещё нет."""
+    """The journal's records, or an empty list when it does not exist yet."""
     try:
         return _LEDGER.read(c.root)
     except Exception:                                             # noqa: BLE001
@@ -560,7 +560,7 @@ def r_12_26(c):
 
     Reads the entity's own span rather than a fixed window after its heading. The first
     version took 600 characters, and the LAST task in the file ran past the end of its
-    section into «## Вехи», picked up a milestone's `Статус: done` and reported a
+    section into the following milestones heading, picked up a milestone's "Status: done" (a Russian label) and reported a
     backlog task as finished — a false positive produced by looking at the neighbours.
     """
     out = []

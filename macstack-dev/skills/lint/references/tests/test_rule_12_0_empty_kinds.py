@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Правило 12.0 молчит, когда в самой спецификации сущностей этого вида нет.
+"""Rule 12.0 stays silent when the specification itself has no entities of that kind.
 
-Запуск: python3 skills/lint/references/tests/test_rule_12_0_empty_kinds.py
+Run: python3 skills/lint/references/tests/test_rule_12_0_empty_kinds.py
 
-12.0 читает «в документе есть заголовки, а ни одной сущности объявленного вида не
-нашлось» как СЛОМАННЫЙ ФИЛЬТР — и это его работа: фильтр, который ничего не находит,
-выглядит как чистый документ. Но AUTOMATION.md проекта вообще без человеческих задач
-(одни машинные, у которых в документе нет места) или без триггеров не содержит их
-законно, и правило объявляло такой документ сломанным. Находка, которой нечем
-подтвердить «сломан», — шум, по которому линтер перестают читать.
+12.0 reads "the document has headings but not one entity of the declared kind was
+found" as a BROKEN FILTER, and that is its job: a filter that finds nothing
+looks like a clean document. But a project's AUTOMATION.md with no human tasks at all
+(only machine ones, which have no place in the document) or with no triggers legitimately
+does not contain them, and the rule declared such a document broken. A finding that has nothing to
+back up "broken" is noise, and noise makes people stop reading the linter.
 
-Различение простое: сколько сущностей вида ждёт СПЕЦИФИКАЦИЯ. Нет ни одной — документ
-пуст по праву. Есть, а в документе ни одной — фильтр действительно может быть сломан, и
-правило обязано сработать (охранные тесты ниже).
+The distinction is simple: how many entities of the kind the SPECIFICATION expects. None: the document
+is rightly empty. Some, and none in the document: the filter really may be broken, and
+the rule must fire (the guard tests below).
 """
 import io
 import json
@@ -97,7 +97,7 @@ class SpecHasNoneOfTheKind(Folder):
 
 
 class SpecExpectsTheKind(Folder):
-    """Охрана: ради этого правило и написано, и оно должно продолжать срабатывать."""
+    """Guard: this is what the rule was written for, and it must keep firing."""
 
     def test_human_tasks_in_the_spec_and_none_matched_in_the_document(self):
         self.project([HUMAN_TASK], [TRIGGER], doc_triggers=['trg-nightly'])

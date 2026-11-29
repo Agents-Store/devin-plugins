@@ -1,14 +1,14 @@
-"""`migrate.py` пишет статусы вех только из пятёрки трекера.
+"""`migrate.py` writes milestone statuses only from the tracker's five.
 
-Запуск: python3 skills/documents/references/tests/test_migrate_vocabulary.py
+Run: python3 skills/documents/references/tests/test_migrate_vocabulary.py
 
-Решение владельца (2026-10-04): каноническая лексика статусов — пятёрка трекера
-(`backlog · todo · in_progress · done · cancelled`). Таблица вех v1 несёт глифы
-`✓ ▶ ⏸ ⊘`; `convert_milestones` переводил их в `done · doing · blocked · dropped` — то
-есть в токены, о которых линтер теперь предупреждает. `doing` -> `in_progress`,
-`dropped` -> `cancelled`. `blocked` — не статус: настоящий (`todo`) остаётся, а о
-препятствии миграция говорит вслух, потому что у вехи нет поля `blocked_by`, и молча
-потерять «⏸» значило бы стереть сведение, которое в документе было.
+Owner's decision (2026-10-04): the canonical status vocabulary is the tracker's five
+(`backlog · todo · in_progress · done · cancelled`). The v1 milestone table carries the glyphs
+`✓ ▶ ⏸ ⊘`; `convert_milestones` translated them to `done · doing · blocked · dropped`, that
+is, into tokens the linter now warns about. `doing` -> `in_progress`,
+`dropped` -> `cancelled`. `blocked` is not a status: the real one (`todo`) stays, and the
+migration states the obstacle out loud, because a milestone has no `blocked_by` field, and
+silently losing "⏸" would erase information that was in the document.
 """
 import os
 import re

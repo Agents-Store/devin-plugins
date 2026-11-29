@@ -1,40 +1,40 @@
 # -*- coding: utf-8 -*-
-"""Перевод проекта со старой формы id на новую: `C-14` → `CC-14`, `A27` → `QA27`.
+"""Moving a project from the old id form to the new one: `C-14` → `CC-14`, `A27` → `QA27`.
 
-## Зачем
+## Why
 
-Старая форма не говорила, в каком файле искать запись, и переиспользовала буквы:
-`T-19` был кейсом команды магазина, а `T` в `M15-T11` — задачей. Владелец проекта
-читал код и не мог по нему понять ни файла, ни вида записи.
+The old form did not say in which file to look for a record, and it reused letters:
+`T-19` was a shop team's case, while the `T` in `M15-T11` was a task. The project owner
+read the code and could tell neither the file nor the kind of record from it.
 
-Новая форма ставит букву файла впереди: `C` — case (`client/USER-CASES.md`),
-`Q` — question (`client/OPEN-QUESTIONS.md`). Вторая буква остаётся прежней и
-означает то же, что раньше: роль у кейса, адресата у вопроса.
+The new form puts the file's letter first: `C` is case (`client/USER-CASES.md`),
+`Q` is question (`client/OPEN-QUESTIONS.md`). The second letter stays as before and
+means the same as before: the role for a case, the addressee for a question.
 
-## Почему слепой regex здесь НЕЛЬЗЯ
+## Why a blind regex is NOT acceptable here
 
-`^[A-Z]-\\d{2}$` matches не только наши кейсы. В живом проекте по этой же форме
-записаны id ЧУЖОГО документа — немецкого технического задания заказчика
-(`E-05`, `A-08`, `NF-07`). Переименовав их, мы бы порвали ссылку на бумагу,
-которой не владеем, и сделали это молча.
+`^[A-Z]-\\d{2}$` matches more than our cases. In a live project the ids of SOMEONE ELSE'S document
+are written in the same form: the customer's German technical specification
+(`E-05`, `A-08`, `NF-07`). By renaming them we would have broken a reference to a paper
+we do not own, and done it silently.
 
-Поэтому скрипт **сначала читает объявления** — заголовки в `USER-CASES.md` и
-`OPEN-QUESTIONS.md`, — и переименовывает ровно те id, которые там объявлены.
-Всё остальное, даже совпадающее по форме, не трогается.
+So the script **first reads the declarations**, the headings in `USER-CASES.md` and
+`OPEN-QUESTIONS.md`, and renames exactly the ids declared there.
+Everything else, even what matches by form, is not touched.
 
-## Что не трогается никогда
+## What is never touched
 
-`inbox/` и `history/handoffs/` — материал заказчика и уже отправленные ему
-пакеты. Оба неизменяемы по устройству macstack: пакет, отданный клиенту, несёт
-те id, которые клиент прочитал, и переписать их задним числом значит рассинхронить
-его копию с нашей без единого следа.
+`inbox/` and `history/handoffs/` are the customer's material and the packages already sent to him.
+Both are immutable by macstack's design: a package given to the client carries
+the ids the client read, and rewriting them retroactively means putting
+his copy out of sync with ours without a trace.
 
-## Как запускать
+## How to run
 
-    python3 migrate_ids.py <корень проекта>            # показать, ничего не менять
-    python3 migrate_ids.py <корень проекта> --apply     # переписать
+    python3 migrate_ids.py <project root>            # show, change nothing
+    python3 migrate_ids.py <project root> --apply     # rewrite
 
-Второй запуск идемпотентен: `CC-14` под старый шаблон уже не подходит.
+A second run is idempotent: `CC-14` no longer fits the old pattern.
 """
 from __future__ import print_function
 
@@ -44,9 +44,9 @@ import re
 import sys
 
 MACSTACK = 'macstack'
-# Имена КАТАЛОГОВ, в которые не заходим. Сравниваются как компоненты пути на
-# любой глубине, а не как префикс от корня: неизменяемое лежит внутри
-# `macstack/`, и сравнение с началом пути молча пропускало бы его.
+# Names of DIRECTORIES we do not enter. They are compared as path components at
+# any depth, not as a prefix from the root: the immutable lies inside
+# `macstack/`, and comparing with the start of the path would silently skip it.
 NEVER_DIRS = ('inbox', 'handoffs', 'node_modules', '.git', '.next', 'dist',
               'build', 'coverage', '.turbo', '.claude', '.codex', '.venv',
               '__pycache__')
@@ -54,15 +54,15 @@ EXT = ('.md', '.json', '.jsonl', '.ts', '.tsx', '.js', '.jsx', '.html')
 
 CASE_HEADING = re.compile(r'^#{2,6}\s+~*([A-Z]-[0-9]{2})~*\s*[·.]', re.M)
 OPEN_HEADING = re.compile(r'^#{2,6}\s+~*([AB][0-9]+)~*\s*[·.—-]', re.M)
-# Те же заголовки, уже переведённые. Нужны для ДОГОНЯЮЩЕГО прохода по папкам,
-# которые обычный прогон не трогает: к этому моменту client/ уже в новой форме,
-# и старую форму больше неоткуда прочитать.
+# The same headings, already converted. They are needed for the CATCH-UP pass over folders
+# that the ordinary run does not touch: by that moment client/ is already in the new form,
+# and there is nowhere left to read the old form from.
 CASE_DONE = re.compile(r'^#{2,6}\s+~*C([A-Z]-[0-9]{2})~*\s*[·.]', re.M)
 OPEN_DONE = re.compile(r'^#{2,6}\s+~*Q([AB][0-9]+)~*\s*[·.—-]', re.M)
 
 
 def declared(root):
-    """-> (кейсы, открытые вопросы) — ровно те id, что ОБЪЯВЛЕНЫ заголовками."""
+    """-> (cases, open questions): exactly the ids DECLARED by headings."""
     def read(rel):
         p = os.path.join(root, MACSTACK, rel)
         if not os.path.exists(p):
@@ -77,24 +77,24 @@ def declared(root):
 
 
 def rename_map(cases, opens):
-    """-> (везде, только-в-macstack) — два набора, и разделение НЕ косметическое.
+    """-> (everywhere, only-in-macstack): two sets, and the split is NOT cosmetic.
 
-    Кейс несёт дефис (`C-14`, `T-19`). Форма достаточно своеобразная, чтобы
-    встречаться только там, где её и написали, поэтому кейсы переименовываются во
-    всём дереве — включая названия тестов и комментарии в коде, которые обязаны
-    остаться ссылками на существующую запись.
+    A case carries a hyphen (`C-14`, `T-19`). The form is peculiar enough to
+    occur only where it was written, so cases are renamed in
+    the whole tree, including test names and comments in code, which must
+    remain references to an existing record.
 
-    Открытый пункт — голая буква с цифрами (`A4`, `B3`), и вот это вне `macstack/`
-    значит совсем другое. Измерено на живом проекте:
+    An open item is a bare letter with digits (`A4`, `B3`), and outside `macstack/` this
+    means something quite different. Measured on a live project:
 
         src/pdf/InvoiceDocument.tsx:441   <Page size="A4" …>
         tests/int/helpers/pdf-text.ts:189 export const A4 = { width: 595.28, … }
 
-    Первое — размер страницы выпущенного счёта, второе — экспортируемая
-    константа, на которую ссылаются четыре теста. Переименование любого из них
-    ломает генерацию PDF молча: тип не возражает, строка просто перестаёт быть
-    известным Playwright'у форматом. Поэтому открытые пункты правятся только
-    внутри `macstack/`, где `A4` не значит ничего, кроме вопроса заказчику.
+    The first is the page size of an issued invoice, the second an exported
+    constant referenced by four tests. Renaming either of them
+    breaks PDF generation silently: the type does not object, the string simply stops being a
+    format Playwright knows. So open items are edited only
+    inside `macstack/`, where `A4` means nothing but a question for the customer.
     """
     everywhere = dict((cid, 'C' + cid) for cid in cases)
     macstack_only = dict((oid, 'Q' + oid) for oid in opens)
@@ -120,11 +120,11 @@ def walkable(root, sent=False):
 def main():
     argv = [a for a in sys.argv[1:] if not a.startswith('-')]
     apply_ = '--apply' in sys.argv[1:]
-    # `history/handoffs/` и `inbox/` по умолчанию неприкосновенны: первое — копии
-    # того, что заказчик УЖЕ прочитал, второе — его собственные слова. Переписать
-    # их значит утверждать, что мы отправили не то, что отправили. Открывается
-    # только явным флагом и только решением владельца — у него могут быть свои
-    # причины предпочесть единый код по всему дереву расхождению с архивом.
+    # `history/handoffs/` and `inbox/` are untouchable by default: the first are copies
+    # of what the customer HAS ALREADY read, the second his own words. Rewriting
+    # them means claiming we sent something other than what we sent. They are opened
+    # only by an explicit flag and only by the owner's decision: he may have his own
+    # reasons to prefer a single code across the whole tree over a divergence from the archive.
     sent = '--include-sent' in sys.argv[1:]
     if any(a in ('-h', '--help') for a in sys.argv[1:]) or not argv:
         print(__doc__)
@@ -139,9 +139,9 @@ def main():
 
     cases, opens = declared(root)
     if not cases and not opens:
-        # Документы на месте, но ни одного id СТАРОЙ формы в заголовках. Это
-        # нормальный исход второго запуска, а не отказ: код возврата 1 здесь
-        # выглядел бы в скрипте вызывающего как сломанная миграция.
+        # The documents are in place, but there is not one id of the OLD form in the headings. This is a
+        # normal outcome of a second run, not a refusal: exit code 1 here
+        # would look in the caller's script like a broken migration.
         print('старой формы id в заголовках нет — проект уже переведён, делать нечего')
         return 0
     everywhere, macstack_only = rename_map(cases, opens)
@@ -149,17 +149,17 @@ def main():
     def build(mapping):
         if not mapping:
             return None
-        # Длинные сначала — защита сверх `\b`, а не вместо неё.
+        # Longest first: protection on top of `\b`, not instead of it.
         keys = sorted(mapping, key=len, reverse=True)
         return re.compile(r'\b(' + '|'.join(re.escape(k) for k in keys) + r')\b')
 
     re_all = build(everywhere)
     re_ms = build(dict(everywhere, **macstack_only))
 
-    # `roles[].cases` в macstack.json — это ШАБЛОНЫ (`C-*`), а не id, и под
-    # регулярку по id они не подпадают. Без этой правки линт после миграции
-    # сообщает «кейсы C-* не принадлежат ни одной роли» и «glob 'C-*' не
-    # совпадает ни с одним заголовком» — то есть роль теряет свои кейсы.
+    # `roles[].cases` in macstack.json are TEMPLATES (`C-*`), not ids, and the id
+    # regex does not catch them. Without this fix the lint after migration
+    # reports "cases C-* belong to no role" and "glob 'C-*' matches no
+    # heading", that is, the role loses its cases.
     letters = sorted({cid.split('-', 1)[0][-1] for cid in cases})
     re_glob = (re.compile(r'\b(' + '|'.join(letters) + r')-\*')
                if letters else None)
@@ -193,9 +193,9 @@ def main():
 
     print('\nфайлов: %d, замен: %d' % (touched, total))
     if total == 0:
-        # Ноль замен при НЕПУСТОЙ карте — нормальный исход повторного запуска, а
-        # не отказ. Раньше это ловилось пустой картой, но карта теперь строится и
-        # из новой формы (для догоняющего прохода), поэтому сигналом стал нуль.
+        # Zero replacements with a NON-EMPTY map is a normal outcome of a repeat run, not
+        # a refusal. It used to be caught by an empty map, but the map is now also built
+        # from the new form (for the catch-up pass), so the signal became zero.
         print('старой формы не осталось — проект уже переведён, делать нечего')
         return 0
     if not apply_:

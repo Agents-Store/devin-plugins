@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Сверка документов и macstack.json в обе стороны.
+"""Reconciling the documents and macstack.json in both directions.
 
-Отвечает на два вопроса, на которые до сих пор не отвечал никто:
+It answers two questions that nobody has answered until now:
 
-  1. Есть ли у каждой сущности документа адрес в машинной спецификации?
-  2. Есть ли у каждой записи спецификации место хоть в одном документе?
+  1. Does every entity of a document have an address in the machine specification?
+  2. Does every record of the specification have a place in at least one document?
 
-Второй вопрос важнее и его никогда не задавали. Проверка «метка разрешается»
-ловит враньё документа; она не ловит молчание — раздел спеки, о котором ни один
-документ не сказал ни слова. На живом проекте так молчали цели, результаты и
-интеграции: одиннадцать записей, которых клиент не видел никогда.
+The second question matters more and was never asked. The check "the label resolves"
+catches a document's lying; it does not catch silence: a section of the spec that no
+document said a word about. On a live project goals, results and
+integrations were silent like that: eleven records the client never saw.
 
-Usage: reconcile.py <macstack-dir>      выход 1, если есть дыры
+Usage: reconcile.py <macstack-dir>      exit 1 if there are holes
 """
 import sys, os, io, re, json
 
 sys.path.insert(0, os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', '..', 'documents', 'references')))
 import v3
-import render as _render                   # покрытие считаем ЕГО функцией, не своей                                              # noqa: E402
+import render as _render                   # coverage is counted by ITS function, not our own                                              # noqa: E402
 
-RESERVED = ('X', 'S', 'Z')          # сквозное, сценарии, запреты — ничьи по определению
+RESERVED = ('X', 'S', 'Z')          # cross-cutting, scenarios, prohibitions: nobody's by definition
 
 
 def kind_letter(case_id):
-    """Буква, стоящая непосредственно перед дефисом: `X-01` -> `X`, `CX-01` -> `X`.
+    """The letter standing immediately before the hyphen: `X-01` -> `X`, `CX-01` -> `X`.
 
-    В двухбуквенной форме первая буква всегда `C` («case»), и `split('-')[0]` целиком
-    — это `CX`, которое никогда не равно `X`: каждый сквозной кейс, сценарий и запрет
-    проекта на новой форме id считался сиротой. Та же буква ВИДА, что читают правила
-    линтера (rules_ids.py, 12.4), — один способ читать id, а не два.
+    In the two-letter form the first letter is always `C` ("case"), and `split('-')[0]` whole
+    is `CX`, which never equals `X`: every cross-cutting case, scenario and prohibition
+    of a project on the new id form was counted as an orphan. The same KIND letter that the linter rules
+    read (rules_ids.py, 12.4): one way to read an id, not two.
     """
     return case_id.split('-')[0][-1:]
-NOT_SCREENS = ('channel', 'api_portal', 'report')      # интерфейсы, которые человек не открывает
+NOT_SCREENS = ('channel', 'api_portal', 'report')      # interfaces a human does not open
 
 HOLE, INFO, OK = 'ДЫРА', 'инфо', 'ок'
 
@@ -60,14 +60,14 @@ def run(root):
 
     all_client = docs_text()
 
-    # ── документ -> спека
+    # ── document -> spec
     def ref_target(item):
-        """id, на который указывает метка: `interfaces[id=customer-portal]` -> customer-portal.
+        """The id a label points at: `interfaces[id=customer-portal]` -> customer-portal.
 
-        Сверять надо АДРЕС В МЕТКЕ, а не id сущности документа. Экранов в UX-UI.md
-        тридцать семь, а interfaces[] намеренно держится на уровне областей: у двадцати
-        восьми из них собственной записи в спеке нет и не будет, и метка честно ведёт на
-        область. Сравнение по id объявляло все двадцать восемь дырами."""
+        What must be compared is the ADDRESS IN THE LABEL, not the id of the document's entity. There are
+        thirty-seven screens in UX-UI.md, while interfaces[] is deliberately kept at the level of areas: twenty-eight
+        of them have no record of their own in the spec and never will, and the label honestly leads to an
+        area. Comparing by id declared all twenty-eight holes."""
         m = re.search(r'\[id=([^\]]+)\]', item.ref or '')
         return m.group(1) if m else None
 
@@ -78,8 +78,8 @@ def run(root):
         items = ids_of(fname, coll + '[id=')
         dids = set(i.id for i in items)
         targets = set(x for x in (ref_target(i) for i in items) if x)
-        extra = set(t for t in targets if t not in sids)     # метка ведёт в никуда
-        missing = sids - targets                             # запись спеки ничем не названа
+        extra = set(t for t in targets if t not in sids)     # the label leads nowhere
+        missing = sids - targets                             # a spec record is named by nothing
         say(OK, u'%s: в спеке %d, в документе %d' % (label, len(sids), len(dids)))
         for x in sorted(extra):
             say(HOLE, u'метка ведёт на `%s`, а такой записи в спеке нет' % x)
@@ -90,7 +90,7 @@ def run(root):
             else:
                 say(HOLE, u'`%s` есть в спеке, в документе нет' % x)
 
-    # задачи процессов
+    # process tasks
     stasks = {}
     for p in (spec.get('processes') or []):
         for t in (p.get('tasks') or []):
@@ -98,9 +98,9 @@ def run(root):
     dtasks = set()
     for i in ids_of('AUTOMATION.md', 'processes['):
         m = re.search(r'\.tasks\[id=([^\]]+)\]', i.ref or '')
-        # Без `.tasks[` это САМ процесс, а не его задача. Раньше он попадал сюда
-        # по своему id и сравнивался со списком задач — восемь процессов давали
-        # восемь «есть в документе, в спеке нет» на записи, которые в спеке есть.
+        # Without `.tasks[` this is the process ITSELF, not its task. It used to land here
+        # by its own id and was compared with the list of tasks: eight processes gave
+        # eight "in the document, not in the spec" for records that are in the spec.
         if m:
             dtasks.add(m.group(1))
     human = set(k for k, v in stasks.items() if v)
@@ -111,12 +111,12 @@ def run(root):
     for x in sorted(dtasks - set(stasks)):
         say(HOLE, u'`%s` есть в документе, в спеке нет' % x)
 
-    # кейсы и роли
+    # cases and roles
     cases = [i.id for i in v3.load(os.path.join(C, 'USER-CASES.md'))
              if i.id and re.match(r'^C?[A-Z]-\d{2}$', i.id)]
-    # Роль и её кейсы сравниваются по букве роли, а не по приставке целиком: глоб
-    # `A-*` в roles[].cases и кейс `CA-01` (или `CA-*` и `A-01`) — одна роль в двух
-    # формах id, а миграция переводит документ и спеку не одним шагом.
+    # A role and its cases are compared by the role's letter, not by the whole prefix: the glob
+    # `A-*` in roles[].cases and the case `CA-01` (or `CA-*` and `A-01`) are one role in two
+    # id forms, and the migration converts the document and the spec not in one step.
     declared = {}
     for r in (spec.get('roles') or []):
         for pat in (r.get('cases') or []):
@@ -130,7 +130,7 @@ def run(root):
         say(HOLE, u'%d кейсов не покрыты ни одним roles[].cases: %s'
             % (len(orphan), u', '.join(orphan[:10])))
 
-    # открытые вопросы — витрина только живых
+    # open questions: a showcase of only the live ones
     lc = spec.get('lifecycle') or {}
     nf = [x for x in (lc.get('needs_from_client') or []) if isinstance(x, dict)]
     closed = [x['id'] for x in nf if x.get('status') != 'open']
@@ -140,17 +140,17 @@ def run(root):
     else:
         say(OK, u'needs_from_client: %d записей, все живые' % len(nf))
 
-    # ── спека -> документы: о чём не сказано нигде
+    # ── spec -> documents: what is mentioned nowhere
     for key, label in (('goals', u'цели'), ('results', u'результаты'),
                        ('processes', u'процессы'), ('integrations', u'интеграции'),
                        ('workflows', u'workflow'), ('entities', u'сущности данных'),
                        ('software', u'софт')):
         recs = [i for i in (spec.get(key) or []) if isinstance(i, dict) and i.get('id')]
-        # `technical: true` — запись существует в системе и в клиентских
-        # документах ей места нет: файловое хранилище, журнал доставки,
-        # последовательность номеров. Без этого «не описано клиенту» и «описано
-        # быть не должно» неразличимы, отчёт повторяет одну и ту же
-        # инфраструктуру каждый прогон и его перестают читать.
+        # `technical: true`: the record exists in the system and has no place in the client
+        # documents: file storage, a delivery log, a number
+        # sequence. Without this "not described to the client" and "must not
+        # be described" are indistinguishable, the report repeats the same
+        # infrastructure every run and people stop reading it.
         tech = [i['id'] for i in recs if i.get('technical')]
         ids = [i['id'] for i in recs if not i.get('technical')]
         miss = [i for i in ids if i not in all_client]
@@ -176,19 +176,19 @@ def run(root):
         hit = [i for i in ids if i and i in arch]
         say(OK if len(hit) == len(ids) else HOLE,
             u'ARCHITECTURE.md: %s %d из %d' % (label, len(hit), len(ids)))
-    # Покрытие считается ПО КЕЙСАМ. Прошлая версия искала здесь сущности с id
-    # вида `C-04.T1` — форму, в которой документ не пишется с тех пор, как
-    # единицей покрытия стал кейс, а не пункт приёмки. Она находила ноль и
-    # печатала «тестов 0 на 78 кейсов» рядом с документом, где написано 14.
-    # Ноль от несовпадения формы неотличим от нуля от отсутствия тестов.
+    # Coverage is counted PER CASE. The previous version looked here for entities with an id
+    # of the form `C-04.T1`, a form the document has not been written in since
+    # the unit of coverage became the case, not the acceptance item. It found zero and
+    # printed "tests 0 of 78 cases" beside a document that says 14.
+    # A zero from a form mismatch is indistinguishable from a zero from the absence of tests.
     tc = os.path.join(G, 'TEST-CASES.md')
     if not os.path.exists(tc):
         say(HOLE, u'TEST-CASES.md: файла нет, покрытие неизвестно')
     else:
-        # Считаем ТОЙ ЖЕ функцией, что и рендер, а не разбором готового
-        # документа. Разбор зависит от строки «не покрыт», которую рендер берёт
-        # из каталога и переводит; первая же попытка совпасть с ней вслепую дала
-        # «покрыт 71 из 78» рядом с документом, где написано 14.
+        # Counted by the SAME function as the render, not by parsing the finished
+        # document. Parsing depends on the "not covered" string, which the render takes
+        # from the catalog and translates; the very first attempt to match it blindly gave
+        # "covered 71 of 78" beside a document that says 14.
         hits = _render.scan_tests(os.path.normpath(os.path.join(root, '..')))
         def _scenario(path):
             q = path.replace(os.sep, '/')

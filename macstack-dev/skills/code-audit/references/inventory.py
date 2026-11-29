@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Перечислить, что есть в коде — по конвенциям, которые объявила спека.
+"""List what is in the code, by the conventions the spec has declared.
 
-Это НЕ парсер Payload и не парсер Next.js. Плагин технологический: он не имеет
-права знать один стек лучше другого. Что он знает — это `software[].category` из
-`macstack.json` и таблицу конвенций для категорий. Спека называет стек, таблица
-говорит, где у такого стека лежат сущности, экраны, задания и права.
+This is NOT a Payload parser and not a Next.js parser. The plugin is technology-neutral: it has no
+right to know one stack better than another. What it knows is `software[].category` from
+`macstack.json` and a table of conventions for categories. The spec names the stack, the table
+says where such a stack keeps entities, screens, jobs and permissions.
 
-И он ничего не решает. Каждая строка на выходе — КАНДИДАТ: файл, вид, имя, путь.
-Сопоставляет их с документами агент, потому что «коллекция Sessions — это entity
-session или часть entity buch» — вопрос предметный, а не файловый.
+And it decides nothing. Each output line is a CANDIDATE: a file, a kind, a name, a path.
+The agent matches them with the documents, because "is the Sessions collection the entity
+session or part of the entity buch" is a question of subject matter, not of files.
 
-Правило, которое здесь дороже остальных: **выдуманный id хуже пустого поля.**
-Пустое поле видно и его спросят. Выдуманный id пройдёт вниз по течению, и каждая
-проверка на нём отчитается зелёным.
+The rule that costs more here than the others: **an invented id is worse than an empty field.**
+An empty field is visible and gets asked about. An invented id passes downstream, and every
+check on it reports green.
 
-Использование:
+Usage:
     inventory.py <project-dir> [--json] [--kind entity] [--macstack macstack]
 
-Выход: 0 — перечислено; 2 — не удалось запуститься.
+Exit: 0 - listed; 2 - could not start.
 """
 import glob as _glob
 import io
@@ -27,12 +27,12 @@ import os
 import re
 import sys
 
-# ------------------------------------------------------------------ конвенции
-# Ключ — 'category' или 'category:software-id'. Более точный побеждает.
-# `glob` — от корня проекта. `id_from` — как получить имя кандидата:
-#   stem  — имя файла без расширения
-#   slug  — поле slug: '...' внутри файла, иначе stem
-#   route — путь как URL: src/app/(group)/customer/orders/page.tsx -> /customer/orders
+# ------------------------------------------------------------------ conventions
+# The key is 'category' or 'category:software-id'. The more precise one wins.
+# `glob` is from the project root. `id_from` is how to get the candidate's name:
+#   stem  - the file name without the extension
+#   slug  - the slug: '...' field inside the file, otherwise stem
+#   route - the path as a URL: src/app/(group)/customer/orders/page.tsx -> /customer/orders
 PROBES = {
     'cms:payload': [
         ('entity',      'src/collections/*.ts',        'slug'),
@@ -73,12 +73,12 @@ SKIP_DIRS = ('node_modules', '.next', 'dist', 'build', '.git', 'coverage')
 
 
 def _probes_for(software):
-    """Пробы, применимые к этому стеку. Точная вытесняет общую.
+    """The probes that apply to this stack. The precise one displaces the general one.
 
-    'cms:payload' описывает Payload точнее, чем 'cms'. Если есть точная, общую
-    для того же софта брать НЕ надо: она ничего не добавит, зато её пустые пробы
-    напечатают три предупреждения о том, что в Next.js-проекте нет файлов Vue.
-    Предупреждение, которое всегда ложно, учит не читать предупреждения.
+    'cms:payload' describes Payload more precisely than 'cms'. If a precise one exists, the general one
+    for the same software must NOT be taken: it adds nothing, while its empty probes
+    would print three warnings that a Next.js project has no Vue files.
+    A warning that is always false teaches people not to read warnings.
     """
     keys, seen = [], set()
     for s in software:
@@ -94,9 +94,9 @@ def _probes_for(software):
 def _route_of(path):
     """src/app/(payload)/api/health/route.ts -> /api/health
 
-    Скобочные сегменты — группировка Next.js, в URL их нет. Динамические
-    сегменты остаются как есть: `[id]` в маршруте — часть его имени, и
-    подставлять туда что-нибудь значило бы выдумать.
+    Parenthesised segments are Next.js grouping and are not in the URL. Dynamic
+    segments stay as they are: `[id]` in a route is part of its name, and
+    substituting anything there would mean inventing.
     """
     p = path.replace(os.sep, '/')
     for root in ('src/app/', 'app/', 'src/routes/', 'routes/'):
@@ -146,8 +146,8 @@ def collect(root, mac='macstack'):
 
     keys = _probes_for(software)
     notes, cands, seen = [], [], set()
-    empty = {}          # (key, kind) -> список шаблонов, не давших ничего
-    filled = set()      # (key, kind), где хоть один шаблон сработал
+    empty = {}          # (key, kind) -> the list of patterns that produced nothing
+    filled = set()      # (key, kind) where at least one pattern worked
     for key, sid in keys:
         for kind, pattern, how in PROBES[key]:
             hits = _iglob(root, pattern)
@@ -161,13 +161,13 @@ def collect(root, mac='macstack'):
                 seen.add(rel)
                 cands.append({'kind': kind, 'name': _name_of(rel, how, root),
                               'path': rel, 'by': key})
-    # Громко — но только когда пусты ВСЕ шаблоны этого вида. Один и тот же вид
-    # часто лежит в одном из нескольких мест (`migrations/` или `src/migrations/`),
-    # и жаловаться на невыбранное место значит печатать шум.
+    # Loudly, but only when ALL the patterns of this kind are empty. One and the same kind
+    # often lies in one of several places (`migrations/` or `src/migrations/`),
+    # and complaining about the place not chosen means printing noise.
     #
-    # Когда пусто действительно всё — это либо конвенция мимо, либо кода нет, и
-    # молчать нельзя: молчаливый ноль неотличим от «проверили, всё на месте».
-    # Тот самый дефект, ради которого в линтере живёт правило 12.0.
+    # When really everything is empty, it is either a convention that misses or no code, and
+    # staying silent is not allowed: a silent zero is indistinguishable from "checked, all in place".
+    # The very defect for which rule 12.0 lives in the linter.
     for (key, kind, sid), pats in sorted(empty.items()):
         if (key, kind) in filled:
             continue

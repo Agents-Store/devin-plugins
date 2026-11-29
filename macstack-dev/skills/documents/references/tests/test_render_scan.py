@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
-"""`scan_tests` считает покрытие по ОДНОМУ дереву, а не по всем, что лежат внутри.
+"""`scan_tests` counts coverage over ONE tree, not over all that lie inside it.
 
-Дефект, ради которого написан файл (измерен 2026-08-27 на живом проекте): в
-`.claude/worktrees/` лежали четыре worktree'а агентов — полные чекауты того же
-репозитория. Сканер обошёл их наравне с рабочим деревом, и в `TEST-CASES.md`
-уехали строки вида
+The defect this file was written for (measured 2026-08-27 on a live project): in
+`.claude/worktrees/` lay four agent worktrees, full checkouts of the same
+repository. The scanner walked them on a par with the working tree, and lines of this kind
+ended up in `TEST-CASES.md`
 
     - `X-01` Task feed … — `.claude/worktrees/agent-a52f8dda…/tests/e2e/panels.e2e.spec.ts`
 
-Это документ, который читает заказчик как отчёт о готовности. Хуже, чем
-некрасивый путь: кейс мог оказаться «проверенным» тестом с ЧУЖОЙ ветки, которая
-не слита и, возможно, никогда не будет.
+This is a document the customer reads as a readiness report. Worse than
+an ugly path: a case could turn out "verified" by a test from SOMEONE ELSE'S branch, which
+is not merged and perhaps never will be.
 
-Второй случай тот же по природе и не ловится списком имён: чекаут, положенный
-внутрь проекта руками. Поэтому проверок две — по имени каталога и по наличию
-вложенного `.git`.
+The second case is the same in nature and is not caught by a list of names: a checkout placed
+inside the project by hand. So there are two checks: by directory name and by the presence of a
+nested `.git`.
 """
 import io
 import os
@@ -59,7 +59,7 @@ class ScanTestsSkipsNestedCheckouts(unittest.TestCase):
         self.assertNotIn('C-03', render.scan_tests(self.root))
 
     def test_any_nested_checkout_is_not_however_it_is_named(self):
-        # Ни `.claude`, ни `.codex` — обычное имя. Ловит только вложенный `.git`.
+        # Neither `.claude` nor `.codex` is an ordinary name. Only the nested `.git` catches it.
         nested = os.path.join(self.root, 'vendor', 'copy-of-the-repo')
         _spec(os.path.join(nested, 'tests', 'd.spec.ts'),
               u"it('a checkout somebody dropped in (C-04)', () => {})\n")
@@ -67,8 +67,8 @@ class ScanTestsSkipsNestedCheckouts(unittest.TestCase):
         self.assertNotIn('C-04', render.scan_tests(self.root))
 
     def test_an_ordinary_vendor_directory_is_still_counted(self):
-        # Обратная сторона: исключаем чекауты, а не всё подряд. Без этого случая
-        # предыдущие три зелены на сканере, который не считает ничего.
+        # The other side: we exclude checkouts, not everything. Without this case
+        # the previous three are green on a scanner that counts nothing.
         _spec(os.path.join(self.root, 'packages', 'ui', 'tests', 'e.spec.ts'),
               u"it('an ordinary workspace package (C-05)', () => {})\n")
         self.assertIn('C-05', render.scan_tests(self.root))

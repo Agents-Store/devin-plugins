@@ -1,29 +1,29 @@
 # -*- coding: utf-8 -*-
-"""Словарь статусов задач и вех: одна каноническая пятёрка, три устаревших токена.
+"""The vocabulary of task and milestone statuses: one canonical five, three obsolete tokens.
 
-Запуск: python3 skills/lint/references/tests/test_status_vocabulary.py
+Run: python3 skills/lint/references/tests/test_status_vocabulary.py
 
-Решение владельца (2026-10-04). Каноническая пятёрка — трекерная:
-`backlog · todo · in_progress · done · cancelled`. Три старых токена остаются ДОПУСТИМЫМИ
-(иначе рухнет каждый существующий файл), но линтер предупреждает о каждом и называет
-замену:
+Owner's decision (2026-10-04). The canonical five is the tracker's:
+`backlog · todo · in_progress · done · cancelled`. The three old tokens remain ACCEPTABLE
+(otherwise every existing file would break), but the linter warns about each and names
+the replacement:
 
     doing   -> in_progress
     dropped -> cancelled
-    blocked -> не статус: оставить настоящий (`todo` или `in_progress`), а препятствие
-               записать в `blocked_by`
+    blocked -> not a status: keep a real one (`todo` or `in_progress`) and record the obstacle
+               in `blocked_by`
 
-До решения словарей было три, и ни один не совпадал с другим:
+Before the decision there were three vocabularies, and none matched another:
 
-  * контракт (`fields.status.enum`, по нему судит 12.14) знал пятёрку, `dropped` и три
-    токена `planned · building · live`, которые не пишет и не читает ни один скрипт, —
-    но не знал `doing` и `blocked`, и правило называло их ОШИБКОЙ;
-  * схема rev 18 (`$defs/taskRef.status`, `$defs/milestoneRef.status`) знает пятёрку
-    и `doing · blocked · dropped`, а `planned · building · live` не знает вовсе — задача
-    с `status: live` проходила линтер и не проходила схему при зеркалировании;
-  * у вех словаря в линтере не было совсем.
+  * the contract (`fields.status.enum`, which 12.14 judges by) knew the five, `dropped` and the three
+    tokens `planned · building · live`, which no script writes or reads,
+    but did not know `doing` and `blocked`, and the rule called them an ERROR;
+  * the schema rev 18 (`$defs/taskRef.status`, `$defs/milestoneRef.status`) knows the five
+    and `doing · blocked · dropped`, but does not know `planned · building · live` at all: a task
+    with `status: live` passed the linter and failed the schema when mirrored;
+  * milestones had no vocabulary in the linter at all.
 
-Схема — канон, поэтому контракт сверяется с ней, а не со списком в тесте.
+The schema is the canon, so the contract is checked against it, not against a list in the test.
 """
 import io
 import json
@@ -127,8 +127,8 @@ class TaskStatuses(Folder):
                              '%s: %r' % (tok, found))
 
     def test_a_deprecated_task_is_not_also_an_error(self):
-        # Три токена «допустимы»: ни ошибки «не из списка», ни ошибки про трекер,
-        # которого у задачи нет по причине статуса, а не по небрежности.
+        # The three tokens are "acceptable": no "not in the list" error, and no error about a tracker
+        # that the task lacks because of its status, not through carelessness.
         self.tasks(['doing', 'dropped', 'blocked'])
         found = self.lint()
         self.assertEqual([f.severity for f in found], [lf.WARNING] * 3, found)
@@ -149,8 +149,8 @@ class MilestoneStatuses(Folder):
         self.assertIn('blocked_by', text)
 
     def test_a_milestone_status_the_schema_does_not_know_is_a_warning(self):
-        # Раньше словаря у вех не было вообще; ошибкой это не становится — только
-        # предупреждением, чтобы новая проверка не покраснила существующий проект.
+        # Milestones used to have no vocabulary at all; this does not become an error, only
+        # a warning, so that the new check does not turn an existing project red.
         self.tasks(milestone_statuses=['live'])
         found = self.lint()
         self.assertEqual([f.severity for f in found], [lf.WARNING], found)

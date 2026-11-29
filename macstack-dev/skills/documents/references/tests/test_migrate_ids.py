@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Перевод id на новую форму переименовывает объявленное и НИЧЕГО больше.
+"""Moving ids to the new form renames what is declared and NOTHING else.
 
-Два способа сделать эту миграцию неправильно, и оба измерены на живом проекте:
+There are two ways to do this migration wrongly, and both were measured on a live project:
 
-1. **Слепой regex.** `^[A-Z]-\\d{2}$` совпадает не только с нашими кейсами. На
-   живом проекте по той же форме записаны id ЧУЖОГО документа — немецкого
-   технического задания заказчика (`E-05`, `A-08`, `NF-07`). Переименовав их, мы
-   порвали бы ссылку на бумагу, которой не владеем, и молча.
+1. **A blind regex.** `^[A-Z]-\\d{2}$` matches more than our cases. On
+   a live project the ids of SOMEONE ELSE'S document are written in the same form: the customer's German
+   technical specification (`E-05`, `A-08`, `NF-07`). By renaming them we would have
+   broken the reference to a paper we do not own, and silently.
 
-2. **Забыть про неизменяемое.** Первая версия скрипта сравнивала путь с началом
-   строки, а `inbox/` и `history/handoffs/` лежат ВНУТРИ `macstack/` — проверка
-   не срабатывала ни разу. Разница измерена: 9041 замена против 2964. Две трети
-   всех совпадений сидели в пакетах, уже отправленных заказчику, где id — это то,
-   что он прочитал, и переписывать их задним числом значит рассинхронить его
-   копию с нашей без единого следа.
+2. **Forgetting the immutable.** The first version of the script compared the path with the start of
+   the string, but `inbox/` and `history/handoffs/` lie INSIDE `macstack/`, so the check
+   never fired. The difference was measured: 9041 replacements against 2964. Two thirds
+   of all matches sat in packages already sent to the customer, where an id is what
+   he read, and rewriting them retroactively means putting his
+   copy out of sync with ours without a trace.
 """
 import io
 import os
@@ -69,9 +69,9 @@ class MigrateIds(unittest.TestCase):
         self.assertIn('(CC-14)', read(os.path.join(self.root, 'tests', 'a.spec.ts')))
 
     def test_both_a_short_and_a_long_id_sharing_a_prefix_survive(self):
-        # `A2` и `A27` объявлены оба. Опасность — что короткий съест префикс
-        # длинного. Проверяется на тексте, где стоят ОБА: если бы съел, вместо
-        # `QA2` и `QA27` вышло бы `QA2` и `QA2` с висящей семёркой.
+        # `A2` and `A27` are both declared. The danger is that the short one eats the prefix
+        # of the long one. It is checked on a text where BOTH stand: had it eaten, instead of
+        # `QA2` and `QA27` we would get `QA2` and `QA2` with a dangling seven.
         p = os.path.join(self.root, 'macstack', 'history', 'DECISIONS.md')
         write(p, u'Вопрос A2 про реквизиты и вопрос A27 про роли.\n')
         self.run_script('--apply')
@@ -80,7 +80,7 @@ class MigrateIds(unittest.TestCase):
         self.assertIn(u'вопрос QA27 про роли', got)
 
     def test_a_lookalike_from_someone_elses_document_is_left_alone(self):
-        # Ровно та форма, но НЕ объявлено заголовком в USER-CASES.md.
+        # Exactly that form, but NOT declared by a heading in USER-CASES.md.
         p = os.path.join(self.root, 'macstack', 'history', 'DECISIONS.md')
         write(p, u'По §14 UStG, требования `E-05`, `A-08` и `NF-07` из ТЗ заказчика.\n')
         self.run_script('--apply')
@@ -102,12 +102,12 @@ class MigrateIds(unittest.TestCase):
         self.assertNotIn(u'CC-14', read(raw))
 
     def test_an_open_item_id_is_left_alone_outside_macstack(self):
-        """`A4` вне macstack/ — это размер страницы, а не вопрос заказчику.
+        """`A4` outside macstack/ is a page size, not a question for the customer.
 
-        Измерено на живом проекте: `<Page size="A4">` в генераторе счёта и
-        `export const A4 = {width: 595.28, …}` в тестовом хелпере. Переименовав
-        любое из них, мы бы сломали выпуск PDF молча — тип не возражает, строка
-        просто перестаёт быть известным форматом бумаги.
+        Measured on a live project: `<Page size="A4">` in the invoice generator and
+        `export const A4 = {width: 595.28, …}` in a test helper. Had we renamed
+        either of them, we would have silently broken PDF output: the type does not object, the string
+        simply stops being a known paper format.
         """
         pdf = os.path.join(self.root, 'src', 'InvoiceDocument.tsx')
         write(pdf, u'export const A4 = { width: 595.28 }\n<Page size="A4" />\n// см. вопрос A2\n')
@@ -119,10 +119,10 @@ class MigrateIds(unittest.TestCase):
         self.assertNotIn(u'QA2', got, u'вне macstack/ вопросы не трогаются вовсе')
 
     def test_a_case_id_is_renamed_even_outside_macstack(self):
-        """Кейс несёт дефис — форма своеобразная, коллизий не даёт.
+        """A case that carries a hyphen is a peculiar form and gives no collisions.
 
-        Обратная сторона предыдущего случая: без неё «не трогать вне macstack»
-        зелено на скрипте, который не трогает ничего.
+        The other side of the previous case: without it "do not touch outside macstack" is
+        green on a script that touches nothing.
         """
         src = os.path.join(self.root, 'src', 'notes.ts')
         write(src, u"// закрывает C-14\nconst msg = 'Beleg unverändert (T-19).'\n")
@@ -132,11 +132,11 @@ class MigrateIds(unittest.TestCase):
         self.assertIn(u'CT-19', got)
 
     def test_role_globs_in_the_spec_follow_the_cases(self):
-        """`roles[].cases` — шаблон `C-*`, а не id, и регулярка по id его не видит.
+        """`roles[].cases` is a `C-*` template, not an id, and the id regex does not see it.
 
-        Без этой правки линт после миграции сообщает «кейсы C-* не принадлежат
-        ни одной роли» и «glob 'C-*' не совпадает ни с одним заголовком»: роль
-        молча теряет свои кейсы, а документы выглядят исправными.
+        Without this fix the lint after migration reports "cases C-* belong to
+        no role" and "glob 'C-*' matches no heading": the role
+        silently loses its cases, while the documents look sound.
         """
         spec = os.path.join(self.root, 'macstack', 'macstack.json')
         write(spec, u'{"roles": [{"id": "customer", "cases": ["C-*"]},'
@@ -155,7 +155,7 @@ class MigrateIds(unittest.TestCase):
     def test_running_twice_does_not_double_the_prefix(self):
         self.run_script('--apply')
         again = self.run_script('--apply')
-        self.assertIn(u'уже переведён', again)  # ноль замен при непустой карте
+        self.assertIn(u'уже переведён', again)  # zero replacements with a non-empty map
         tasks = read(os.path.join(self.root, 'macstack', 'history', 'TASKS.md'))
         self.assertIn('CC-14', tasks)
         self.assertNotIn('CCC-14', tasks)

@@ -69,7 +69,7 @@
     "case": {
       "pattern": "^C?[A-Z]-[0-9]{2}$",
       "owner": "client/USER-CASES.md",
-      "note": "ПРЕФИКС НАЗЫВАЕТ ФАЙЛ. C = case, и живёт кейс в client/USER-CASES.md. Вторая буква — роль: CC покупатель, CT команда магазина, CO администратор. CX сквозное, CS сценарий, CZ запрет — эти три ЗАРЕЗЕРВИРОВАНЫ и роли не назначаются никогда; любая другая заглавная ASCII-буква — буква роли, записанная в roles[].cases; при коллизии берётся следующая свободная; однажды использованная буква не переназначается. Однобуквенная форма (C-14, T-19) — НАСЛЕДИЕ и принимается, чтобы не ломать заведённые проекты, но новые кейсы заводятся только в двухбуквенной. Почему: в старой форме T значило и кейс тренинг-центра (T-19), и задачу (M15-T11), а по букве нельзя было догадаться, в каком файле искать. Миграция — skills/documents/references/migrate_ids.py."
+      "note": "THE PREFIX NAMES THE FILE. C = case, and a case lives in client/USER-CASES.md. The second letter is the role: CC is the customer, CT the shop team, CO the administrator. CX (cross-cutting), CS (scenario) and CZ (prohibition) are RESERVED and are never assigned to a role; any other capital ASCII letter is a role letter, recorded in roles[].cases; on a collision the next free letter is taken; a letter once used is never reassigned. The one-letter form (C-14, T-19) is LEGACY and is still accepted so that existing projects do not break, but new cases are created only in the two-letter form. Why: in the old form T meant both a training-centre case (T-19) and a task (M15-T11), and the letter gave no hint which file to look in. Migration: skills/documents/references/migrate_ids.py."
     },
     "testcase": {
       "pattern": "^C?[A-Z]-[0-9]{2}\\.T[0-9]+$",
@@ -104,7 +104,7 @@
     "task": {
       "pattern": "^M[0-9]+-T[0-9]+$",
       "owner": "history/TASKS.md",
-      "note": "M — это ВЕХА, T — задача внутри неё: M15-T11 читается «одиннадцатая задача пятнадцатой вехи». Обе живут в history/TASKS.md. Форма выбрана под соглашение о коммитах — тема, кончающаяся «(M11-T9)», связывает коммит с задачей бесплатно. Не перенумеровывается никогда. Частая ошибка чтения: M принимают за букву файла. Она называет веху, а файл называет T."
+      "note": "M is the MILESTONE, T is a task inside it: M15-T11 reads \"the eleventh task of the fifteenth milestone\". Both live in history/TASKS.md. The form was chosen to fit the commit convention: a subject ending in \"(M11-T9)\" links a commit to its task for free. Never renumbered. A common misreading: M is taken for a file letter. It names the milestone, and it is T that names the file."
     },
     "backlog": {
       "pattern": "^BL-[0-9]+$",
@@ -114,7 +114,7 @@
     "milestone": {
       "pattern": "^M[0-9]+$",
       "owner": "history/TASKS.md",
-      "note": "M — веха, живёт в history/TASKS.md рядом со своими задачами. Несёт фальсифицируемое done_when: критерий, который можно проверить, а не оценить."
+      "note": "M is a milestone and lives in history/TASKS.md next to its tasks. It carries a falsifiable done_when: a criterion that can be checked, not estimated."
     },
     "release": {
       "pattern": "^R-[0-9]{4}-[0-9]{2}-[0-9]{2}$",
@@ -124,7 +124,7 @@
     "open_item": {
       "pattern": "^Q?[AB][0-9]+$",
       "owner": "client/OPEN-QUESTIONS.md",
-      "note": "ПРЕФИКС НАЗЫВАЕТ ФАЙЛ. Q = question, и живёт запись в client/OPEN-QUESTIONS.md. Вторая буква — кто должен ответить: QA — заказчик, QB — отложенная инженерная работа. Номера не переиспользуются никогда. Форма без Q (A27, B3) — НАСЛЕДИЕ и принимается, чтобы не ломать заведённые проекты; новые записи заводятся с Q. Миграция — skills/documents/references/migrate_ids.py."
+      "note": "THE PREFIX NAMES THE FILE. Q = question, and an entry lives in client/OPEN-QUESTIONS.md. The second letter is who must answer: QA is the customer, QB is deferred engineering work. Numbers are never reused. The form without Q (A27, B3) is LEGACY and is still accepted so that existing projects do not break; new entries are created with Q. Migration: skills/documents/references/migrate_ids.py."
     },
     "decision": {
       "pattern": "^D[0-9]+$",
@@ -806,7 +806,7 @@
       ],
       "section_order_mirrors": "user_cases",
       "struck_form": "~~C-04.T2~~ · DROPPED in v1.9 — the acceptance bullet it covered is gone",
-      "note": "Собирается из ЗАГОЛОВКОВ тестов. Раньше это был авторский документ, который кто-то должен был вести руками, и он врал с того дня, как тест удаляли: покрытие оставалось зелёным, а проверки уже не было. Единица покрытия — кейс, а не пункт приёмки: пункт это строка чек-листа внутри кейса, а не отдельный тест.",
+      "note": "Assembled from the test HEADINGS. It used to be an authored document that someone had to maintain by hand, and it lied from the day a test was deleted: coverage stayed green while the check was already gone. The unit of coverage is the case, not the acceptance item: an item is a checklist line inside a case, not a separate test.",
       "generated": "client/USER-CASES.md + tests/",
       "format": "v3"
     },
@@ -928,7 +928,7 @@
             "acceptance"
           ],
           "prose_optional": [],
-          "note": "A milestone is falsifiable or it is not a milestone: its checks are «file exists», «route answers», «migration recorded» — never «looks done». Если веха описана отдельным планом или спекой — файл называется в `docs`: критерии здесь фальсифицируемы и коротки НАРОЧНО, а разворачивать их некуда, если ссылки на разворот нет."
+          "note": "A milestone is falsifiable or it is not a milestone: its checks are «file exists», «route answers», «migration recorded» — never «looks done». If a milestone is described by a separate plan or spec, that file is named in `docs`: the criteria here are falsifiable and short ON PURPOSE, and there is nowhere to expand them if there is no link to the expansion."
         }
       ],
       "struck_form": "~~M11-T9~~ · DROPPED 2026-08-24 — <why>",
@@ -1127,7 +1127,7 @@
       "audience": "internal",
       "format": "v3",
       "generated": "client/*.md",
-      "note": "Каждое проверяемое утверждение клиентских документов с постоянным адресом. То, по чему агент сверяет код с договорённостью, не читая шесть документов прозы. Правило 12.35 держит его полным."
+      "note": "Every verifiable statement in the client documents, with a permanent address. It is what an agent checks code against the agreement with, without reading six prose documents. Rule 12.35 keeps it complete."
     }
   },
   "prohibitions": [
@@ -1308,7 +1308,7 @@
       },
       "type": "id_list",
       "render": "code_list",
-      "$comment": "Пути к документам, которые эта работа ПОРОДИЛА или которыми она описана: план `superpowers`, файл дизайна, PDF заказчика из `inbox/`. Заведено 3.1.0, потому что план, на который не ссылается ни одна задача, — это план, который никто не найдёт: `TASKS.md` называет РАБОТУ, а подробности живут в отдельном файле, и связь между ними существовала только в памяти той сессии, где обе половины писались. Измерено на M16: девятизадачный план был написан скиллом `superpowers:writing-plans` в `docs/superpowers/plans/`, и до этой правки объявленного места под ссылку не было — буллет пришлось выдумать, а `bullet_rule` ровно это и запрещает. `id_list` без `resolves_to`, как `blocks` и `languages`: содержимое — пути, а не id коллекций, и разрешать их не во что. Псевдонимы читаются, но НЕ пишутся (см. `gate`): они существуют, чтобы уже написанное «- **План:**» читалось как поле, а не как проза."
+      "$comment": "Paths to the documents this work PRODUCED or is described by: a `superpowers` plan, a design file, the customer's PDF from `inbox/`. Introduced in 3.1.0, because a plan that no task refers to is a plan nobody will find: `TASKS.md` names the WORK, the details live in a separate file, and the link between them existed only in the memory of the session in which both halves were written. Measured on M16: a nine-task plan was written by the `superpowers:writing-plans` skill into `docs/superpowers/plans/`, and before this change there was no declared place for a reference to it, so a bullet had to be invented, which is exactly what `bullet_rule` forbids. `id_list` without `resolves_to`, like `blocks` and `languages`: the content is paths, not collection ids, and there is nothing to resolve them against. Aliases are read but NOT written (see `gate`): they exist so that an already-written \"- **План:**\" reads as a field and not as prose."
     },
     "engine": {
       "label": {

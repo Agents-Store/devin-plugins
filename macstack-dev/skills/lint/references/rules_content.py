@@ -11,7 +11,7 @@ Two things are read off the document's own LINES rather than through v3's per-it
 in one pass with no closing rule: the last label declared keeps swallowing every line
 until the next heading, and any line matching `**word** …` opens a new label. On the
 live corpus that costs both directions at once — C-08's acceptance list ends after one
-bullet because its second line begins `**запланировано** ·`, while X-08's picks up a
+bullet because its second line begins `**planned** ·` (a Russian word in the file), while X-08's picks up a
 bullet from after the list. Counted through `.sections`: 369. Counted off the lines the
 way a person reading the file would: 378, which is what awk says too. A rule that has
 to be right, not approximately right, reads the lines.
@@ -38,11 +38,11 @@ for _tbl in (v3.READ.get('ru') or {}, v3.READ.get('en') or {}):
         if _key in ('covers', 'kind'):
             _TC_LABELS[_lab] = _key
 
-# `steps` IS in doc-contracts.json's `prose` catalogue (ru «Шаги», en "Steps",
+# `steps` IS in doc-contracts.json's `prose` catalogue (ru "Steps", en "Steps",
 # de "Schritte") and is read from there — a second place declaring the same word is
 # how 12.31's 103 findings happened. These three are genuinely absent from the
 # catalogue in every language; they are a local stand-in taken from TEST-CASES.md's
-# own «как читать» paragraph («предусловия и шаги», «улику», «что должно получиться»),
+# own "how to read" paragraph (Russian: "preconditions and steps", "the evidence", "what must come out"),
 # not invented, and a project writing in a fourth language gets the English word until
 # the contract grows them. That gap belongs to shared data this module does not own.
 _TC_PROSE_LOCAL = {
@@ -65,7 +65,7 @@ def _block_bullets(lines, start, end, label):
     """Top-level bullets of ONE `**Label:**` block, read off the document's lines.
 
     A blank line does NOT close the list. It used to, and one blank between
-    `**Готово, если:**` and its bullets — markdown that renders identically, and
+    `**Done if:**` (or its Russian equivalent) and its bullets — markdown that renders identically, and
     exactly what a client leaves behind after editing — silently deleted all six of
     X-01's acceptance bullets: 378 findings became 372 and the case vanished from
     the rule entirely. A list ends where a reader sees it end: the next heading,
@@ -171,8 +171,8 @@ def _read_testcases(text, id_pattern, lang):
     missing heading match locally.
 
     ANY heading closes the entity, not just the next `###`. It used to be only the
-    next `###`, so `## Журнал документа` and its table were appended to whatever
-    prose block the last test had open: an `auto` test whose `**Улика:**` was empty
+    next `###`, so a document-journal `##` section and its table were appended to whatever
+    prose block the last test had open: an `auto` test whose evidence field was empty
     passed the "must name the test title" check because the journal had filled it in.
 
     Returns (tests, strays) — strays are `###` headings shaped like an entity whose
@@ -245,18 +245,18 @@ def _looks_like_bare_filename(text):
 
 
 def _covered_acceptance_ids(c):
-    """Что покрыто по СГЕНЕРИРОВАННОМУ TEST-CASES.md.
+    """What is covered according to the GENERATED TEST-CASES.md.
 
-    Формат сменился вместе с источником истины. Раньше покрытие объявлял сам
-    документ полем `covers` у записи теста — то есть таблица соответствия,
-    которую надо было вести руками и которая врала с того дня, как тест удалили.
-    Теперь документ собирается из ЗАГОЛОВКОВ тестов, и строка выглядит так:
+    The format changed together with the source of truth. Before, the document itself declared coverage
+    with a `covers` field on a test's entry, that is, a correspondence table
+    that had to be kept by hand and that lied from the day a test was deleted.
+    Now the document is built from the test HEADINGS, and a line looks like this:
 
         - `C-04.a2` — `tests/int/entry-form.int.spec.ts`
-        - `C-04.a3` — не покрыт
+        - `C-04.a3` — not covered (the marker is in the document's language; Russian here)
 
-    Правило читает то же самое, что печатает генератор, поэтому «покрыто» в
-    линтере и «покрыто» в документе не могут разойтись.
+    The rule reads the same thing the generator prints, so "covered" in
+    the linter and "covered" in the document cannot diverge.
     """
     text = c.text.get('test_cases')
     if not text:
@@ -273,15 +273,15 @@ def _covered_acceptance_ids(c):
 # ---------------------------------------------------------------- 12.11
 @rule('12.11', 'Every promise is verified')
 def r_12_11(c):
-    """Единица покрытия — КЕЙС, а не пункт приёмки.
+    """The unit of coverage is the CASE, not the acceptance item.
 
-    Первая версия считала по пунктам и требовала теста на каждый из 369. Это
-    неверная единица: пункт приёмки — строка чек-листа внутри кейса, а не
-    отдельный тест. «Кнопка видна», «срок возврата проверяется», «отказ называет
-    дату» — человек проходит это одним сценарием.
+    The first version counted by items and demanded a test for each of the 369. That is
+    the wrong unit: an acceptance item is a checklist line inside a case, not a
+    separate test. "The button is visible", "the return deadline is checked", "a refusal names
+    the date": a person walks through these in one scenario.
 
-    Читает то же, что печатает генератор, поэтому «покрыто» здесь и «покрыто»
-    в документе не могут разойтись.
+    It reads the same thing the generator prints, so "covered" here and "covered"
+    in the document cannot diverge.
     """
     text = c.text.get('test_cases')
     if not text:
@@ -294,7 +294,7 @@ def r_12_11(c):
             continue
         cid, name, state = m2.group(1), m2.group(2), m2.group(3)
         if state.startswith('`'):
-            continue                       # доказан сценарным тестом
+            continue                       # proven by a scenario test
         out.append(Finding('12.11', ERROR, 'client/USER-CASES.md', 0,
                            '%s %s — %s' % (cid, name[:40], state[:60])))
     return out
@@ -530,7 +530,7 @@ def _index_runs(c, doc, min_run=3):
     rather than a guess: the cited ids are DISTINCT (an index lists each entity
     once) and they come in the SAME ORDER as the headings they point at (an index
     mirrors the document). Without them three ordinary cross-reference bullets —
-    "возврат разобран в C-06 / спор по оплате — в C-14 / счёт за месяц — в C-10",
+    "the return is handled in C-06 / the payment dispute in C-14 / the monthly bill in C-10" (in Russian),
     which is prose a client writes — were reported as a hand-written index.
     A cross-reference list that happens to run in document order still trips this;
     there is nothing in the data that separates that case from a real index.
@@ -659,16 +659,16 @@ def r_12_35(c):
     except IOError:
         return []
     out = []
-    # Документ, СОБРАННЫЙ из других, не утверждает собственных требований — он
-    # объясняет, как пользоваться уже обещанным. HANDBOOK.md ссылается на кейсы
-    # (`Кейсы: CC-02`), и обещание живёт там; его собственные id — адреса процедур,
-    # чтобы клиент мог прокомментировать одну из них, а ledger записать правку.
-    # Требовать их в REQUIREMENTS.md значит требовать, чтобы «как это делают во
-    # вторник» стояло рядом с «что обещано», а render_requirements этот документ и
-    # не читает. Признак берётся из самого контракта — `derived_seed`, — а не из
-    # списка имён: третий такой документ унаследует правило без правки здесь.
-    # Измерено 2026-08-29: заполненный HANDBOOK.md дал 41 находку этого правила,
-    # и все 41 были ложными.
+    # A document ASSEMBLED from others does not assert requirements of its own: it
+    # explains how to use what is already promised. HANDBOOK.md refers to cases
+    # (`Cases: CC-02`), and the promise lives there; its own ids are addresses of procedures,
+    # so that the client can comment on one of them and the ledger record an edit.
+    # Requiring them in REQUIREMENTS.md means requiring that "how this is done on
+    # Tuesday" stand beside "what is promised", while render_requirements does not
+    # even read this document. The criterion is taken from the contract itself, `derived_seed`, not from
+    # a list of names: a third such document will inherit the rule without an edit here.
+    # Measured 2026-08-29: a filled-in HANDBOOK.md gave 41 findings of this rule,
+    # and all 41 were false.
     for key in [k for k in c.client_keys()
                 if (c.path_of(k) or '').replace(os.sep, '/').find('/client/') >= 0
                 and not ((c.contract.get('documents') or {}).get(k) or {}).get('derived_seed')]:

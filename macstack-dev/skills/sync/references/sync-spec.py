@@ -61,23 +61,23 @@ SCREEN_FIELDS = ('name', 'path', 'roles')
 # not own what the contract's feeds.not names, and that list is short and stable.
 ROLE_APPLIABLE = {'name', 'sees', 'can', 'cases', 'isolation'}
 TASK_APPLIABLE = {'name', 'gate', 'role', 'workflow'}
-# `source` здесь была: у триггера в схеме такого поля нет (есть id, name, type, config, software,
-# instance, status); `source` существует только как пункт документа AUTOMATION.md, выводимый
-# из `type`, и записывать его в спецификацию некуда.
+# `source` used to be here: a trigger in the schema has no such field (it has id, name, type, config, software,
+# instance, status); `source` exists only as an item of the AUTOMATION.md document, derived
+# from `type`, and there is nowhere to write it in the specification.
 TRIGGER_APPLIABLE = {'name', 'type', 'schedule', 'entity', 'event', 'condition', 'path'}
 SCREEN_APPLIABLE = {'name', 'path', 'roles'}
-# Кейс: документ владеет тем, ЧТО человек должен получить и насколько это важно.
-# `acceptance` сюда не входит намеренно — список пунктов приёмки выделяется
-# рендером и живёт в generated/, а не переписывается из прозы.
+# A case: the document owns WHAT a person must get and how important it is.
+# `acceptance` is deliberately not here: the list of acceptance items is extracted by
+# the render and lives in generated/, and is not rewritten from prose.
 CASE_APPLIABLE = {'name', 'priority', 'role', 'screens', 'triggers', 'workflow'}
 
-# Что допустимо в `human.gate` — решает СХЕМА. Контракт документа допускал ещё и `none`
-# («ничей»), и значение, записанное оттуда как есть, делало macstack.json невалидным молча
-# (файл записан, ошибки нет, схема отвергает его при следующем чтении). С 2026-10-04 `none`
-# из контракта убран, но документ, где он уже стоит, по-прежнему читается — поэтому защита
-# остаётся: такой гейт попадёт в отчёт и не будет записан. Перечень читается из встроенной
-# копии схемы, чтобы не завести второй список рядом с каноном; запасной — на случай, когда
-# копии рядом нет (плагин разобран на части).
+# What is permitted in `human.gate` is decided by the SCHEMA. The document contract also allowed `none`
+# ("nobody's"), and a value written from there as it is made macstack.json invalid silently
+# (the file is written, there is no error, the schema rejects it on the next read). Since 2026-10-04 `none`
+# has been removed from the contract, but a document where it already stands is still read, so the protection
+# stays: such a gate will land in the report and will not be written. The list is read from the embedded
+# copy of the schema, so as not to start a second list beside the canon; a fallback exists for when
+# there is no copy nearby (the plugin was taken apart).
 _SCHEMA = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lint', 'references',
     'macstack.schema.json'))
@@ -98,13 +98,13 @@ SCHEMA_GATES = schema_gates()
 
 
 def schema_role_isolation():
-    """Что схема говорит о `roles[].isolation`: `{'type': 'string', ...}`.
+    """What the schema says about `roles[].isolation`: `{'type': 'string', ...}`.
 
-    Контракт документа называл поле булевым («Чужого не видит: да/нет»), схема — строкой
-    с описанием («Tenant isolation, e.g. by the company field»), и живая спецификация
-    несёт строки. Читатель, встретив в документе `да`, возвращает `True`; записанное как
-    есть, оно делало macstack.json невалидным молча — как гейт `none`. Поэтому тип берётся
-    у схемы, а не угадывается; запасной — на случай, когда копии рядом нет."""
+    The document contract called the field boolean (the Russian label "Does not see others': yes/no"), the schema calls it a string
+    with a description ("Tenant isolation, e.g. by the company field"), and a live specification
+    carries strings. A reader that meets the Russian "yes" in a document returns `True`; written as
+    is, it made macstack.json invalid silently, like the `none` gate. So the type is taken
+    from the schema, not guessed; a fallback exists for when there is no copy nearby."""
     try:
         with io.open(_SCHEMA, encoding='utf-8') as fh:
             sch = json.load(fh)
@@ -119,7 +119,7 @@ _JSON_TYPES = {'string': (str,), 'boolean': (bool,), 'array': (list, tuple),
 
 
 def isolation_valid(value):
-    """Допустимо ли значение для `roles[].isolation` по схеме (тип и `enum`, если есть)."""
+    """Whether a value is permissible for `roles[].isolation` by the schema (type and `enum`, if present)."""
     want = _JSON_TYPES.get(SCHEMA_ISOLATION.get('type'), (str,))
     if isinstance(value, bool) and bool not in want:
         return False
@@ -205,12 +205,12 @@ REF_ID = re.compile(r'\[id=([^\]]+)\]')
 
 
 def doc_case(it):
-    """Кейс из USER-CASES.md.
+    """A case from USER-CASES.md.
 
-    Роль читается из УКАЗАТЕЛЯ, а не из пункта: на живом корпусе у кейса нет
-    пункта «Кто» — принадлежность роли несёт `roles[id=customer].cases`, и до схемы
-    rev 13 это был единственный её адрес. Сквозные `X-`, сценарии `S-` и запреты
-    `Z-` не принадлежат роли по существу и указателя не несут вовсе.
+    The role is read from the POINTER, not from an item: on the live corpus a case has no
+    "Who" item; the role belongs via `roles[id=customer].cases`, and until schema
+    rev 13 that was its only address. Cross-cutting `X-`, scenario `S-` and prohibition
+    `Z-` cases do not belong to a role in essence and carry no pointer at all.
     """
     m = re.search(r'roles\[id=([^\]]+)\]', it.ref or '')
     return {
@@ -295,7 +295,7 @@ def is_blank(v):
 def would_erase(doc_value, spec_value):
     """A blank in the document over a populated spec value is not a correction.
 
-    Seen live: the migrator could not turn the prose cell "все без входа" into role ids,
+    Seen live: the migrator could not turn the prose cell "all without login" (in Russian) into role ids,
     so the screen came out with `roles: []`. Applying that would have deleted a correct
     list from the spec on the authority of a cell nobody had rewritten yet. A blank is a
     gap in the document, and a gap is reported, never propagated."""
@@ -388,9 +388,9 @@ def isolation_change(rid, role, dv, sv):
     """The change for `roles[].isolation`, or None when the two already agree.
 
     Only a value the schema allows is ever APPLIED. The document may answer with a bare
-    yes/no (`да`, `нет`) — a boolean — and the schema wants a description, so a boolean
-    is compared with what the spec says and reported, never written: `да` agrees with
-    any described isolation, `нет` with none; every other pairing is a disagreement a
+    yes/no (the Russian "yes" and "no") — a boolean — and the schema wants a description, so a boolean
+    is compared with what the spec says and reported, never written: "yes" agrees with
+    any described isolation, "no" with none; every other pairing is a disagreement a
     human resolves, because a boolean cannot say WHAT the isolation is."""
     if isinstance(dv, bool):
         if dv == (not is_blank(sv)):
@@ -405,14 +405,14 @@ def isolation_change(rid, role, dv, sv):
 
 def all_spec_tasks(spec):
     """Only tasks with a human touchpoint. AUTOMATION.md's task section is titled
-    "Что делают люди" — what PEOPLE do — and structurally never mentions a
+    "What people do" (the Russian heading) — what PEOPLE do — and structurally never mentions a
     workflow-only task, so comparing one against the document reported it `gone`
     unconditionally. Measured on the live corpus: 17 of 50 spec tasks carry no
     `human` at all, and dropping them is exactly what brings `gone` to zero against a
     document that in fact describes every role task it has.
 
     The test is `human`, not `human.role`. A task whose human block exists but has
-    lost its role is the ONE case where the document's `Кто делает` bullet is the
+    lost its role is the ONE case where the document's "Who does it" bullet (a Russian label) is the
     repair — and requiring the role here hid that task from the comparison entirely,
     so it surfaced as `add` for an id macstack.json already holds: a false report,
     and an unappliable one, since `add` is never written back."""
@@ -442,8 +442,8 @@ def compare_tasks(doc_tasks, spec):
                     h = type(t)()
                     t['human'] = h
                 h['gate'] = dv
-            # Расхождение остаётся в отчёте всегда; записывается только значение, которое
-            # схема знает. `none` из документа — вопрос человеку, а не правка спецификации.
+            # A divergence always stays in the report; only a value the schema knows is
+            # written. A `none` from the document is a question for a human, not an edit of the specification.
             known = d['gate'] in SCHEMA_GATES
             changed.append(mk_change('role_task', tid, 'gate', human.get('gate'), d['gate'],
                                      known, apply_gate if known else None))
@@ -504,12 +504,12 @@ def compare_triggers(doc_triggers, spec_triggers):
 
 
 def compare_cases(doc_cases, spec_cases):
-    """Запреты `Z-` живут в prohibitions[], а не в cases[] — сверять их здесь
-    значило бы объявлять пятнадцать штук `add` при каждом прогоне."""
+    """Prohibitions `Z-` live in prohibitions[], not in cases[]; comparing them here
+    would mean declaring fifteen `add` on every run."""
     add, gone, changed = [], [], []
     spec_by_id = dict((c.get('id'), c) for c in spec_cases)
-    # `Z-14` и `CZ-14`: двухбуквенная форма начинается с `C`, и `startswith('Z-')` её не
-    # узнавал — каждый запрет проекта на новой форме id выходил строкой `add case`.
+    # `Z-14` and `CZ-14`: the two-letter form starts with `C`, and `startswith('Z-')` did not
+    # recognise it: every prohibition of a project on the new id form came out as an `add case` line.
     doc_by_id = dict((c['id'], c) for c in doc_cases
                      if not re.match(r'^C?Z-', c['id'] or ''))
     for cid, d in doc_by_id.items():
@@ -629,12 +629,12 @@ def main():
     print('\n=== gone (%d) — in the spec, not in the document ===' % len(gone))
     for kind, id_, name in gone:
         print('  - %-10s %-20s %s' % (kind, id_, name or ''))
-    # Расхождение имени, отклонённое ЗАЩИТОЙ ПИСЬМЕННОСТИ, — это не новость, а
-    # постоянное состояние по замыслу: macstack.json всегда латиница, документ
-    # написан на языке проекта. На живом проекте таких 79 из 90, и печатать их
-    # каждый прогон значит топить одиннадцать настоящих в шуме, который всегда
-    # одинаковый. Одна строка вместо семидесяти девяти — и она честно называет
-    # число, а не скрывает его.
+    # A name divergence rejected by the SCRIPT GUARD is not news but a
+    # permanent state by design: macstack.json is always Latin script, the document is
+    # written in the project's language. On a live project that is 79 of 90, and printing them
+    # on every run means drowning eleven real ones in noise that is always
+    # the same. One line instead of seventy-nine, and it honestly names the
+    # number instead of hiding it.
     script_only = [r for r in changed
                    if not r['appliable'] and not is_english(r['want'])]
     rest = [r for r in changed if r not in script_only]

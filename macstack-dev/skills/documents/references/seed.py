@@ -49,7 +49,7 @@ def known(fields, lang):
     """Only the fields the spec actually has a value for.
 
     v2 put the rest in the yaml block as `screens: []` / `workflow: —`, where a machine
-    read them as empty-AND-known. A bullet has no such notation: `- **Экраны:**` reads
+    read them as empty-AND-known. A bullet has no such notation: `- **Screens:**` (the Russian label) reads
     back as the string '', which asserts the screens ARE empty rather than unknown. The
     migrator drops them — the live AUTOMATION.md carries 123 bullets and not one empty
     — and a reseed must not put 227 of them back.
@@ -116,7 +116,7 @@ MISC = {
         # v2 found a prose block by the anchor above it, so the wording was free. v3 has
         # no anchors: the LABEL is the key, and it has to be the word doc-contracts.json
         # `prose` declares for that block, or nothing can find it. `happens` reads
-        # «Что происходит» for a task and for a trigger alike — one block, one word, two
+        # the Russian "What happens" for a task and for a trigger alike: one block, one word, two
         # hints, because what a person should write under it differs.
         happens_label="Что происходит",
         flow_hint="_Опишите шаги: кто и что делает от начала до конца этой задачи._",
@@ -188,10 +188,10 @@ MISC = {
     ),
 }
 
-# Один ключ на каждое значение `triggers[].type` схемы (их семь) — схема здесь канон, и
-# тип без записи давал триггер без `source`, а контракт требует `source` у каждого (12.21).
-# Письмо приходит снаружи — `integration`; очередь наполняет наш же код — `backend`.
-# Тест test_seed_lint.py читает перечень типов из схемы и краснеет на восьмом.
+# One key for every value of the schema's `triggers[].type` (there are seven): the schema is the canon here, and
+# a type without an entry gave a trigger without `source`, while the contract requires `source` on every one (12.21).
+# A letter arrives from outside: `integration`; a queue is filled by our own code: `backend`.
+# The test test_seed_lint.py reads the list of types from the schema and goes red on an eighth.
 SOURCE_BY_TYPE = {'schedule': 'schedule', 'form': 'interface', 'webhook': 'integration',
                    'db_event': 'backend', 'manual': 'manual',
                    'email': 'integration', 'queue': 'backend'}
@@ -226,8 +226,8 @@ def seed_automation(spec, lang):
     if not roles:
         out_lines += ['_%s_' % m['no_roles'], '']
     for r in roles:
-        # roles[].cases живёт в спеке — документ несёт про роль то, что человек
-        # ВИДИТ и МОЖЕТ, прозой. Второй список кейсов пришлось бы держать руками.
+        # roles[].cases lives in the spec: the document carries about the role what a person
+        # SEES and CAN DO, in prose. A second list of cases would have to be kept by hand.
         fields = {'isolation': r.get('isolation')}
         prose = []
         if r.get('sees'):
@@ -246,19 +246,19 @@ def seed_automation(spec, lang):
     wfs = {w['id']: w for w in (spec.get('workflows') or [])}
     trigs = {x['id']: x for x in (spec.get('triggers') or [])}
     any_task = False
-    # Только задача с блоком `human` — дело этого документа: машинную половину он себе
-    # не берёт (правило 12.22 и запись контракта «человек ЛИБО машина, не смутное
-    # обоих»). `gate: none` такой задаче писали, но `none` нет в `human.gate` схемы —
-    # `approve | input | review | execute` — и роли у неё нет, так что запись
-    # не проходила ни 12.21, ни 12.22 на схемно-валидной спецификации.
+    # Only a task with a `human` block is this document's business: it does not take the machine half
+    # for itself (rule 12.22 and the contract entry "a human OR a machine, not a vague
+    # mix of both"). `gate: none` used to be written for such a task, but `none` is not in the schema's `human.gate`
+    # (`approve | input | review | execute`) and it has no role, so the entry
+    # passed neither 12.21 nor 12.22 on a schema-valid specification.
     machine_only = False
     for p in procs:
         pid = p.get('id')
-        # Процесс — заголовок, его задачи — под ним. Парадигма плагина это
-        # trigger -> task -> process, и заготовка, которая печатает один
-        # плоский список задач, учит неверной форме с первого дня. Контракт
-        # объявляет здесь сущность `process`, а сеятель её не писал: правило
-        # 12.0 поймало это на первой же чистой папке.
+        # A process is a heading, its tasks are under it. The plugin's paradigm is
+        # trigger -> task -> process, and a seed that prints one
+        # flat list of tasks teaches the wrong shape from day one. The contract
+        # declares an entity `process` here, and the seeder did not write it: rule
+        # 12.0 caught this on the very first clean folder.
         if pid:
             driven = []
             for task in (p.get('tasks') or []):
@@ -285,11 +285,11 @@ def seed_automation(spec, lang):
             fields = {
                 'role': human.get('role'),
                 'gate': human.get('gate'),
-                # связь «триггер → задача» записана ОДИН раз, на самом триггере
-                # («Чьи задачи двигает»). Здесь она была бы вторым экземпляром,
-                # который расходится с первым при первой же правке.
+                # the "trigger -> task" link is recorded ONCE, on the trigger itself
+                # (the Russian "Whose tasks it moves"). Here it would be a second copy
+                # that diverges from the first at the first edit.
                 'workflow': task.get('workflow'),
-                # процесс — это указатель сущности, а не её поле
+                # a process is an entity pointer, not its field
             }
             prose = [(m['happens_label'], [m['flow_hint']])]
             # identity binding is two levels deep here: a task lives at

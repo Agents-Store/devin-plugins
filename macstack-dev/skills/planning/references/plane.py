@@ -53,7 +53,7 @@ def read_tasks(root):
         if it.level < 3 or not it.id or not TASK_ID.match(it.id):
             continue
         if '-T' not in it.id:
-            continue                       # веха, не задача
+            continue                       # a milestone, not a task
         a, b = it.span
         out.append({
             'id': it.id, 'title': it.title,
@@ -67,13 +67,13 @@ def read_tasks(root):
 
 
 def summary(task):
-    """Что уезжает в трекер: суть и указатель на файл, а не весь текст задачи.
+    """What goes off to the tracker: the gist and a pointer to the file, not the whole task text.
 
-    Файл — источник правды о том, ЧТО за работа; трекер — место, где о ней идёт
-    разговор. Гнать туда полное описание значит держать две копии одного текста и
-    расходиться на первой же правке. Сводка выводится ДЕТЕРМИНИРОВАННО из того же
-    файла, поэтому сравнение стабильно: иначе синк докладывал бы «обновить всё»
-    на каждом прогоне, а правило, которое всегда красное, никто не читает.
+    The file is the source of truth about WHAT the work is; the tracker is the place where it is
+    discussed. Pushing the full description there means keeping two copies of one text and
+    diverging on the very first edit. The summary is derived DETERMINISTICALLY from the same
+    file, so the comparison is stable: otherwise the sync would report "update everything"
+    on every run, and a rule that is always red nobody reads.
     """
     body = task.get('body') or ''
     what = re.search(r'\*\*(?:Что сделать|What to do)\.\*\*\s*(.*?)(?=\n\n\*\*|\Z)',
@@ -89,10 +89,10 @@ def summary(task):
 
 
 def _status_problem(status):
-    """Почему статус не годится для трекера: устаревший токен называет замену.
+    """Why the status does not suit the tracker: an obsolete token names its replacement.
 
-    Три старых токена линтер допускает, но предупреждает о них (решение владельца,
-    2026-10-04); трекер их не знает вовсе, поэтому здесь это остановка, а не вывод.
+    The linter allows the three old tokens but warns about them (the owner's decision,
+    2026-10-04); the tracker does not know them at all, so here it is a stop, not a conclusion.
     """
     try:
         with io.open(os.path.join(HERE, '..', '..', 'documents', 'references',
@@ -130,14 +130,14 @@ def plan(root, tracker=None):
             continue
         theirs = (w.get('state_name') or w.get('state') or '').strip().lower().replace(' ', '_')
         if theirs and theirs != t['status']:
-            # Обе стороны имеют право быть правой: файл знает, что за работа,
-            # трекер — что с ней происходит. Автоматический выбор победителя
-            # молча теряет одну из двух правд, поэтому здесь остановка.
+            # Both sides have the right to be right: the file knows what the work is,
+            # the tracker what is happening to it. Automatically choosing a winner
+            # silently loses one of the two truths, so here it is a stop.
             conflict.append({'task': t['id'], 'document': t['status'], 'tracker': theirs,
                              'why': 'the two disagree about whether this is done'})
             continue
-        # сравниваем только имя: описание в трекере ведёт человек, и перезаписывать
-        # его на каждом прогоне значит стирать разговор, ради которого трекер и есть
+        # we compare only the name: the description in the tracker is kept by a human, and overwriting
+        # it on every run means erasing the conversation the tracker exists for
         if (w.get('name') or '') != payload['name']:
             update.append(dict(payload, workitem_id=w.get('id')))
     orphan = [ext for ext in known if ext not in {t['id'] for t in tasks}]

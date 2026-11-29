@@ -236,7 +236,7 @@ def strip_index_tables(text):
         first = [r[0] for r in rows if r]
         ids = [re.sub(r'[*~`\s]', '', c) for c in first]
         idish = sum(1 for c in ids if re.match(r'^[A-Z]-\d{2}$', c))
-        # индексом считается только то, что дублирует заголовки ниже
+        # only what duplicates the headings below counts as an index
         duplicated = sum(1 for c in ids if c in headings)
         if idish >= max(2, len(first) // 2) and duplicated >= max(2, idish // 2):
             end = start + 2 + len(rows)
@@ -331,7 +331,7 @@ def _spec_index(spec):
 def _roles_cell(cell, known):
     """Role ids from a 'who sees it' cell — only ones the spec actually declares.
 
-    The live document wrote 'все без входа' there. Splitting that on whitespace produced
+    The live document wrote a Russian phrase meaning "all without login" there. Splitting that on whitespace produced
     three role ids that exist nowhere, and a fabricated id is worse than an empty field:
     every cross-reference check downstream believes it."""
     raw = (cell or '').strip()
@@ -503,7 +503,7 @@ def convert_list_fields(text, anchor_kind, id_re):
 
 
 def convert_cases(text):
-    """`### C-04 · Title   [критично]` -> anchor + heading + yaml + anchored acceptance."""
+    """`### C-04 · Title   [critical]` (the tag in Russian) -> anchor + heading + yaml + anchored acceptance."""
     lines = text.splitlines()
     out, i, n = [], 0, 0
     while i < len(lines):
@@ -631,12 +631,12 @@ def convert_decisions(text):
     return out, n
 
 
-# Слова и глифы таблицы вех v1 -> статус из пятёрки трекера. Решение владельца
-# (2026-10-04): `doing`, `blocked` и `dropped` допустимы, но устарели — линтер
-# предупреждает о каждом, поэтому миграция их не пишет. `blocked` — не статус: у вехи
-# остаётся настоящий (`todo`), а то, что она ждала, миграция называет вслух
-# (MILESTONE_NOTES): поля `blocked_by` у вехи нет, и молча стереть «⏸» значило бы
-# потерять сведение, которое в документе было.
+# The words and glyphs of the v1 milestone table -> a status from the tracker's five. The owner's decision
+# (2026-10-04): `doing`, `blocked` and `dropped` are permitted but obsolete: the linter
+# warns about each, so the migration does not write them. `blocked` is not a status: the milestone
+# keeps a real one (`todo`), and what it was waiting for the migration names out loud
+# (MILESTONE_NOTES): a milestone has no `blocked_by` field, and silently erasing "⏸" would
+# lose information that was in the document.
 MILESTONE_STATUS = (
     ('in_progress', 'in_progress'), ('in progress', 'in_progress'),
     ('doing', 'in_progress'), ('done', 'done'), ('blocked', 'todo'),

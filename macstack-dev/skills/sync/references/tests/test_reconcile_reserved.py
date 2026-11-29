@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""`reconcile.py` не объявляет сиротами кейсы `CX-`, `CS-`, `CZ-`.
+"""`reconcile.py` does not declare the cases `CX-`, `CS-`, `CZ-` orphans.
 
-Запуск: python3 skills/sync/references/tests/test_reconcile_reserved.py
+Run: python3 skills/sync/references/tests/test_reconcile_reserved.py
 
-Три буквы — `X` сквозное, `S` сценарий, `Z` запрет — зарезервированы и не отдаются
-ролям никогда (`doc-contracts.json` -> id_spaces.case). В двухбуквенной форме id кейса
-первая буква всегда `C`, а буква вида стоит перед дефисом: `CX-01`, `CS-01`, `CZ-01`.
-Сверка брала `c.split('-')[0]` целиком, получала `CX` и сравнивала её с `('X', 'S', 'Z')`.
-Так каждый сквозной кейс, сценарий и запрет проекта, переведённого на новую форму,
-попадал в строку «кейсов не покрыто ни одним roles[].cases» — дыра, закрыть которую
-нечем: ни одной роли эти кейсы принадлежать не должны.
+Three letters, `X` cross-cutting, `S` scenario, `Z` prohibition, are reserved and never given
+to roles (`doc-contracts.json` -> id_spaces.case). In the two-letter form of a case id the
+first letter is always `C`, and the kind letter stands before the hyphen: `CX-01`, `CS-01`, `CZ-01`.
+The reconciliation took all of `c.split('-')[0]`, got `CX` and compared it with `('X', 'S', 'Z')`.
+So every cross-cutting case, scenario and prohibition of a project moved to the new form
+landed in the line "cases not covered by any roles[].cases", a hole that
+cannot be closed: no role should own these cases.
 
-Страж в обратную сторону — кейс роли, которую никто не объявил (`CT-01`), по-прежнему
-дыра: иначе тест прошёл бы и на сверке, которая молчит обо всём.
+The guard in the other direction: the case of a role nobody declared (`CT-01`) is still a
+hole, otherwise the test would pass even on a reconciliation that is silent about everything.
 """
 import contextlib
 import io
@@ -89,8 +89,8 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(self.orphans(out), ['CT-01'], out)
         self.assertEqual(self.reserved_count(out), 1, out)
 
-    # Роль и её кейсы мигрируют не одним шагом: roles[].cases может ещё держать `A-*`,
-    # когда USER-CASES.md уже пишет `CA-01`, — и наоборот. Это одна роль, а не сирота.
+    # A role and its cases do not migrate in one step: roles[].cases may still hold `A-*`
+    # when USER-CASES.md already writes `CA-01`, and vice versa. That is one role, not an orphan.
     def test_a_legacy_role_glob_covers_a_migrated_case(self):
         out = self.run_on(['A-*'], 'CA-01')
         self.assertEqual(self.orphans(out), [], out)

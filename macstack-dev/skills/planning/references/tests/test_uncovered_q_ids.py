@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
-"""`uncovered.py` узнаёт открытый вопрос в форме `QA5`, а не только `A5`.
+"""`uncovered.py` recognises an open question in the form `QA5`, not only `A5`.
 
-Запуск: python3 skills/planning/references/tests/test_uncovered_q_ids.py
+Run: python3 skills/planning/references/tests/test_uncovered_q_ids.py
 
-Отчёт делит кейсы без плана на «работа» и «ждёт ответа клиента». Вторая группа — это
-кейсы, в тексте которых названо ещё не закрытое `A<n>` из OPEN-QUESTIONS.md: задачу под
-них не заводят, пока ответ не пришёл (решение владельца от 2026-08-27).
+The report splits cases without a plan into "work" and "waiting for the client's answer". The second group is
+the cases whose text names a still-open `A<n>` from OPEN-QUESTIONS.md: no task is created for
+them until the answer arrives (owner's decision of 2026-08-27).
 
-Шаблон `\\b([AB]\\d+)\\b` не видит `QA5`: между `Q` и `A` нет границы слова, а сам
-заголовок `### QA5 · …` не проходил `OPEN_ID.match`. После `migrate_ids.py` — а он
-переписывает `A5` в `QA5` — ни один кейс больше не считался ждущим, и весь список
-«ждут клиента» уезжал в «работу»: отчёт ровно тем же языком предлагал завести задачи,
-которые писать нельзя.
+The pattern `\\b([AB]\\d+)\\b` does not see `QA5`: there is no word boundary between `Q` and `A`, and the
+heading `### QA5 · …` itself did not pass `OPEN_ID.match`. After `migrate_ids.py`, which
+rewrites `A5` to `QA5`, no case was counted as waiting any more, and the whole "waiting for client" list
+slid into "work": the report, in the same words, proposed creating tasks
+that must not be written.
 
-Тут же обратный случай — закрытый (зачёркнутый) вопрос в новой форме не блокирует
-ничего, как и в старой.
+Here too is the reverse case: a closed (struck-through) question in the new form blocks
+nothing, just as in the old one.
 """
 import io
 import os
@@ -101,7 +101,7 @@ class Uncovered(unittest.TestCase):
         return int(m.group(1))
 
     def test_the_legacy_form_blocks_the_case(self):
-        # Опорный случай: без него «и в новой форме нуль» могло бы значить «нуль везде».
+        # The anchor case: without it "and in the new form zero" could mean "zero everywhere".
         out = self.report('A5', 'A5 · Which provider')
         self.assertEqual(self.awaiting(out), 1, out)
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Форма записи внутри сущности — то, что не покрыто ядром."""
+"""The shape of a record inside an entity: what the core does not cover."""
 from lint_folder import rule, Finding, ERROR, WARNING
 
 

@@ -1,27 +1,27 @@
 # -*- coding: utf-8 -*-
-"""Префиксы `Q` и `C` в идентификаторах — линтер читает их так же, как legacy-форму.
+"""The `Q` and `C` prefixes in identifiers: the linter reads them the same way as the legacy form.
 
-Запуск: python3 skills/lint/references/tests/test_id_prefixes.py
+Run: python3 skills/lint/references/tests/test_id_prefixes.py
 
-Контракт (`doc-contracts.json` -> `id_spaces`) принимает две формы одного и того же
-номера: `A27` / `QA27` для вопроса и `CZ-14` / `Z-14` для кейса. Миграция
-(`migrate_ids.py`) переписывает первую форму во вторую, v3-парсер и схема обе формы
-принимают, а правила 12.3, 12.4 и 12.6 читали только legacy: сканировали заголовки по
-`^[AB][0-9]+$` и искали открытые пункты через `startswith('A')`.
+The contract (`doc-contracts.json` -> `id_spaces`) accepts two forms of the same
+number: `A27` / `QA27` for a question and `CZ-14` / `Z-14` for a case. The migration
+(`migrate_ids.py`) rewrites the first form into the second, the v3 parser and the schema accept both
+forms, while rules 12.3, 12.4 and 12.6 read only the legacy one: they scanned headings by
+`^[AB][0-9]+$` and looked for open items through `startswith('A')`.
 
-Следствие молчаливое, и поэтому тесты сравнивают, а не просто ищут находку. После
-миграции:
+The consequence is silent, and that is why the tests compare and do not just look for a finding. After
+the migration:
 
-  * `QA5` и ещё один `QA5` (или `~~QA5~~` и новый `QA5`) не считались повтором — а
-    «номера не переиспользуются никогда» держится именно на этой проверке;
-  * закрытый `~~QA9~~` в `needs_from_client` не давал 12.6 «витрина устарела», а
-    открытый `QA1`, которого в витрине нет, не давал «клиента не спросят»;
-  * `blocked_by: QA5` на существующий пункт давал ЛОЖНОЕ 12.4 — вымышленную ошибку на
-    исправном файле, ровно та шумная находка, из-за которой линтер перестают читать.
+  * `QA5` and another `QA5` (or `~~QA5~~` and a new `QA5`) were not counted as a repeat, while
+    "numbers are never reused" rests on exactly this check;
+  * a closed `~~QA9~~` in `needs_from_client` did not give 12.6 "the showcase is stale", and
+    an open `QA1` that is not in the showcase did not give "the client will not be asked";
+  * `blocked_by: QA5` on an existing item gave a FALSE 12.4, an invented error on a
+    sound file, exactly the noisy finding that makes people stop reading the linter.
 
-Эталон — один и тот же проект в двух написаниях. Он обязан давать те же находки с
-точностью до префикса, и непустые: проект, на котором ничего не находится ни в одной
-форме, сравнение «одинаково» прошёл бы тоже.
+The reference is one and the same project in two spellings. It must give the same findings up to
+the prefix, and non-empty ones: a project where nothing is found in either
+form would pass the "identical" comparison too.
 """
 import io
 import json
@@ -46,7 +46,7 @@ def write(path, text):
 
 
 class Folder(unittest.TestCase):
-    """Минимальная папка `macstack/`: ровно то, что читают 12.3, 12.4 и 12.6."""
+    """A minimal `macstack/` folder: exactly what 12.3, 12.4 and 12.6 read."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix='macstack-ids-')
@@ -67,12 +67,12 @@ class Folder(unittest.TestCase):
               '\n'.join(body))
 
     def tasks_v2(self, blocked_by):
-        """TASKS.md в форме, которую читает ветка `blocked_by` правила 12.4.
+        """TASKS.md in the form the `blocked_by` branch of rule 12.4 reads.
 
-        Форма v2 по-прежнему читается (`<!-- macstack:task= -->` и yaml-блок);
-        v3-заголовки читает та же ветка — см. `test_blocked_by_v3.py`. Находки этой
-        ветки — ПРЕДУПРЕЖДЕНИЯ, пока владелец не решит иначе (2026-10-04), поэтому
-        проверки ниже просят их явно.
+        The v2 form is still read (`<!-- macstack:task= -->` and a yaml block);
+        v3 headings are read by the same branch, see `test_blocked_by_v3.py`. The findings of this
+        branch are WARNINGS until the owner decides otherwise (2026-10-04), so
+        the checks below ask for them explicitly.
         """
         write(os.path.join(self.root, 'history', 'TASKS.md'),
               '\n'.join([
@@ -93,25 +93,25 @@ class Folder(unittest.TestCase):
 
 
 def unprefixed(text):
-    """`QA5` -> `A5`: приводит находку новой формы к виду legacy."""
+    """`QA5` -> `A5`: brings a finding of the new form to the legacy form."""
     return re.sub(r'\bQ([AB][0-9]+)', r'\1', text)
 
 
 class SameProjectTwoSpellings(Folder):
-    """Один проект, записанный с префиксом и без: находки те же, непустые."""
+    """One project written with a prefix and without: the same findings, non-empty."""
 
     def build(self, p):
         self.questions('%sA1 · An open question' % p,
                        '~~%sA9~~ · CLOSED D1, 2026-09-02' % p)
         self.spec({
-            # закрытый A9 в витрине — «витрина устарела»; открытого A1 в ней нет —
-            # «клиента не спросят»; A7 не существует вовсе — 12.4
+            # a closed A9 in the showcase: "the showcase is stale"; an open A1 is not in it:
+            # "the client will not be asked"; A7 does not exist at all: 12.4
             'needs_from_client': [{'id': '%sA9' % p}],
             'open_questions': [{'id': '%sA7' % p}],
         })
 
     def test_the_legacy_form_produces_the_expected_three(self):
-        # Опорный случай: без него «те же находки» могли бы оказаться «никаких».
+        # The anchor case: without it "the same findings" could turn out to be "no findings".
         self.build('')
         got = self.messages('12.4', '12.6')
         self.assertEqual([r for r, _ in got], ['12.4', '12.6', '12.6'], got)
@@ -128,7 +128,7 @@ class SameProjectTwoSpellings(Folder):
 
 
 class NeverReuseANumber(Folder):
-    """12.3: номер вопроса не переиспользуется, в какой бы форме он ни был записан."""
+    """12.3: a question number is not reused, whatever form it is written in."""
 
     def reused(self):
         return [f for f in self.lint('12.3') if 'reused' in f.message]
@@ -139,8 +139,8 @@ class NeverReuseANumber(Folder):
         self.assertEqual(len(self.reused()), 1, self.lint('12.3'))
 
     def test_a_number_reused_across_forms(self):
-        # `A5` и `QA5` — один пункт до и после миграции; оба в одном файле — это
-        # два определения одного номера.
+        # `A5` and `QA5` are one item before and after the migration; both in one file are
+        # two definitions of one number.
         self.questions('A5 · Legacy spelling', 'QA5 · Migrated spelling')
         self.spec({})
         self.assertEqual(len(self.reused()), 1, self.lint('12.3'))
@@ -158,7 +158,7 @@ class NeverReuseANumber(Folder):
         self.assertEqual(len(self.reused()), 1, self.lint('12.3'))
 
     def test_different_letters_are_different_numbers(self):
-        # Обратная сторона: нормализация не должна склеить QA5 с QB5 или A5 с B5.
+        # The other side: normalisation must not merge QA5 with QB5 or A5 with B5.
         self.questions('QA5 · Owed by the client', 'QB5 · Deferred by the team',
                        'A6 · Legacy client', 'B6 · Legacy team')
         self.spec({})
@@ -166,7 +166,7 @@ class NeverReuseANumber(Folder):
 
 
 class BlockedByAnOpenItem(Folder):
-    """12.4: `blocked_by` на вопрос в префиксной форме разрешается так же, как в legacy."""
+    """12.4: `blocked_by` on a question in the prefixed form is resolved the same way as in legacy."""
 
     def setUp(self):
         super(BlockedByAnOpenItem, self).setUp()
@@ -182,8 +182,8 @@ class BlockedByAnOpenItem(Folder):
         self.assertEqual(self.lint('12.4', warnings=True), [])
 
     def test_a_missing_q_item_is_still_reported(self):
-        # Починка не должна превратиться в «принимать любое QA…». С 2026-10-04 это
-        # предупреждение, а не ошибка: ветка `blocked_by` идёт «сначала предупреждения».
+        # The fix must not turn into "accept any QA…". Since 2026-10-04 this is a
+        # warning, not an error: the `blocked_by` branch follows "warnings first".
         self.tasks_v2('QA7')
         got = self.lint('12.4', warnings=True)
         self.assertEqual(len(got), 1, got)
