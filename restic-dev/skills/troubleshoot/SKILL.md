@@ -65,6 +65,7 @@ echo "$RESTIC_REPOSITORY"   # pointing where you think?
 restic check                         # structural integrity
 restic check --read-data-subset=10%  # sample-verify pack data from R2
 restic repair index                  # rebuild a corrupt/missing index (`rebuild-index` is its deprecated old name)
+restic repair packs <pack-id>...     # when `check` names damaged packs — and, since 0.20.0, missing ones; run this instead of `repair index`
 restic repair snapshots              # drop unreadable trees from snapshots
 restic cache --cleanup               # clear stale local cache
 restic prune                         # repack / reclaim space (after forget)
@@ -97,3 +98,4 @@ restic migrate upgrade_repo_v2       # enables repo format v2 (then RESTIC_COMPR
 - **Invalid `RESTIC_COMPRESSION` / `RESTIC_PACK_SIZE` / `RESTIC_READ_CONCURRENCY` is fatal on ≥0.19** (`invalid value for RESTIC_COMPRESSION "…"`, exit 1) — fix the env file; older versions ignored it.
 - **Never `unlock` while a real backup runs** — you'd allow a concurrent run to corrupt state.
 - **Clock skew breaks S3 signatures** — keep the host time synced.
+- **`error decoding tree: expected [, got <nil>`** from `prune`, `check` or `restore` on 0.19.x — a snapshot written by an older `repair snapshots` with an empty directory. Upgrade to restic ≥ 0.20.0, which reads it.

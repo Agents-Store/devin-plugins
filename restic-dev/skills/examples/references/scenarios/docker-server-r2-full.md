@@ -21,7 +21,7 @@ df -h /                  # enough room for the restic cache
 docker ps                # yes, Docker host
 ```
 
-Install the latest restic (arm64) per the `setup` skill → `restic version` ≥ 0.14 (≥ 0.19.1 recommended).
+Install the latest restic (arm64) per the `setup` skill → `restic version` ≥ 0.14 (≥ 0.20.0 recommended).
 
 ## 2. Discover what to back up (`discover-backup-sources`)
 

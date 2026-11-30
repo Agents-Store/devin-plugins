@@ -96,7 +96,7 @@ restic encrypts everything client-side before upload, so the objects in R2 are a
 - **Password loss = total, unrecoverable loss.** Force an off-server copy before `init`.
 - **Idempotency:** check `restic cat config` before `init`; **never regenerate the password over an existing repo** — you'd lose access to every prior snapshot.
 - Both `/root/.restic/password` and `/root/.restic/r2.env` must be mode **600**, root-owned. Never commit `r2.env` to git.
-- Repo format v2 / compression needs restic **≥ 0.14**; target **≥ 0.19.1** (see `setup`).
+- Repo format v2 / compression needs restic **≥ 0.14**; target **≥ 0.20.0** (see `setup`).
 - **A typo in `RESTIC_COMPRESSION` is fatal since 0.19.0** — valid values are `off`, `auto` (default), `fastest`, `better`, `max`. Same for `RESTIC_PACK_SIZE` and `RESTIC_READ_CONCURRENCY`.
 
 ## What this skill does NOT cover

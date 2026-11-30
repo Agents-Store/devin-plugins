@@ -36,7 +36,7 @@ restic restore latest --target /restore --include /docker/projectX
 # a specific snapshot, with excludes
 restic restore <snapshot-id> --target /restore --exclude '*.log'
 
-# new server with different UIDs/GIDs: restore owners by name (0.19+), and verify file contents
+# new server with different UIDs/GIDs: restore owners by name (use restic >= 0.20.0), and verify file contents
 restic restore latest --target /restore --ownership-by-name --verify
 ```
 
@@ -75,6 +75,7 @@ Stop application containers (not the DB) before replaying, so nothing writes mid
 ## Gotchas
 
 - **No password = no recovery.** This is why `repository-setup` forces an off-server copy.
+- **Restore with restic ≥ 0.20.0.** On 0.19.x `--ownership-by-name` gives a file to UID/GID 0 when its user or group name does not exist on the new host (with setuid bits that is a setuid-root file); 0.20.0 falls back to the numeric ID and warns. 0.20.0 also refuses a snapshot tree that could make `restore` write outside the target through a symlink.
 - **Stop the stack before restoring live data** — restoring under a running app yields a torn, inconsistent state.
 - **`--target /` / `--overwrite` is destructive** — restore to staging and move when unsure.
 - **Map named-volume `_data` paths correctly** — restoring volume data to the wrong path silently leaves the app with empty storage. Recreate the volume if needed and restore into its `_data`.

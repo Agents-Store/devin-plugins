@@ -55,7 +55,7 @@ restic init [--repository-version <N|latest|stable>]
             [--from-repo <repo> --from-password-file <f> --copy-chunker-params]
 ```
 
-- `--repository-version` takes a format number, `latest` or `stable` (default `stable`; repo format v2 on 0.19.x).
+- `--repository-version` takes a format number, `latest` or `stable` (default `stable`, which is repo format v2 since 0.14).
 - `--from-repo` names a **source** repository and `--copy-chunker-params` copies its **chunker parameters** (not its keys), so a later `restic copy` from that source deduplicates against the new repo. The source password comes from `--from-password-file` / `--from-password-command` (or `$RESTIC_FROM_PASSWORD_FILE`). `--from-repository` is not a flag — restic answers `unknown flag` (the file variant is `--from-repository-file`).
 
 ## backup
@@ -114,7 +114,8 @@ restic restore <snapshotID>:<subpath> --target <dir>     # restore a subtree
 restic dump <snapshotID|latest> <path>                   # to stdout
 ```
 
-- `--ownership-by-name` (0.19+) restores owner/group by **name** instead of numeric UID/GID — use it when rebuilding on a server whose IDs differ (POSIX ACLs are still restored numerically).
+- `--ownership-by-name` (0.19+) restores owner/group by **name** instead of numeric UID/GID — use it when rebuilding on a server whose IDs differ (POSIX ACLs are still restored numerically). **Use it on ≥ 0.20.0 only:** before that, a name that cannot be resolved on the restore host made the file owned by UID/GID 0 (a setuid file became setuid-root); 0.20.0 falls back to the numeric ID from the snapshot and warns.
+- `--delete` removes files in the target that are not in the snapshot; with `--target` it needs an `--include` or `--exclude`. Preview it with `--dry-run -vv` first. Before 0.20.0 a directory whose tree could not be loaded (e.g. a missing pack) still had its existing content deleted; 0.20.0 stops deleting for the rest of the run instead.
 - `--verify` re-reads the restored files and checks their content against the snapshot.
 
 ## forget / prune
@@ -170,7 +171,7 @@ restic self-update [--output <path>]
 | Variable | Purpose |
 |----------|---------|
 | `RESTIC_REPOSITORY` | Repository location (e.g. `s3:https://<acc>.r2.cloudflarestorage.com/<bucket>`) |
-| `RESTIC_REPOSITORY_FILE` | File containing the repo location |
+| `RESTIC_REPOSITORY_FILE` | File containing the repo location (an empty file is an error since 0.20.0) |
 | `RESTIC_PASSWORD` | Repository password (avoid in scripts/history) |
 | `RESTIC_PASSWORD_FILE` | File containing the password (mode 600) |
 | `RESTIC_PASSWORD_COMMAND` | Command that prints the password |
@@ -194,14 +195,17 @@ Backend options (`-o`): `s3.region`, `s3.bucket-lookup=auto|dns|path`, `s3.conne
 |------|---------|
 | 0 | success |
 | 1 | fatal error (backup: no snapshot created — includes "every source path is missing") |
+| 2 | Go runtime error |
 | 3 | `backup`: partial — some source data unreadable **or a source path missing**, snapshot still created (missing path ⇒ 3 since 0.19.0; it used to be 0). `forget`: one or more snapshots could **not be removed** (≥0.19.0) — a real failure |
 | 10 | repository does not exist (≥0.17) |
 | 11 | repository locked |
 | 12 | wrong password (≥0.17.1) |
 | 130 | cancelled by SIGINT/SIGTERM (≥0.19.0; SIGINT returned 1 before) |
 
+Treat any exit code not in this table as a failure — restic adds new codes over time.
+
 ## Version notes
 
-- Compression + repository format **v2** require restic **≥ 0.14** (the floor); target **≥ 0.19.1**. 0.19.0 changed exit codes (3 for a missing `backup` path and for a failed `forget`, 130 when cancelled) and made invalid `RESTIC_*` env values fatal; 0.19.1 restored the `snapshots --latest <n>` grouping, skips inaccessible `backup` paths and refuses a `mount` over the repository directory.
+- Compression + repository format **v2** require restic **≥ 0.14** (the floor); target **≥ 0.20.0**. 0.20.0 fixes two `restore` security issues (`--ownership-by-name` falling back to root, writing through a symlink outside the target), stops `restore --delete` from emptying a directory whose tree cannot be loaded, reads snapshots that older `repair snapshots` runs left with empty directories (0.19.x failed with `error decoding tree`), and rejects an empty `RESTIC_REPOSITORY_FILE` instead of using the current directory. 0.19.0 changed exit codes (3 for a missing `backup` path and for a failed `forget`, 130 when cancelled) and made invalid `RESTIC_*` env values fatal; 0.19.1 restored the `snapshots --latest <n>` grouping, skips inaccessible `backup` paths and refuses a `mount` over the repository directory.
 - Exit codes 10 / 11 / 12 were added in 0.17.x; older binaries return 1.
 - Use `restic repair index`; the former index-rebuild command is deprecated (see *repair* above).
