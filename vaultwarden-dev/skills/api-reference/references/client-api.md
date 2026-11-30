@@ -1,6 +1,6 @@
 # Vaultwarden Client API — Route Tables
 
-Source: route macros in `src/api/core/{accounts,ciphers,folders,organizations,sends,emergency_access,events}.rs`, Vaultwarden 1.37.4. Every path is under `/api` and needs `Authorization: Bearer <access_token>` unless marked otherwise. Bodies are JSON with camelCase keys.
+Source: route macros in `src/api/core/{accounts,ciphers,folders,organizations,sends,emergency_access,events}.rs`, Vaultwarden 1.37.5. Every path is under `/api` and needs `Authorization: Bearer <access_token>` unless marked otherwise. Bodies are JSON with camelCase keys.
 
 Contents: [Account and devices](#account-and-devices) · [Sync and ciphers](#sync-and-ciphers-items) · [Folders](#folders) · [Organizations and collections](#organizations-and-collections) · [Members](#members) · [Groups](#groups-only-with-org_groups_enabledtrue) · [Policies](#policies) · [Events](#events-only-with-org_events_enabledtrue) · [Sends and emergency access](#sends-and-emergency-access) · [Misc](#misc)
 

@@ -22,7 +22,7 @@ Then run `/vaultwarden-dev:check-version` for a verdict on the CLI/server pair. 
 
 ## Version coupling
 
-Most "right password, still rejected" reports are a client/server version mismatch: `bw` 2026.9.x needs Vaultwarden 1.37.4+ (older servers answer 404 on `key-management/user-key-id`), 2026.8 clients need 1.37.2+, 2026.7 clients 1.37.0+, and Vaultwarden 1.37.4+ rejects outdated CLIs that still call the removed `/api/accounts/prelogin`. Full table and what to pin per server version: [references/version-matrix.md](references/version-matrix.md). Upgrade the server first, then the clients, and read the release notes at https://github.com/dani-garcia/vaultwarden/releases before each upgrade.
+Most "right password, still rejected" reports are a client/server version mismatch: `bw` 2026.9 and newer need Vaultwarden 1.37.4+ (older servers answer 404 on `key-management/user-key-id`), 2026.8 clients need 1.37.2+, 2026.7 clients 1.37.0+, and Vaultwarden 1.37.4+ rejects outdated CLIs that still call the removed `/api/accounts/prelogin`. Full table and what to pin per server version: [references/version-matrix.md](references/version-matrix.md). Upgrade the server first, then the clients, and read the release notes at https://github.com/dani-garcia/vaultwarden/releases before each upgrade.
 
 ## Login and token errors
 
@@ -71,7 +71,7 @@ If **every** user trips limits at once, the reverse proxy is not forwarding the 
 | groups missing, import skips groups | `ORG_GROUPS_ENABLED=false` | enable (restart-only) |
 | events endpoint empty | `ORG_EVENTS_ENABLED=false` | enable (restart-only); history starts then |
 | Bitwarden Public API calls 404 (`/api/public/members`, …) | Vaultwarden implements only `/api/public/organization/import` | use the client API routes instead |
-| `bws` / Secrets Manager does not work | not implemented in Vaultwarden | use items with custom fields via `bw` |
+| `bws`, `bw sm` (CLI 2026.11.1+) / Secrets Manager does not work | not implemented in Vaultwarden | use items with custom fields via `bw` |
 
 ## Clients and sync
 
@@ -83,12 +83,14 @@ If **every** user trips limits at once, the reverse proxy is not forwarding the 
 | `bw` TLS errors with a private CA | Node does not trust it | `export NODE_EXTRA_CA_CERTS=<ca.pem>`; keep TLS verification on — with it off, anyone on the path can capture the master-password hash and session |
 | `bw sync` hangs | large vault or a stuck proxy connection | retry with `BITWARDENCLI_DEBUG=true` (prints tokens — keep the output private) |
 | `bw` still talks to the old server | config is per data dir | `bw logout`, `bw config server <url>`, log in again; use `BITWARDENCLI_APPDATA_DIR` per server |
+| `bw create item` (or any client) gets 422 `Invalid key cipher` after the account encryption key was rotated | the server keeps the key id from before the rotation (1.37.4–1.37.5, issue #7927; fixed on `main`, not yet released) | operator: stop the server, back up the database, run `UPDATE users SET key_id = NULL WHERE email = '<user-email>';`, start; the next login stores the new id |
 
 ## Server state after an upgrade or restore
 
 - "0 users" after an upgrade: the container started with an empty or wrong data volume (the folder `DATA_FOLDER` points at) — check the mount before anything else; do not create new accounts.
 - After restoring `db.sqlite3`, delete a stale `db.sqlite3-wal` from the old run before starting, or the restore is partly undone.
 - 503 errors: the DB pool is exhausted or the database is unreachable; check `DATABASE_URL` and `DATABASE_MAX_CONNS`.
+- Server exits at startup after the upgrade to 1.37.5: config values are now type- and range-checked, so a negative or too large number (above 65535 for `LOGIN_RATELIMIT_MAX_BURST`, `TRASH_AUTO_DELETE_DAYS`, `EVENTS_DAYS_RETAIN`, `SMTP_TIMEOUT`; above 255 for `EMAIL_ATTEMPTS_LIMIT`), a rate-limit or database timeout below 1, `DATABASE_MIN_CONNS` above `DATABASE_MAX_CONNS`, or an invalid cron in `DUO_CONTEXT_PURGE_SCHEDULE` / `PURGE_INCOMPLETE_SSO_AUTH` stops it. The log names the key; fix it in the environment or in `config.json`.
 
 ## When to escalate
 

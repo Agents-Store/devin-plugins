@@ -10,7 +10,7 @@ There is no official Vaultwarden SDK, and Bitwarden's SDKs (`bitwarden-sdk`, `sd
 | Need | Library | Status (2026-10) |
 |---|---|---|
 | Server admin (users, 2FA, invites) and org members/collections from Python | `python-vaultwarden` (Numberly, Apache-2.0) | 1.1.2, 2026-05-27; tested upstream up to Vaultwarden 1.34.3 |
-| Vault items, folders, collections as infrastructure-as-code | Terraform provider `maxlaverse/bitwarden` (MPL-2.0) | v0.21.0, 2026-09-30; tested against Vaultwarden 1.33.2 |
+| Vault items, folders, collections as infrastructure-as-code | Terraform provider `maxlaverse/bitwarden` (MPL-2.0) | v0.24.0, 2026-11-25; tested against Vaultwarden 1.33.2; needs Terraform 1.10+ or OpenTofu 1.12+ |
 
 Neither is tested against 1.37.x by its maintainers — run a read-only call against the target server before relying on writes, and report breakage to the library's issue tracker (and to this plugin via `/plugin-creator:feedback` where available).
 
@@ -87,7 +87,7 @@ Notes:
 ```hcl
 terraform {
   required_providers {
-    bitwarden = { source = "maxlaverse/bitwarden", version = ">= 0.21.0" }
+    bitwarden = { source = "maxlaverse/bitwarden", version = ">= 0.24.0" }
   }
 }
 

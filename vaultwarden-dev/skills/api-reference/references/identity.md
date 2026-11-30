@@ -1,6 +1,6 @@
 # Vaultwarden Identity — Login, Tokens, Master Password Hash
 
-Source: `src/api/identity.rs`, `src/api/core/accounts.rs`, `src/auth.rs` (Vaultwarden 1.37.4). All requests here are unauthenticated and `application/x-www-form-urlencoded` unless stated.
+Source: `src/api/identity.rs`, `src/api/core/accounts.rs`, `src/auth.rs` (Vaultwarden 1.37.5). All requests here are unauthenticated and `application/x-www-form-urlencoded` unless stated.
 
 ## Prelogin — KDF parameters
 

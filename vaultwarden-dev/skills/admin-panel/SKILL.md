@@ -5,7 +5,7 @@ description: This skill should be used when the user asks to "use the Vaultwarde
 
 # Vaultwarden Admin Panel API
 
-The `/admin` panel is Vaultwarden's own server-administration surface (not part of Bitwarden). It manages accounts across all organizations, server config and SQLite backups. Verified against `src/api/admin.rs`, Vaultwarden 1.37.4.
+The `/admin` panel is Vaultwarden's own server-administration surface (not part of Bitwarden). It manages accounts across all organizations, server config and SQLite backups. Verified against `src/api/admin.rs`, Vaultwarden 1.37.5.
 
 ## Prerequisites
 

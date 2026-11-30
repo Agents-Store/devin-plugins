@@ -1,10 +1,12 @@
 # Vaultwarden Config Keys an Operator Touches
 
-Source: the `make_config!` table in `src/config.rs` (Vaultwarden `main`, 2026-10-07). Environment variable = key in UPPER_CASE; `config.json` / `POST /admin/config` key = snake_case. Any key also accepts a `_FILE` suffix in the environment (`SMTP_PASSWORD_FILE=<secret-file>`).
+Source: the `make_config!` table in `src/config.rs` (Vaultwarden 1.37.5, 2026-11-01). Environment variable = key in UPPER_CASE; `config.json` / `POST /admin/config` key = snake_case. Any key also accepts a `_FILE` suffix in the environment (`SMTP_PASSWORD_FILE=<secret-file>`).
 
 **Precedence:** built-in defaults → `.env` / `ENV_FILE` → process environment → `config.json` (written by the admin page) wins. A value that "does not change" after editing the environment is usually overridden in `config.json`.
 
 **Editable** = can be changed live in the admin page / `POST /admin/config`. **Restart-only** = environment variable plus container restart.
+
+**Validation (1.37.5+):** numeric keys are typed and range-checked — negative or oversized values, rate-limit and database timeouts below 1, and invalid cron schedules stop startup, and `POST /admin/config` refuses them instead of saving.
 
 ## Editable live
 

@@ -39,7 +39,7 @@ Run the unauthenticated probes first — they separate network and proxy problem
 ```bash
 export VW_URL="https://vault.example.com"
 curl -fsS "$VW_URL/alive"                      # JSON date string; also checks the DB connection
-curl -fsS "$VW_URL/api/version"                # Vaultwarden version, e.g. "1.37.4"
+curl -fsS "$VW_URL/api/version"                # Vaultwarden version, e.g. "1.37.5"
 curl -fsS "$VW_URL/api/config" | jq '{version, gitHash, server}'
 ```
 
@@ -54,7 +54,7 @@ bw config server "$VW_URL"           # stores the server; run before the first l
 bw config server                     # prints the configured server
 ```
 
-Match versions before going further — a mismatch shows up later as a misleading "Username or password is incorrect". In short: `bw` 2026.9.x needs Vaultwarden 1.37.4+, and Vaultwarden 1.37.4+ rejects outdated CLIs. Run `/vaultwarden-dev:check-version` for a verdict; the full table and what to pin: [version matrix](../troubleshoot/references/version-matrix.md).
+Match versions before going further — a mismatch shows up later as a misleading "Username or password is incorrect". In short: `bw` 2026.9 and newer need Vaultwarden 1.37.4+, Vaultwarden 1.37.4+ rejects outdated CLIs, and 1.37.5 carries security fixes every server should have. Run `/vaultwarden-dev:check-version` for a verdict; the full table and what to pin: [version matrix](../troubleshoot/references/version-matrix.md).
 
 ## 4. Log in for scripts with the personal API key
 
