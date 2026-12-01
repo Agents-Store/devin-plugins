@@ -353,6 +353,9 @@ def report(ctx, start, end, pivot="CAMPAIGN", fields=None, granularity="ALL"):
     names = [f.strip() for f in (fields or DEFAULT_FIELDS).split(",") if f.strip()]
     if not names or not all(FIELD.fullmatch(f) for f in names):
         raise Refused("fields are a comma list of metric names, such as impressions,clicks")
+    # adAnalytics returns only the fields it is asked for: without these a row has no campaign id and no dates,
+    # and launch diagnose counted 974 live impressions as 0 (2026-12-01).
+    names += [f for f in ("pivotValues", "dateRange") if f not in names]
 
     def day(value):
         return "(year:%d,month:%d,day:%d)" % (value.year, value.month, value.day)

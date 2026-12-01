@@ -124,7 +124,7 @@ Fields used:
 | `runSchedule` | group (start required), campaign | start yes | `start`, `end` in milliseconds | a group's end is required when it carries a `totalBudget` |
 | `campaignGroup` | campaign | yes | the group URN | `urn:li:sponsoredCampaignGroup:{{group.id}}` |
 | `type`, `objectiveType` | campaign | yes | section 1 | `objectiveType` cannot be changed later |
-| `costType`, `unitCost` | campaign | yes | `CPM`, `CPC`, `CPV`; amount and currency | the bid; the amount must stay within the limits of `adBudgetPricing` (section 4) |
+| `costType`, `unitCost` | campaign | yes | `CPM`, `CPC`, `CPV`; amount and currency | the bid; the amount must stay within the limits of `adBudgetPricing` (section 4), and at or below a `totalBudget` (section 7) |
 | `dailyBudget` | campaign | one of the two | budget object | the toolkit checks it against the ceiling and the plan's `budget.daily` |
 | `locale` | campaign | yes | `country`, `language` | the language of the ad |
 | `offsiteDeliveryEnabled` | campaign | yes | `true` or `false` | `false` keeps delivery on LinkedIn only (no Audience Network) |
@@ -134,6 +134,7 @@ Fields used:
 | `distribution` | post | yes (toolkit) | `feedDistribution` `NONE` | otherwise the post would appear on the Company Page: refused |
 | `content` (media id) | post | yes | the image URN | `{{image.image}}` from the upload step |
 | `contentLandingPage`, `contentCallToActionLabel` | post | for a click-through | URL; `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `REGISTER`, `REQUEST_DEMO` and others | the field names are in the post schema; the label list per ad format is UNCONFIRMED: the ad specs page lists Apply, Download, View Quote, Learn More, Sign Up, Subscribe, Register, Join, Attend, Request Demo |
+| `content.media.title`, `content.media.altText` | post | no | text | the headline under the image and the image description; both were accepted on 2026-12-01 |
 | `commentary` | post | yes | text | the introductory text: 150 characters shown, 3,000 maximum (copy limits: `../../ad-copy/references/limits.md`) |
 | `campaign`, `content.reference` | creative | yes | campaign URN; post URN | `/posts` returned `urn:li:share:...` for a dark image post (2026-12-01); the toolkit passes the id through as it came. Removing the plan deletes group, campaign and creative, not the post: the dark post stays hidden on the Page |
 | `intendedStatus` | creative | yes (toolkit) | `DRAFT` at creation | values `ACTIVE`, `PAUSED`, `DRAFT`, `ARCHIVED`, `CANCELED`; the parent campaign's status wins: a creative under a paused campaign does not serve |
@@ -151,7 +152,7 @@ Read calls through `linkedin get`. A value keeps its `(`, `)`, `,` and `:` as ty
 | A place (geo URN) | `python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Alocations -p query=Berlin -p 'locale=(language:en,country:US)'` |
 | Job titles, skills, employers | the same `q=typeahead` call with the facet `titles`, `skills` or `employers` |
 | Audience size | `audienceCounts` takes the same targeting criteria as the campaign; how a nested criteria value is passed in a query is UNCONFIRMED: read the response `message` if it is refused, or read the forecast in Campaign Manager |
-| Allowed budget and bid range | `python3 ads/tools/ads.py linkedin get adBudgetPricing -p q=criteriaV2 -p account=urn:li:sponsoredAccount:{account} ...` returns `dailyBudgetLimits` (min, default, max) and `bidLimits` for the bid type, campaign type, match type and targeting you pass; the exact parameter list is on the pricing page (section 8) |
+| Allowed budget and bid range | `python3 ads/tools/ads.py linkedin get adBudgetPricing -p q=criteriaV2 -p 'account=urn%3Ali%3AsponsoredAccount%3A<ACCOUNT_ID>' -p bidType=CPM -p campaignType=SPONSORED_UPDATES -p matchType=EXACT -p 'targetingCriteria=(include:(and:List((or:(urn%3Ali%3AadTargetingFacet%3Alocations:List(urn%3Ali%3Ageo%3A103644278))),(or:(urn%3Ali%3AadTargetingFacet%3AjobFunctions:List(urn%3Ali%3Afunction%3A8))))))'` returns `bidLimits` (min, max), `suggestedBid` (min, default, max) and `dailyBudgetLimits` (min, default, max). This exact call answered on 2026-12-01 (US, engineering and IT: bid 2 to 300 USD, suggested CPM 66 to 252, daily budget from 10 USD) |
 | Who can act on the account | `python3 ads/tools/ads.py linkedin get adAccountUsers -p q=accounts -p 'accounts=List(urn%3Ali%3AsponsoredAccount%3A<ACCOUNT_ID>)'` (UNCONFIRMED query shape) |
 
 Targeting ids go into `targetingCriteria` as URNs, for example `urn:li:geo:...`, `urn:li:function:...`, `urn:li:seniority:...`. Put the ids you used into `ads/research/audiences.md`.
@@ -196,7 +197,8 @@ The body file of an update is `{"patch": {"$set": {"status": "PAUSED"}}}` (a cre
 
 | Limit | Value |
 |---|---|
-| Daily budget minimum | the one sample page shows 10.00 USD (default 25.00); no fixed minimum is published, and it may differ by currency and targeting: UNCONFIRMED beyond the sample, read `adBudgetPricing` |
+| Daily budget minimum | 10 USD in `dailyBudgetLimits` for a US account on 2026-12-01; no fixed minimum is published and it may differ by currency and targeting: read `adBudgetPricing` |
+| Lifetime budget below the bid | a campaign with `totalBudget` 10 and `unitCost` 70 was created as a draft, and switching it on failed with "totalBudget/amount value 10 cannot be lower than 70.0" (2026-12-01). The toolkit refuses that pair at plan time. A bid far under `suggestedBid` still delivered: 10 USD CPM against a suggested 66 gave about 1,000 impressions in the first hours |
 | Audience | at least 300 members must match the targeting |
 | Reporting | 15,000 rows and no paging per call; 45 million metric values per 5 minutes; performance data is near real time, demographic data 24 to 48 hours late |
 | Application rate limits | not stated on the pages read: UNCONFIRMED; on HTTP 429 slow down |

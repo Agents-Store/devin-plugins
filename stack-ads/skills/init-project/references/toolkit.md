@@ -114,7 +114,7 @@ There is no LinkedIn MCP server: every call goes through these commands. In a pa
 | `linkedin patch PATH --data @FILE [--yes] [--activate]` | Partial update with the body `{"patch": {"$set": {...}}}`, printed until `--yes` is added. |
 | `linkedin delete PATH [--yes]` | Delete a campaign group, a campaign or a creative of the ad account; LinkedIn deletes drafts only. |
 | `linkedin upload-image --file FILE [--yes]` | Register and upload an image for the Company Page; prints the image URN. |
-| `linkedin report --start DATE --end DATE [--pivot CAMPAIGN] [--fields LIST] [--granularity ALL] [--format json\|csv] [--out FILE]` | adAnalytics rows of the ad account. `--pivot` is `CAMPAIGN`, `CAMPAIGN_GROUP`, `CREATIVE` or `ACCOUNT`. |
+| `linkedin report --start DATE --end DATE [--pivot CAMPAIGN] [--fields LIST] [--granularity ALL] [--format json\|csv] [--out FILE]` | adAnalytics rows of the ad account. `--pivot` is `CAMPAIGN`, `CAMPAIGN_GROUP`, `CREATIVE` or `ACCOUNT`. Every row carries `id` and the dates: `pivotValues` and `dateRange` are always asked for, since LinkedIn returns only the fields it is asked for. |
 | `linkedin create-test-account [--name NAME] [--currency CODE] [--yes]` | Create the one test ad account of the app; it never serves and is never billed. |
 
 ## Creative generation

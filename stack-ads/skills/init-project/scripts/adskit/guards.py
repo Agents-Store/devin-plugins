@@ -574,6 +574,14 @@ def _linkedin_money(item, where, config):
 LINKEDIN_OBJECTIVE_FIXES = {"WEBSITE_VISITS": "WEBSITE_VISIT", "VIDEO_VIEWS": "VIDEO_VIEW"}
 
 
+def _linkedin_amount(money):
+    """The number in a LinkedIn money object, or None when it is absent or not a number."""
+    try:
+        return float(money["amount"])
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
 def linkedin_request(method, path, body, config, activate=False, plan=False, account=None):
     """Judge a LinkedIn write. method: POST (create), PARTIAL_UPDATE (patch) or DELETE.
 
@@ -630,6 +638,11 @@ def linkedin_request(method, path, body, config, activate=False, plan=False, acc
         if body.get(field) != "DRAFT" or any(value != "DRAFT" for value in statuses):
             raise Refused("%s would be created with %s %r" % (route, field, body.get(field)),
                           "create it with \"%s\": \"DRAFT\" and switch it on with launch activate" % field)
+        total, bid = _linkedin_amount(body.get("totalBudget")), _linkedin_amount(body.get("unitCost"))
+        if total is not None and bid is not None and total < bid:
+            raise Refused("the totalBudget %s is lower than the bid unitCost %s: LinkedIn creates the draft and then refuses "
+                          "to switch it on (\"cannot be lower than\", seen on 2026-12-01)" % (total, bid),
+                          "lower unitCost to the totalBudget or below, or raise totalBudget")
         wrong = body.get("objectiveType")
         if wrong in LINKEDIN_OBJECTIVE_FIXES:
             raise Refused("LinkedIn refuses objectiveType %r: \"is not an enum symbol\" (422, seen on 2026-12-01)" % wrong,
