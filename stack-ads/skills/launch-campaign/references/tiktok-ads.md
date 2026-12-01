@@ -59,7 +59,7 @@ Identity (who the ad appears to be posted by):
 
 A freshly generated video has no TikTok post, so it cannot be a Spark post. Choose in this order:
 
-1. Push it from a linked account: `identity_type` `TT_USER` or `BC_AUTH_TT` with the uploaded `video_id`. The official pages confirm this push for Smart+ only; for the manual flow it is unverified, and the sample plan of section 3 uses it. If `ad/create/` returns code 40002, use option 2.
+1. Push it from a linked account: `identity_type` `TT_USER` or `BC_AUTH_TT` with the uploaded `video_id`. The official pages confirm this push for Smart+ only. For the manual flow it was verified live on 2026-12-01 with `BC_AUTH_TT` (a Business Center account whose identity reads `can_push_video` true, plus its `identity_authorized_bc_id`); `TT_USER` was not tried. The sample plan of section 3 uses it. If `ad/create/` returns code 40002, use option 2.
 2. Publish the video on the TikTok account, have the account holder create an authorization code (post menu, Ad settings, Ad authorization, duration, copy), apply it, then create the ad with `AUTH_CODE` and `tiktok_item_id`.
 
 No linked account yet (the identity list holds no `TT_USER` and no `BC_AUTH_TT` entry): link one before you plan an ad for TikTok placement. On the MCP route `tiktok_identity_connect_ui` (advertiser id and Business Center id) returns an authorization address in `bc_auth_qr_code`; the owner of the TikTok account opens it on the phone that runs the TikTok app, or scans it as a QR code, and approves. The account then shows among the Business Center assets (`bc_asset_admin_get`, `asset_type` `TT_ACCOUNT`) and is still missing from the identity list until it is linked to the ad account: `bc_asset_advertiser_assign` with `bc_id`, `advertiser_id`, `asset_id` and `asset_type` `TT_ACCOUNT`, a write, so show it to the user first. After that `identity_get` with `identity_type` `BC_AUTH_TT` and `identity_authorized_bc_id` returns the account with `can_push_video` and `can_pull_video`.
@@ -72,7 +72,7 @@ Pixel (required when the goal is `CONVERT` or `VALUE`, not allowed otherwise): `
 
 ## 3. Manual flow: traffic plan
 
-Save as `ads/launch/tiktok-traffic.json`. Replace every `<...>` value and the texts. The campaign and ad group bodies below were created disabled and deleted on a live ad account on 2026-11-22; the upload and ad steps were not. Campaign, ad group and ad carry `operation_status` `DISABLE`; the toolkit refuses anything else. `advertiser_id` is added automatically. Paths in `file` are relative to the project root.
+Save as `ads/launch/tiktok-traffic.json`. Replace every `<...>` value and the texts. The campaign and ad group bodies below were created disabled and deleted on a live ad account on 2026-11-22; on 2026-12-01 the whole plan ran through the toolkit (both uploads, campaign, ad group, ad; plan, apply, status, diagnose, rollback with removal), with a `BC_AUTH_TT` identity in the ad step. Campaign, ad group and ad carry `operation_status` `DISABLE`; the toolkit refuses anything else. `advertiser_id` is added automatically. Paths in `file` are relative to the project root.
 
 ```json
 {
@@ -129,7 +129,7 @@ Save as `ads/launch/tiktok-traffic.json`. Replace every `<...>` value and the te
 }
 ```
 
-The ad step pushes an uploaded video with a `TT_USER` identity, which is unverified for the manual flow (section 2, option 1): if the step fails with code 40002, switch that step to the authorization-code route.
+The ad step pushes an uploaded video from a linked account (section 2, option 1). With `BC_AUTH_TT` add `"identity_authorized_bc_id": "<BC_ID>"` next to `identity_id`; that form was verified live on 2026-12-01, the `TT_USER` form was not. If the step fails with code 40002, switch it to the authorization-code route.
 
 Fields used:
 

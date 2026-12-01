@@ -216,7 +216,7 @@ Sales or leads that happen outside the site (a CRM, a phone call) reach Google a
 
 1. In the Cloud project of the OAuth client: `https://console.cloud.google.com/apis/library/datamanager.googleapis.com` > **Enable**. Without it the upload answers `SERVICE_DISABLED`.
 2. **Google Auth platform** > **Data Access** > **Add or remove scopes** > **Manually add scopes**: `https://www.googleapis.com/auth/datamanager` > **Add to table** > **Update** > **Save**. It is a sensitive scope: the "unverified app" warning of Step 3 applies.
-3. Log in again with all three scopes, with the login that has Admin or Standard access to the Google Ads account; the new refresh token replaces the old one in `ads/.env`:
+3. Log in again with all three scopes, with the login that has Admin or Standard access to the Google Ads account; the new refresh token replaces the old one in `ads/.env`. That is often not the login that owns the Cloud project: the account chooser lists both, and a token from the project's login answers `NOT_ADS_USER` on every Google Ads call (seen on 2026-11-30). If Google answers "try again in 1 day" at sign-in (seen on 2026-11-29), wait and repeat with the same login; do not switch to the project's login:
 
 ```bash
 python3 ads/tools/ads.py google login --scopes ads,gsc,datamanager
@@ -228,7 +228,7 @@ python3 ads/tools/ads.py google login --scopes ads,gsc,datamanager
 python3 ads/tools/ads.py google search --query "SELECT conversion_action.id, conversion_action.name, conversion_action.type FROM conversion_action WHERE conversion_action.status = 'ENABLED'"
 ```
 
-Then `google upload-conversions` (toolkit reference). Docs: `https://developers.google.com/data-manager/api/devguides/events/google-ads/offline`
+Then `google upload-conversions` (toolkit reference). Without `--yes` it only asks Google to check the rows: on 2026-12-01 a row with a real click id and an order id was accepted for a `WEBPAGE` action that way, and nothing was recorded. Docs: `https://developers.google.com/data-manager/api/devguides/events/google-ads/offline`
 
 ## Verify
 

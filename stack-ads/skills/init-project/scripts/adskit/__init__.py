@@ -1,3 +1,3 @@
 """adskit: the toolkit behind the stack-ads plugin. Standard library only."""
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"

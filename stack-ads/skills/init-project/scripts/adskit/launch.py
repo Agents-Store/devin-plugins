@@ -903,10 +903,12 @@ def status(ctx, path):
                                            "WHERE campaign.resource_name = '%s'" % item["id"])
                 info = found[0].get("campaign", {}) if found else {}
                 row.update({"name": info.get("name"), "status": info.get("status"), "primary_status": info.get("primaryStatus")})
-            elif item["platform"] == "tiktok" and item["type"] == "campaign" and not item.get("smart_plus"):
-                data = tiktok.get(ctx, "campaign/get", {"filtering": {"campaign_ids": [item["id"]]}})
+            elif item["platform"] == "tiktok" and item["type"] in SWITCHED["tiktok"] and not item.get("smart_plus"):
+                # campaign/get, adgroup/get and ad/get filter by <type>_ids and name the object <type>_name (live 2026-12-01).
+                kind = item["type"]
+                data = tiktok.get(ctx, "%s/get" % kind, {"filtering": {"%s_ids" % kind: [item["id"]]}})
                 info = (data.get("list") or [{}])[0]
-                row.update({"name": info.get("campaign_name"), "status": info.get("operation_status"),
+                row.update({"name": info.get("%s_name" % kind), "status": info.get("operation_status"),
                             "secondary_status": info.get("secondary_status")})
             elif item["platform"] == "linkedin" and item["type"] in SWITCHED["linkedin"]:
                 info = linkedin.get(ctx, linkedin.object_path(item["type"], item["id"]))
