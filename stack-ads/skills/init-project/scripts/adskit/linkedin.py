@@ -34,7 +34,8 @@ HINTS = {
     400: "compare the body with the field table of the endpoint; a DRAFT object postpones some checks until it is switched on",
     401: "the access token is invalid, expired or revoked: run %s again" % LOGIN,
     403: "the app has no Advertising API access for this call, the signed-in member has no suitable role on the ad "
-         "account, or the ad account was not added to the app in the developer portal",
+         "account, or the ad account was not added to the app in the developer portal (Products, Advertising API: "
+         "the test ad account has to be added there too)",
     404: "the object does not exist, or it belongs to another ad account",
     426: "this LinkedIn-Version is no longer supported: set api.linkedin in ads/config.json to a newer version",
     429: "too many requests for this app: slow down and retry later",
@@ -158,7 +159,7 @@ def login_exchange(ctx, redirect_url):
     if refresh:
         out["note"] = "the access token is renewed with the refresh token when it runs out"
     else:
-        # UNCONFIRMED: whether an app on the Development tier ever gets a refresh token; LinkedIn documents them for approved partners.
+        # A Development-tier app got a refresh token on 2026-12-01; this branch is for an app that does not.
         out["note"] = "no refresh token was issued: run %s again before %s (the access token lasts 60 days)" % (LOGIN, expires)
     return out
 

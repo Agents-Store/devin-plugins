@@ -570,6 +570,10 @@ def _linkedin_money(item, where, config):
     return number
 
 
+# The campaigns page lists these spellings; the API answers 422 "is not an enum symbol" (2026-12-01).
+LINKEDIN_OBJECTIVE_FIXES = {"WEBSITE_VISITS": "WEBSITE_VISIT", "VIDEO_VIEWS": "VIDEO_VIEW"}
+
+
 def linkedin_request(method, path, body, config, activate=False, plan=False, account=None):
     """Judge a LinkedIn write. method: POST (create), PARTIAL_UPDATE (patch) or DELETE.
 
@@ -626,12 +630,20 @@ def linkedin_request(method, path, body, config, activate=False, plan=False, acc
         if body.get(field) != "DRAFT" or any(value != "DRAFT" for value in statuses):
             raise Refused("%s would be created with %s %r" % (route, field, body.get(field)),
                           "create it with \"%s\": \"DRAFT\" and switch it on with launch activate" % field)
+        wrong = body.get("objectiveType")
+        if wrong in LINKEDIN_OBJECTIVE_FIXES:
+            raise Refused("LinkedIn refuses objectiveType %r: \"is not an enum symbol\" (422, seen on 2026-12-01)" % wrong,
+                          "write %r; the field table of the campaigns page spells it wrongly" % LINKEDIN_OBJECTIVE_FIXES[wrong])
     elif method == "POST" and base == "posts":
         summary["creates"] = "post"
         distribution = body.get("distribution")
         if not (isinstance(distribution, dict) and distribution.get("feedDistribution") == "NONE"):
             raise Refused("this post would appear on the Company Page: it needs \"distribution\": {\"feedDistribution\": \"NONE\"}",
                           "an ad creative uses a sponsored (dark) post that no feed shows")
+        context = body.get("adContext")
+        if isinstance(context, dict) and "dscAdType" in context:
+            raise Refused("adContext.dscAdType is read-only: LinkedIn refuses a create that carries it (422, seen on 2026-12-01)",
+                          "leave dscAdType out of the post body")
     elif base == "images" and route.endswith("?action=initializeUpload"):
         summary["creates"] = "image"
     elif any(value not in LINKEDIN_OFF for value in statuses):

@@ -101,11 +101,11 @@ Targeting is a set of facets, each a list of URNs: `locations`, `jobFunctions`, 
 
 ```bash
 python3 ads/tools/ads.py linkedin get adTargetingFacets
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:jobFunctions
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:seniorities
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:staffCountRanges
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p facet=urn:li:adTargetingFacet:locations -p query=Berlin -p 'locale=(language:en,country:US)'
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p facet=urn:li:adTargetingFacet:titles -p query='marketing manager' -p 'locale=(language:en,country:US)'
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3AjobFunctions
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Aseniorities
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3AstaffCountRanges
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Alocations -p query=Berlin -p 'locale=(language:en,country:US)'
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Atitles -p query='marketing manager' -p 'locale=(language:en,country:US)'
 ```
 
 | Need | Facet | Notes |

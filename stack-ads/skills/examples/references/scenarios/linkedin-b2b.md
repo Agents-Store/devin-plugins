@@ -30,9 +30,9 @@ The first call prints the request and sends nothing; the second creates the acco
 The audience of the brief is marketing managers and directors in the United States at companies of 51 to 500 people. The facets are resolved at launch time:
 
 ```bash
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:jobFunctions
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:seniorities
-python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:staffCountRanges
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3AjobFunctions
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Aseniorities
+python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3AstaffCountRanges
 ```
 
 Location, job function and seniority go into the plan; company size is left out for the first run, because three facets keep the audience far above the 300-member minimum. The ids are written to `ads/research/audiences.md` with the date.
@@ -43,7 +43,7 @@ Three introductory texts of 150 characters or less with the hook first, three he
 
 ## 5. Plan, dry run, apply (`launch-campaign`)
 
-The plan follows the LinkedIn reference, section 3: image upload, a draft campaign group, a draft campaign (`WEBSITE_VISITS`, 20 USD a day, a one-week schedule), a dark post and a creative with `"intendedStatus": "DRAFT"`.
+The plan follows the LinkedIn reference, section 3: image upload, a draft campaign group, a draft campaign (`WEBSITE_VISIT`, 20 USD a day, a one-week schedule), a dark post and a creative with `"intendedStatus": "DRAFT"`.
 
 ```bash
 python3 ads/tools/ads.py launch plan --file ads/launch/us_linkedin_visits_202612.json

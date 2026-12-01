@@ -32,8 +32,10 @@ Flow, by campaign objective (`objectiveType`):
 
 | Objective | In this reference | Note |
 |---|---|---|
-| `WEBSITE_VISITS` | yes, section 3 | single image, cost per thousand impressions or per click |
-| `BRAND_AWARENESS`, `ENGAGEMENT`, `VIDEO_VIEWS` | same bodies, other `objectiveType` and `costType` | video needs the video upload route, which the toolkit does not wrap: UNCONFIRMED how to send it |
+| `WEBSITE_VISIT` | yes, section 3 | single image, cost per thousand impressions or per click |
+| `BRAND_AWARENESS`, `ENGAGEMENT`, `VIDEO_VIEW` | same bodies, other `objectiveType` and `costType` | video needs the video upload route, which the toolkit does not wrap: UNCONFIRMED how to send it |
+
+Spelling: the field table of LinkedIn's campaigns page lists `WEBSITE_VISITS` and `VIDEO_VIEWS`, but the API refuses them (422 "is not an enum symbol", 2026-12-01); the combinations page and the API use `WEBSITE_VISIT` and `VIDEO_VIEW`. The toolkit refuses the plural forms before the call.
 | `LEAD_GENERATION` | no | needs a Lead Gen Form on the creative (`leadgenCallToAction`) |
 | `WEBSITE_CONVERSIONS` | no | needs conversions defined in Campaign Manager and the Insight Tag on the site |
 | `JOB_APPLICANTS` | no | job ads need Talent Solutions |
@@ -45,7 +47,7 @@ Campaign `type` here is `SPONSORED_UPDATES` (Sponsored Content, shown in the fee
 | Check | Rule |
 |---|---|
 | API version | The toolkit sends `LinkedIn-Version` from `api.linkedin` in `ads/config.json` (`202611` by default). LinkedIn supports each monthly version for at least a year; Marketing version 202601 ends on 2027-01-15. A missing or sunset version is an error (HTTP 426 on a sunset version: UNCONFIRMED code) |
-| Sign-in | The access token lasts 60 days. `linkedin login` stores it with its expiry date, and the refresh token when LinkedIn issues one (UNCONFIRMED for the Development tier). Without one, run `linkedin login` again before the date it printed; the toolkit stops with that message once the date has passed |
+| Sign-in | The access token lasts 60 days. `linkedin login` stores it with its expiry date, and the refresh token when LinkedIn issues one (a Development-tier app got one on 2026-12-01). Without one, run `linkedin login` again before the date it printed; the toolkit stops with that message once the date has passed |
 | App access | The app must have the Advertising API product, and the ad account must be added to it: developer portal, Products tab, View Ad Accounts. The Development tier lets an app read any ad account and edit up to 5; the Standard tier removes the limit |
 | Roles | The member who signed in needs `CAMPAIGN_MANAGER` or higher on the ad account (`CREATIVE_MANAGER` cannot create campaigns, `VIEWER` only reads), and `ADMINISTRATOR` or `DIRECT_SPONSORED_CONTENT_POSTER` on the Company Page to post |
 | Account | `LINKEDIN_AD_ACCOUNT_ID` is the ad account; write `{account}` in a path, `{account_urn}` where a body names the account, `{organization_urn}` for the Company Page. A path or body that names another ad account is refused. `linkedin get adAccounts/{account}` returns `name`, `currency`, `status`, `servingStatuses`, `test` |
@@ -56,7 +58,7 @@ Campaign `type` here is `SPONSORED_UPDATES` (Sponsored Content, shown in the fee
 
 ## 3. Plan: single image ad for website visits
 
-Save as `ads/launch/linkedin-visits.json`. Replace the texts, the file and the targeting ids (section 4). The campaign and creative bodies follow the field tables of the official pages and were not run against a live account. Times are milliseconds since 1970 (UTC): 1796601600000 is 2026-12-07 00:00 and 1797206400000 is 2026-12-14 00:00. Paths in `file` are relative to the project root.
+Save as `ads/launch/linkedin-visits.json`. Replace the texts, the file and the targeting ids (section 4). This plan ran on a test ad account on 2026-12-01 (upload, group, campaign, post, creative, all drafts; status, diagnose, removal) after two corrections now in it: `WEBSITE_VISIT`, and no `dscAdType`. Times are milliseconds since 1970 (UTC): 1796601600000 is 2026-12-07 00:00 and 1797206400000 is 2026-12-14 00:00. Paths in `file` are relative to the project root.
 
 ```json
 {
@@ -81,7 +83,7 @@ Save as `ads/launch/linkedin-visits.json`. Replace the texts, the file and the t
        "name": "Demo website visits",
        "status": "DRAFT",
        "type": "SPONSORED_UPDATES",
-       "objectiveType": "WEBSITE_VISITS",
+       "objectiveType": "WEBSITE_VISIT",
        "costType": "CPM",
        "unitCost": {"amount": "30.00", "currencyCode": "USD"},
        "dailyBudget": {"amount": "20.00", "currencyCode": "USD"},
@@ -95,7 +97,7 @@ Save as `ads/launch/linkedin-visits.json`. Replace the texts, the file and the t
     {"id": "post", "do": "linkedin.post",
      "with": {"path": "posts", "body": {
        "author": "{organization_urn}",
-       "adContext": {"dscAdAccount": "{account_urn}", "dscAdType": "STANDARD", "dscStatus": "ACTIVE"},
+       "adContext": {"dscAdAccount": "{account_urn}", "dscStatus": "ACTIVE"},
        "commentary": "Your introductory text, up to 150 characters",
        "visibility": "PUBLIC",
        "distribution": {"feedDistribution": "NONE", "thirdPartyDistributionChannels": []},
@@ -128,25 +130,25 @@ Fields used:
 | `offsiteDeliveryEnabled` | campaign | yes | `true` or `false` | `false` keeps delivery on LinkedIn only (no Audience Network) |
 | `politicalIntent` | campaign | yes | `POLITICAL`, `NOT_POLITICAL`, `NOT_DECLARED` | a legal statement of the advertiser: ask the user, never fill it in from a sample |
 | `targetingCriteria` | campaign | yes | facets in `include`, optional `exclude` | facets within one `or` are alternatives, the `and` entries all must hold; at least 300 members must match (section 7) |
-| `author`, `adContext` | post | yes | organization URN; `dscAdAccount`, `dscAdType`, `dscStatus` | `dscStatus` `ACTIVE` means the content can be served; `dscAdType` `STANDARD` for an image is UNCONFIRMED (the official example shows `VIDEO`) |
+| `author`, `adContext` | post | yes | organization URN; `dscAdAccount`, `dscStatus` | `dscStatus` `ACTIVE` means the content can be served. `dscAdType` is read-only: a create that carries it is refused (422, 2026-12-01), and the toolkit refuses it first |
 | `distribution` | post | yes (toolkit) | `feedDistribution` `NONE` | otherwise the post would appear on the Company Page: refused |
 | `content` (media id) | post | yes | the image URN | `{{image.image}}` from the upload step |
 | `contentLandingPage`, `contentCallToActionLabel` | post | for a click-through | URL; `LEARN_MORE`, `SIGN_UP`, `DOWNLOAD`, `REGISTER`, `REQUEST_DEMO` and others | the field names are in the post schema; the label list per ad format is UNCONFIRMED: the ad specs page lists Apply, Download, View Quote, Learn More, Sign Up, Subscribe, Register, Join, Attend, Request Demo |
 | `commentary` | post | yes | text | the introductory text: 150 characters shown, 3,000 maximum (copy limits: `../../ad-copy/references/limits.md`) |
-| `campaign`, `content.reference` | creative | yes | campaign URN; post URN | `urn:li:share` or `urn:li:ugcPost`: which one `/posts` returns is UNCONFIRMED, the toolkit passes the id through as it came |
+| `campaign`, `content.reference` | creative | yes | campaign URN; post URN | `/posts` returned `urn:li:share:...` for a dark image post (2026-12-01); the toolkit passes the id through as it came. Removing the plan deletes group, campaign and creative, not the post: the dark post stays hidden on the Page |
 | `intendedStatus` | creative | yes (toolkit) | `DRAFT` at creation | values `ACTIVE`, `PAUSED`, `DRAFT`, `ARCHIVED`, `CANCELED`; the parent campaign's status wins: a creative under a paused campaign does not serve |
 
 Rules the toolkit enforces on every step: nothing is created but a draft, a dark post and a creative of the plan's own campaign; a plan never changes or removes what exists; a body names no ad account but the one in `ads/.env`; a campaign without a budget of its own needs a group `totalBudget` (and lifetime budgets need the ceiling).
 
 ## 4. Look-ups
 
-Read calls through `linkedin get`. A value keeps its `(`, `)`, `,` and `:` as typed; a URN inside `List(...)` is written with `%3A` for its colons.
+Read calls through `linkedin get`. A value keeps its `(`, `)`, `,` and `:` as typed, so write every URN value with `%3A` for its colons: `facet=urn:li:adTargetingFacet:jobFunctions` with raw colons was refused (400 `ILLEGAL_ARGUMENT`, 2026-12-01), the `%3A` form answered.
 
 | Need | Call |
 |---|---|
 | Which facets exist | `python3 ads/tools/ads.py linkedin get adTargetingFacets` |
-| Job functions, seniorities, industries, company size ranges | `python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn:li:adTargetingFacet:jobFunctions` (also `seniorities`, `industries`, `staffCountRanges`) |
-| A place (geo URN) | `python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p facet=urn:li:adTargetingFacet:locations -p query=Berlin -p 'locale=(language:en,country:US)'` |
+| Job functions, seniorities, industries, company size ranges | `python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=adTargetingFacet -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3AjobFunctions` (also `seniorities`, `industries`, `staffCountRanges`); for example Marketing is `urn:li:function:15` |
+| A place (geo URN) | `python3 ads/tools/ads.py linkedin get adTargetingEntities -p q=typeahead -p queryVersion=QUERY_USES_URNS -p facet=urn%3Ali%3AadTargetingFacet%3Alocations -p query=Berlin -p 'locale=(language:en,country:US)'` |
 | Job titles, skills, employers | the same `q=typeahead` call with the facet `titles`, `skills` or `employers` |
 | Audience size | `audienceCounts` takes the same targeting criteria as the campaign; how a nested criteria value is passed in a query is UNCONFIRMED: read the response `message` if it is refused, or read the forecast in Campaign Manager |
 | Allowed budget and bid range | `python3 ads/tools/ads.py linkedin get adBudgetPricing -p q=criteriaV2 -p account=urn:li:sponsoredAccount:{account} ...` returns `dailyBudgetLimits` (min, default, max) and `bidLimits` for the bid type, campaign type, match type and targeting you pass; the exact parameter list is on the pricing page (section 8) |

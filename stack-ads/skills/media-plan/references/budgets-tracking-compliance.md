@@ -102,9 +102,9 @@ Pair the objective with a goal that matches the tracked event. The pairings belo
 | TikTok | `REACH` | `REACH`, `SHOW` (CPM) | - |
 | TikTok | `VIDEO_VIEWS` | `ENGAGED_VIEW`, `ENGAGED_VIEW_FIFTEEN` (CPV) | - |
 | TikTok | `APP_PROMOTION` | `INSTALL`, `IN_APP_EVENT` (OCPM) | app tracking |
-| LinkedIn | `WEBSITE_VISITS` | `costType` `CPM` or `CPC` (bid in `unitCost`); `optimizationTargetType` defaults to `NONE` | landing URL |
+| LinkedIn | `WEBSITE_VISIT` | `costType` `CPM` or `CPC` (bid in `unitCost`); `optimizationTargetType` defaults to `NONE` | landing URL |
 | LinkedIn | `BRAND_AWARENESS`, `ENGAGEMENT` | `CPM`; for engagement also `CPC` (UNCONFIRMED which cost types each objective allows) | - |
-| LinkedIn | `VIDEO_VIEWS` | `CPV` | a video asset |
+| LinkedIn | `VIDEO_VIEW` | `CPV` | a video asset |
 | LinkedIn | `LEAD_GENERATION` | `CPM` or `CPC` | a Lead Gen Form on the creative |
 | LinkedIn | `WEBSITE_CONVERSIONS` | `CPM` or `CPC` with conversion optimisation (UNCONFIRMED) | the Insight Tag and a conversion rule |
 | LinkedIn | `JOB_APPLICANTS` | - | LinkedIn job ads: outside this plugin |
@@ -163,7 +163,7 @@ python3 ads/tools/ads.py tiktok get pixel/list/
 | Conversion rules | defined in Campaign Manager, per ad account, with an attribution window; a `WEBSITE_CONVERSIONS` campaign needs one (UNCONFIRMED path); the toolkit creates none |
 | Server events | a Conversions API exists (UNCONFIRMED: not read for this plugin) |
 | Consent | the tag needs the same consent handling as any ad tag for EEA, UK and Switzerland traffic; LinkedIn's own requirements were not read (UNCONFIRMED) |
-| Without tracking | plan `WEBSITE_VISITS` and list the tag as a prerequisite; the report then shows clicks and landing page clicks only |
+| Without tracking | plan `WEBSITE_VISIT` and list the tag as a prerequisite; the report then shows clicks and landing page clicks only |
 
 ## Regional compliance gate
 
