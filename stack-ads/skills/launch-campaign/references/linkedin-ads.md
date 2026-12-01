@@ -34,11 +34,11 @@ Flow, by campaign objective (`objectiveType`):
 |---|---|---|
 | `WEBSITE_VISIT` | yes, section 3 | single image, cost per thousand impressions or per click |
 | `BRAND_AWARENESS`, `ENGAGEMENT`, `VIDEO_VIEW` | same bodies, other `objectiveType` and `costType` | video needs the video upload route, which the toolkit does not wrap: UNCONFIRMED how to send it |
-
-Spelling: the field table of LinkedIn's campaigns page lists `WEBSITE_VISITS` and `VIDEO_VIEWS`, but the API refuses them (422 "is not an enum symbol", 2026-12-01); the combinations page and the API use `WEBSITE_VISIT` and `VIDEO_VIEW`. The toolkit refuses the plural forms before the call.
 | `LEAD_GENERATION` | no | needs a Lead Gen Form on the creative (`leadgenCallToAction`) |
 | `WEBSITE_CONVERSIONS` | no | needs conversions defined in Campaign Manager and the Insight Tag on the site |
 | `JOB_APPLICANTS` | no | job ads need Talent Solutions |
+
+Spelling: the field table of LinkedIn's campaigns page lists `WEBSITE_VISITS` and `VIDEO_VIEWS`, but the API refuses them (422 "is not an enum symbol", 2026-12-01); the combinations page and the API use `WEBSITE_VISIT` and `VIDEO_VIEW`. The toolkit refuses the plural forms before the call.
 
 Campaign `type` here is `SPONSORED_UPDATES` (Sponsored Content, shown in the feed). Others are `TEXT_AD`, `SPONSORED_INMAILS`, `DYNAMIC` and event ads; `CONTENT` is for managed accounts only.
 
