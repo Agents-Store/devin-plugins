@@ -1032,7 +1032,7 @@ def _switch(ctx, doc, path, turn_on, remove, yes):
         label = ", ".join("%s %s" % (item["type"], item["id"]) for item in group)
         finished = list(group)
         try:
-            call()
+            result = call()
         except AdsError as exc:
             if turn_on:
                 raise AdsError("could not enable %s: %s" % (label, exc.message),
@@ -1046,8 +1046,11 @@ def _switch(ctx, doc, path, turn_on, remove, yes):
                 failed.append("%s: %s" % (", ".join("%s %s" % (i["type"], i["id"]) for i in group if i["id"] in refused),
                                           exc.message))
         else:
-            verb = {"deleted": "would delete" if not yes else "deleted"}.get(word, "would set" if not yes else "set")
-            log.append("%s %s%s" % (verb, label, "" if word == "deleted" else ": %s" % word))
+            if word == "deleted" and isinstance(result, dict) and result.get("removed") == "archived":
+                word = "archived"  # LinkedIn archives what has run instead of deleting it
+            verb = {"deleted": "would delete" if not yes else "deleted",
+                    "archived": "would archive" if not yes else "archived"}.get(word, "would set" if not yes else "set")
+            log.append("%s %s%s" % (verb, label, "" if word in ("deleted", "archived") else ": %s" % word))
         if yes and remove and not turn_on:
             for item in finished:
                 append_jsonl(ledger_file(ctx), {"ts": now(), "event": "removed", "plan": name, "platform": platform,

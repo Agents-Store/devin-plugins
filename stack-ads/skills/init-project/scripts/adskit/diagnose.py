@@ -698,9 +698,40 @@ def tiktok_object(audit, ctx, level, item):
                       "fix what the reason names in the creative, then submit the ad for review again")
 
 
+def _tiktok_portfolio_balance(audit, ctx, obj, row):
+    """advertiser/info reports 0 for an account that spends from a shared Payment Portfolio (seen on 2026-12-02, with
+    200 GBP available there): ask the Business Center that owns the account before calling the balance empty."""
+    currency = row.get("currency", "")
+    page = "https://ads.tiktok.com/i18n/account/payment?aadvid=%s" % tiktok.advertiser(ctx)
+    found = None
+    if row.get("owner_bc_id"):
+        try:
+            data = tiktok.get(ctx, "advertiser/balance/get", {"bc_id": row["owner_bc_id"],
+                                                             "filtering": {"keyword": tiktok.advertiser(ctx)}})
+            found = next((r for r in data.get("advertiser_account_list") or []
+                          if str(r.get("advertiser_id")) == str(tiktok.advertiser(ctx))), None)
+        except AdsError:
+            found = None  # the token may lack the Business Center finance permission
+    if found is not None:
+        valid = float(found.get("valid_account_balance") or 0)
+        detail = "available %s %s through the Business Center" % (found.get("valid_account_balance"), currency)
+        if found.get("payment_portfolio_type"):
+            detail += " (%s Payment Portfolio)" % found["payment_portfolio_type"].lower()
+        if valid > 0:
+            audit.add("account", obj, "balance", "ok", detail)
+        else:
+            audit.add("account", obj, "balance", "fail", detail, "add balance on %s, with the user's agreement" % page)
+        return
+    audit.add("account", obj, "balance", "warn",
+              "advertiser/info reports balance 0 %s; an account that spends from a shared Payment Portfolio always "
+              "reads 0 here" % currency,
+              "read Available cash balance on %s (or advertiser_balance_get of the TikTok MCP server); add balance only "
+              "if that is 0 too, and ignore this on an invoiced account" % page)
+
+
 def tiktok_audit(audit, ctx, found):
     data = audit.read("account", "account", "status", tiktok.get, ctx, "advertiser/info", {
-        "advertiser_ids": [tiktok.advertiser(ctx)], "fields": ["name", "status", "balance", "currency"]})
+        "advertiser_ids": [tiktok.advertiser(ctx)], "fields": ["name", "status", "balance", "currency", "owner_bc_id"]})
     if data is not None:
         row = (data.get("list") or [{}])[0]
         obj = label("advertiser", tiktok.advertiser(ctx), row.get("name"))
@@ -711,8 +742,7 @@ def tiktok_audit(audit, ctx, found):
                       "open TikTok Ads Manager, Account Center, and clear what blocks the account")
         if row.get("balance") is not None:
             if float(row["balance"]) <= 0:
-                audit.add("account", obj, "balance", "fail", "balance is %s %s" % (row["balance"], row.get("currency", "")),
-                          "top up the balance in TikTok Ads Manager, Billing (ignore this on an invoiced account)")
+                _tiktok_portfolio_balance(audit, ctx, obj, row)
             else:
                 audit.add("account", obj, "balance", "ok", "balance %s %s" % (row["balance"], row.get("currency", "")))
     for level in ("campaign", "adgroup", "ad"):

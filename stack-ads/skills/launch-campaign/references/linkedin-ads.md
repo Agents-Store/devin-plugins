@@ -175,9 +175,11 @@ Verify before activating:
 | Check | How |
 |---|---|
 | State | `launch status --file ...` reads the group, campaign and creative back (`status`, `intendedStatus`, `servingStatuses`) |
-| Review | `linkedin get adAccounts/{account}/creatives/<CREATIVE_URN_ENCODED>` returns `intendedStatus`, `isServing` and the review; the values of the review status are UNCONFIRMED (the toolkit reads APPROVED and REJECTED, anything else as in review). A creative is reviewed once it is switched on; the documentation gives no time |
+| Review | `linkedin get adAccounts/{account}/creatives/<CREATIVE_URN_ENCODED>` returns `intendedStatus`, `isServing` and the review; the toolkit reads APPROVED and REJECTED, anything else as in review. A creative is reviewed once it is switched on; one image ad was APPROVED within about 40 minutes on 2026-12-01 |
 | Audience | the campaign must reach at least 300 members, or LinkedIn does not serve it |
-| Payment | whether a draft can be created before billing is set up is UNCONFIRMED; switching on needs a payment method (Campaign Manager, Billing, Billing setup) |
+| Payment | drafts were created while the account read `servingStatuses` `BILLING_HOLD` (no payment method yet, 2026-12-01); serving needs a payment method (Campaign Manager, Billing, Billing setup), after which the account reads `RUNNABLE` |
+
+Removal (`launch rollback --remove`) deletes what is still a `DRAFT` and archives what has run: a group, a campaign and a creative that had delivered and reached their total budget (`COMPLETED`) took `ARCHIVED` on 2026-12-01. The log says which one happened to each object. The dark post and the uploaded image stay on the Page; nothing serves them.
 
 `launch activate` without `--yes` changes nothing: it prints what would be switched on and the budget of the plan. With `--yes` it starts spend, after the user's explicit yes to the daily budget stated in words. It switches the group, then the campaign, then the creative; the first refusal stops it and names the object. Delivery begins after review: read `launch diagnose` after an hour and again the next day. `launch rollback` pauses what the plan created, creative first (a draft is not paused: it does not serve already); `--remove` deletes what is still a draft and archives the rest (UNCONFIRMED: the documentation names `PENDING_DELETION` for a campaign that is not a draft; check on the test account). The dark post and the uploaded image stay in the Company Page's account: nothing serves them without a creative.
 

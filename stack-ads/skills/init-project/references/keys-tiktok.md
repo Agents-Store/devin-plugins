@@ -133,7 +133,7 @@ python3 ads/tools/ads.py doctor --live --only tiktok
 python3 ads/tools/ads.py tiktok get advertiser/info/ -p 'advertiser_ids=["{advertiser}"]'
 ```
 
-The first makes one read-only call and prints where to get a missing key. The second returns currency, time zone, status and balance of the account; `{advertiser}` is filled from `TIKTOK_ADVERTISER_ID`. Currency is fixed per ad account.
+The first makes one read-only call and prints where to get a missing key. The second returns currency, time zone, status and balance of the account; `{advertiser}` is filled from `TIKTOK_ADVERTISER_ID`. Currency is fixed per ad account. An ad account owned by a Business Center that spends from a shared Payment Portfolio reads `balance` 0 here even when money is available (seen on 2026-12-02 with 200 GBP in the portfolio): read **Available cash balance** on `https://ads.tiktok.com/i18n/account/payment?aadvid=<ADVERTISER_ID>`, or `advertiser_balance_get` of the TikTok MCP server. `launch diagnose` asks the Business Center (`advertiser/balance/get/`) and only warns when that call is not permitted to the token.
 
 ## Before launch
 

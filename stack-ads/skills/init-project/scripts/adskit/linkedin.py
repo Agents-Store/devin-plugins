@@ -407,17 +407,17 @@ def set_status(ctx, kind, ident, status, yes=False):
 def remove(ctx, kind, ident, yes=False):
     """DELETE while the object is a DRAFT; anything that was switched on is archived instead.
 
-    UNCONFIRMED: the research note lists PENDING_DELETION as the status that removes a campaign that is not a draft;
-    ARCHIVED is used here until it is checked on the test ad account.
+    A group, a campaign and a creative that had run were archived on a real ad account on 2026-12-01.
     """
     route, field = object_path(kind, ident), OBJECTS[kind][1]
     if current_status(ctx, kind, ident) == "DRAFT":
         if not yes:
-            return {"dry_run": True, "would": "DELETE %s" % route}
-        return delete(ctx, route, yes=True)
+            return {"dry_run": True, "would": "DELETE %s" % route, "removed": "deleted"}
+        return dict(delete(ctx, route, yes=True) or {}, removed="deleted")
     if not yes:
-        return {"dry_run": True, "would": "set %s to ARCHIVED on %s" % (field, route)}
-    return patch(ctx, route, {"patch": {"$set": {field: "ARCHIVED"}}}, yes=True)
+        return {"dry_run": True, "would": "set %s to ARCHIVED on %s" % (field, route), "removed": "archived"}
+    # A campaign that ran (ACTIVE, PAUSED, COMPLETED) took ARCHIVED on 2026-12-01; it cannot be deleted.
+    return dict(patch(ctx, route, {"patch": {"$set": {field: "ARCHIVED"}}}, yes=True) or {}, removed="archived")
 
 
 def create_test_account(ctx, name=None, currency=None, yes=False):
