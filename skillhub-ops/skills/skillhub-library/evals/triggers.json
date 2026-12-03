@@ -1,0 +1,66 @@
+[
+ {
+  "query": "Publish this skill to our skills library so the whole team can use it",
+  "should_trigger": true
+ },
+ {
+  "query": "Update the release-notes skill in all my projects to the latest version",
+  "should_trigger": true
+ },
+ {
+  "query": "залей skill в библиотеку, он лежит в .claude/skills/release-notes",
+  "should_trigger": true
+ },
+ {
+  "query": "обнови skill во всех проектах из библиотеки",
+  "should_trigger": true
+ },
+ {
+  "query": "How do I give a new colleague a read-only key to the skills registry?",
+  "should_trigger": true
+ },
+ {
+  "query": "what is a shelf in the agents-store skills registry and who can see it",
+  "should_trigger": true
+ },
+ {
+  "query": "add library/code-review-helper@1.4.0 to this project and pin the version",
+  "should_trigger": true
+ },
+ {
+  "query": "Which library skills are installed in this project and is there an update?",
+  "should_trigger": true
+ },
+ {
+  "query": "Create a new skill from scratch that formats commit messages",
+  "should_trigger": false
+ },
+ {
+  "query": "Write a SKILL.md for my deployment checklist and improve its description",
+  "should_trigger": false
+ },
+ {
+  "query": "Publish my npm package to the public registry",
+  "should_trigger": false
+ },
+ {
+  "query": "Run the unit tests of this repository",
+  "should_trigger": false
+ },
+ {
+  "query": "How do I install a Claude Code plugin from a marketplace?",
+  "should_trigger": false
+ },
+ {
+  "query": "Push my branch to GitHub and open a pull request",
+  "should_trigger": false
+ },
+ {
+  "query": "Explain how git rebase works",
+  "should_trigger": false
+ },
+ {
+  "query": "Set up a Chatwoot inbox for support",
+  "should_trigger": false
+ }
+]

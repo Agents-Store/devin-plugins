@@ -1,0 +1,58 @@
+[
+ {
+  "query": "Show me an example of publishing a skill to the shared shelf, step by step",
+  "should_trigger": true
+ },
+ {
+  "query": "Walk me through updating a skill in all projects with a worked scenario",
+  "should_trigger": true
+ },
+ {
+  "query": "Give me a walkthrough of the first setup of the skills library on a new machine",
+  "should_trigger": true
+ },
+ {
+  "query": "what does the client-name refusal look like when I publish a skill? show an example scenario",
+  "should_trigger": true
+ },
+ {
+  "query": "покажи пример, как залить skill в библиотеку шаг за шагом",
+  "should_trigger": true
+ },
+ {
+  "query": "нужен сценарий обновления skill во всех проектах, как в учебном примере",
+  "should_trigger": true
+ },
+ {
+  "query": "Show a worked example where a pinned project moves to a new skill version",
+  "should_trigger": true
+ },
+ {
+  "query": "Publish the skill in .claude/skills/release-notes right now",
+  "should_trigger": false
+ },
+ {
+  "query": "Update every project to the newest skill versions",
+  "should_trigger": false
+ },
+ {
+  "query": "Show me an example of a GitHub Actions workflow for tests",
+  "should_trigger": false
+ },
+ {
+  "query": "Walk me through a Postgres major version upgrade",
+  "should_trigger": false
+ },
+ {
+  "query": "Explain what a shelf is in one sentence",
+  "should_trigger": false
+ },
+ {
+  "query": "Give me a walkthrough of installing Node.js",
+  "should_trigger": false
+ },
+ {
+  "query": "Write an example SKILL.md for a code review skill",
+  "should_trigger": false
+ }
+]

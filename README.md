@@ -11,7 +11,7 @@ git clone <this-repo>
 cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 ```
 
-## Плагины (47)
+## Плагины (48)
 
 | Плагин | Описание | Skills | Agents | Commands | MCP |
 |---|---|---|---|---|---|
@@ -48,6 +48,7 @@ cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 | [sendpulse-ops](./sendpulse-ops) | Sendpulse multi-channel marketing plugin. Manage chatbots (Telegram, WhatsApp, Instagram, Messenger, Viber, TikTok), CRM (contacts, deals, pipelines, boards, ta | 12 | 2 | 15 | ✓ |
 | [seo-dev](./seo-dev) | SEO development plugin for Agents Store. Technical SEO, structured data (JSON-LD), metadata API, Core Web Vitals, sitemaps, and content optimization patterns fo | 10 | 1 | 1 | — |
 | [session-doctor-dev](./session-doctor-dev) | Read-only audit of a Claude Code session: where it runs, what context it loaded, which model and effort it used, the skills it invoked, every HTTP request with  | 2 | 0 | 0 | — |
+| [skillhub-ops](./skillhub-ops) | Operate a SkillHub skills registry with the agents-store CLI: publish a skill from any project folder through the skills repository, keep every project in sync  | 2 | 0 | 5 | — |
 | [sqlalchemy-dev](./sqlalchemy-dev) | SQLAlchemy dev plugin for Agents Store. Typed SQLAlchemy 2.0 style (Mapped, mapped_column, select) with a SQLAlchemy 2.1 section: model definition patterns, rel | 6 | 1 | 0 | — |
 | [stack-ads](./stack-ads) | Paid advertising stack for any project. Researches the product and its market, derives targeting, writes ad copy, generates images, video and voice-over, launch | 11 | 1 | 0 | ✓ |
 | [stack-composable-stack-v1](./stack-composable-stack-v1) | Composable Stack v1 architecture plugin. How PostgreSQL (direct MCP + PostgREST API), NocoDB, n8n, Trigger.dev, and NocoBase (prod + dev sandbox) fit together f | 7 | 1 | 0 | ✓ |
