@@ -182,6 +182,29 @@ def model_env(launch_env, layers, own_env):
     return result
 
 
+EFFORT_ORDER = ("low", "medium", "high", "xhigh", "max")
+
+
+def effort_cap(layers, fam):
+    """Lowest maxEffortLevel any settings file sets for the model family, with that file's scope.
+
+    A model's own modelSettings entry replaces the top-level key inside the same file; "max" sets no cap.
+    """
+    best, best_scope = None, None
+    for layer in layers:
+        data = layer["data"]
+        try:
+            entry = (data.get("modelSettings") or {}).get(fam) or {}
+            level = entry.get("maxEffortLevel") or data.get("maxEffortLevel")
+        except (AttributeError, TypeError):
+            continue
+        if level not in EFFORT_ORDER or level == "max":
+            continue
+        if best is None or EFFORT_ORDER.index(level) < EFFORT_ORDER.index(best):
+            best, best_scope = level, layer["scope"]
+    return best, best_scope
+
+
 def agent_files(ctx):
     found = []
     for scope, base in (("project", os.path.join(ctx.start_dir, ".claude", "agents")),
@@ -225,7 +248,7 @@ def collect_models(ctx):
     new_opus = fam == "opus" and (not version or (int(version.group(1)), int(version.group(2))) >= (5, 5))
     top_scopes = ("managed", "local", "project") if new_opus else SETTINGS_PRECEDENCE
     top_level, top_scope = effective(ctx.layers, lambda d: d.get("effortLevel"), top_scopes)
-    cap, cap_scope = effective(ctx.layers, lambda d: ((d.get("modelSettings") or {}).get(fam) or {}).get("maxEffortLevel"))
+    cap, cap_scope = effort_cap(ctx.layers, fam)
     if "CLAUDE_CODE_EFFORT_LEVEL" in menv:
         effort_source = "CLAUDE_CODE_EFFORT_LEVEL (%s)" % menv["CLAUDE_CODE_EFFORT_LEVEL"]["source"]
     elif t.slash_commands.get("effort"):
