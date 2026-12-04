@@ -430,12 +430,18 @@ tags:
     description: Endpoints related to metrics, including the Client Performance Monitoring feature.
   - name: audit_logs
     description: Endpoints for managing audit log certificates and configuration.
+  - name: ephemeral mode
+    description: Endpoints for logging client-side ephemeral mode audit events.
   - name: recaps
     description: Endpoints for creating and managing AI-powered channel recaps that summarize unread messages.
   - name: scheduled recaps
     description: Endpoints for creating and managing scheduled recaps that run automatically on a configured schedule.
   - name: agents
     description: Endpoints for interacting with AI agents and LLM services.
+  - name: Delivery Tracking
+    description: Endpoints for configuring post delivery audit logging.
+  - name: health
+    description: Endpoints for getting and muting the findings of the server's built-in health checks.
   - name: Playbooks
     description: Playbooks
   - name: PlaybookRuns
@@ -3073,9 +3079,8 @@ paths:
       description: >
         Count the active personal access tokens that violate the configured
         `ServiceSettings.MaximumPersonalAccessTokenLifetimeDays` policy (tokens
-        that never expire or expire beyond the cap). Bot account tokens are
-        exempt and never counted. Returns 0 when no maximum lifetime is
-        configured.
+        that never expire or expire beyond the cap).
+        Returns 0 when no maximum lifetime is configured.
 
 
         __Minimum server version__: 11.1
@@ -3110,9 +3115,9 @@ paths:
         Revoke (hard-delete) every active personal access token that violates
         the configured `ServiceSettings.MaximumPersonalAccessTokenLifetimeDays`
         policy, along with any sessions created from them, and return the number
-        of tokens revoked. Bot account tokens are exempt. The request is
-        rejected with 400 when no maximum lifetime is configured, since there is
-        nothing to revoke. This is irreversible; use
+        of tokens revoked. The request is rejected
+        with 400 when no maximum lifetime is configured, since there is nothing
+        to revoke. This is irreversible; use
         `/users/tokens/non_compliant/count` first to preview the blast radius.
 
 
@@ -6317,62 +6322,6 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-  "/api/v4/teams/{team_id}/import":
-    post:
-      tags:
-        - teams
-      summary: Import a Team from other application
-      description: >
-        Import a team into a existing team. Import users, channels, posts,
-        hooks.
-
-        ##### Permissions
-
-        Must have `permission_import_team` permission.
-      operationId: ImportTeam
-      parameters:
-        - name: team_id
-          in: path
-          description: Team GUID
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file:
-                  description: A file to be uploaded in zip format.
-                  type: string
-                  format: binary
-                filesize:
-                  description: The size of the zip file to be imported.
-                  type: integer
-                importFrom:
-                  description: String that defines from which application the team was
-                    exported to be imported into Mattermost.
-                  type: string
-              required:
-                - file
-                - filesize
-                - importFrom
-      responses:
-        "200":
-          description: JSON object containing a base64 encoded text file of the import logs
-            in its `results` property.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  results:
-                    type: string
-        "400":
-          $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
   "/api/v4/teams/invite/{invite_id}":
@@ -9788,6 +9737,16 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: propertyGroup
+          in: query
+          description: >
+            The name of a single property group whose values should be hydrated onto each post's
+            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
+            unrecognized name, returns 404. There is no support for requesting more than one group
+            per request.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Post retrieval successful
@@ -9806,6 +9765,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       tags:
         - posts
@@ -10072,6 +10033,16 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: propertyGroup
+          in: query
+          description: >
+            The name of a single property group whose values should be hydrated onto each post's
+            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
+            unrecognized name, returns 404. There is no support for requesting more than one group
+            per request.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Post list retrieval successful
@@ -10085,6 +10056,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/users/{user_id}/posts/flagged":
     get:
       tags:
@@ -10316,6 +10289,34 @@ paths:
           description: Filter posts by type.
           schema:
             type: string
+        - name: skipFetchThreads
+          in: query
+          description: Whether to skip fetching threads or not.
+          schema:
+            type: boolean
+            default: false
+        - name: collapsedThreads
+          in: query
+          description: Whether the client uses CRT or not.
+          schema:
+            type: boolean
+            default: false
+        - name: collapsedThreadsExtended
+          in: query
+          description: Whether to return the associated users as part of the response or not.
+          schema:
+            type: boolean
+            default: false
+        - name: propertyGroup
+          in: query
+          description: >
+            The name of a single property group whose values should be hydrated onto each post's
+            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
+            unrecognized name, returns 404. There is no support for requesting more than one group
+            per request.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Post list retrieval successful
@@ -10329,6 +10330,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/users/{user_id}/channels/{channel_id}/posts/unread":
     get:
       tags:
@@ -10394,6 +10397,16 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: propertyGroup
+          in: query
+          description: >
+            The name of a single property group whose values should be hydrated onto each post's
+            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
+            unrecognized name, returns 404. There is no support for requesting more than one group
+            per request.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Post list retrieval successful
@@ -10407,6 +10420,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   "/api/v4/teams/{team_id}/posts/search":
     post:
       tags:
@@ -13659,20 +13674,9 @@ paths:
 
         No permission required but having the `manage_system` permission returns more information.
       operationId: GetClientLicense
-      parameters:
-        - name: format
-          in: query
-          required: true
-          description: Must be `old`, other formats not implemented yet
-          schema:
-            type: string
       responses:
         "200":
           description: License retrieval successful
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "501":
-          $ref: "#/components/responses/NotImplemented"
   /api/v4/license/load_metric:
     get:
       tags:
@@ -21163,13 +21167,42 @@ paths:
                         Input elements, see
                         https://docs.mattermost.com/developer/interactive-dialogs.html#elements.
                         Supported element types include `text`, `textarea`, `select`,
-                        `radio`, `bool`, and `action_button`. An `action_button` element
-                        (minimum server version 11.10) renders a clickable button — fields:
-                        `name`, `display_name`, `type` set to "action_button", and an
-                        `action_button` object with a required `url` (must be a valid lookup
-                        URL) and optional `context` (string map). Clicking it calls
-                        `POST /api/v4/actions/dialogs/execute`. `action_button` elements are
-                        not included in the dialog submission payload.
+                        `radio`, `bool`, `checkbox_group`, `checkbox_matrix`, and
+                        `action_button`.
+
+
+                        An `action_button` element (minimum server version 11.10) renders a
+                        clickable button — fields: `name`, `display_name`, `type` set to
+                        "action_button", and an `action_button` object with a required `url`
+                        (must be a valid lookup URL) and optional `context` (string map).
+                        Clicking it calls `POST /api/v4/actions/dialogs/execute`.
+                        `action_button` elements are not included in the dialog submission
+                        payload.
+
+
+                        A `checkbox_group` element (minimum server version 11.10) renders a
+                        multi-select list of checkboxes. It uses `options` (array of `{text,
+                        value}`, up to 50) and an optional `default` of comma-separated option
+                        values. It must not set `data_source` or `placeholder`. The submitted
+                        value is an array of the selected option values.
+
+
+                        A `checkbox_matrix` element (minimum server version 11.10) renders a
+                        grid of checkboxes. Instead of `options` it uses a `matrix_config`
+                        object with `rows` and `columns` (each an array of `{text, value}`;
+                        up to 30 rows and 10 columns) and an optional `row_selection` of
+                        `"multiple"` (default) or `"single"` (at most one column selectable
+                        per row). The optional `default` is a `;`-separated list of
+                        `"rowValue:col1,col2"` entries. It must not set `options`,
+                        `data_source`, or `placeholder`. The submitted value is an array of
+                        the same `"rowValue:col1,col2"` entries. Row and column values must
+                        not contain `:`, `,`, or `;`.
+
+
+                        `checkbox_group`, `radio`, and `bool` elements accept an optional
+                        `label_position` of `"before"` or `"after"` (default `"after"`)
+                        controlling whether the option label renders before or after its
+                        input.
                       items:
                         type: object
                     submit_label:
@@ -23347,6 +23380,16 @@ paths:
             type: integer
             default: 60
             maximum: 200
+        - name: propertyGroup
+          in: query
+          description: >
+            The name of a single property group whose values should be hydrated onto each post's
+            metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an
+            unrecognized name, returns 404. There is no support for requesting more than one group
+            per request.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Post list retrieval successful
@@ -24924,6 +24967,212 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  /api/v4/ephemeral_mode/cleanup:
+    post:
+      tags:
+        - ephemeral mode
+      summary: Log an ephemeral mode cleanup run
+      description: >
+        Records the outcome of a client-side ephemeral mode auto cache cleanup run as an
+        audit event.
+
+        __Minimum server version__: 11.10
+
+        ##### Permissions
+
+        Must be logged in.
+
+        ##### License
+
+        Requires an Enterprise Advanced license.
+      operationId: LogCleanup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                posts_deleted:
+                  description: >
+                    The number of posts deleted by the cleanup run. Required unless
+                    error_reason is provided, since a successful run with no counts
+                    records no evidence of what was deleted. If omitted, no posts_deleted
+                    value is recorded on the audit event.
+                  type: integer
+                  format: int64
+                  nullable: true
+                playbook_runs_deleted:
+                  description: >
+                    The number of playbook runs deleted by the cleanup run. Required
+                    unless error_reason is provided. If omitted, no playbook_runs_deleted
+                    value is recorded on the audit event.
+                  type: integer
+                  format: int64
+                  nullable: true
+                cleanup_at:
+                  description: >
+                    The time in milliseconds the cleanup run completed. Always optional;
+                    it does not satisfy the requirement for the deleted record counts. If
+                    omitted, no cleanup_at value is recorded on the audit event; the
+                    server-observed time is always recorded separately as server_ts.
+                  type: integer
+                  format: int64
+                  nullable: true
+                error_reason:
+                  description: >
+                    A reason describing why the cleanup run failed. Its presence alone
+                    marks the audit event as a failure, so clients must omit this field
+                    entirely (or send null) when the run succeeded; sending an empty
+                    string records a failure with no description attached. Reasons
+                    longer than 400 characters are truncated to 400 with a trailing
+                    ellipsis rather than rejected.
+                  type: string
+                  nullable: true
+        required: true
+      responses:
+        "200":
+          description: Cleanup logged successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/ephemeral_mode/purge:
+    post:
+      tags:
+        - ephemeral mode
+      summary: Log an ephemeral mode offline purge
+      description: >
+        Records the outcome of a client-side ephemeral mode offline purge as
+        an audit event.
+
+        __Minimum server version__: 11.10
+
+        ##### Permissions
+
+        Must be logged in.
+
+        ##### License
+
+        Requires an Enterprise Advanced license.
+      operationId: LogOfflinePurge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                offline_time_minutes:
+                  description: >
+                    The number of minutes the client was offline before the purge.
+                    Required unless error_reason is provided, since a successful purge
+                    with no offline time records no evidence of why it ran. If omitted,
+                    no offline_time_minutes value is recorded on the audit event.
+                  type: integer
+                  format: int64
+                  nullable: true
+                purge_at:
+                  description: >
+                    The time in milliseconds the purge completed. Always optional; it
+                    does not satisfy the requirement for offline_time_minutes. If
+                    omitted, no purge_at value is recorded on the audit event; the
+                    server-observed time is always recorded separately as server_ts.
+                  type: integer
+                  format: int64
+                  nullable: true
+                error_reason:
+                  description: >
+                    A reason describing why the offline purge failed. Its presence alone
+                    marks the audit event as a failure, so clients must omit this field
+                    entirely (or send null) when the purge succeeded; sending an empty
+                    string records a failure with no description attached. Reasons
+                    longer than 400 characters are truncated to 400 with a trailing
+                    ellipsis rather than rejected.
+                  type: string
+                  nullable: true
+        required: true
+      responses:
+        "200":
+          description: Offline purge logged successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
+  /api/v4/ephemeral_mode/wipe:
+    post:
+      tags:
+        - ephemeral mode
+      summary: Log an ephemeral mode session wipe
+      description: >
+        Records a client-side ephemeral mode wipe confirming that a session
+        revoked by the server has completed its local wipe. Sent without a
+        session, since the session being confirmed is already revoked by the
+        time the client can report it.
+
+        __Minimum server version__: 11.10
+
+        ##### License
+
+        Requires an Enterprise Advanced license.
+      operationId: LogSessionWipe
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signature:
+                  description: >
+                    The `signature` field of the session wipe push notification that
+                    triggered this wipe, echoed back verbatim. The server verifies it and
+                    takes the actor, device and ack id of the audit event from its claims.
+                    Always required, including on failure reports: this endpoint accepts
+                    unauthenticated requests, so an unattributable audit record is not
+                    accepted.
+                  type: string
+                wipe_at:
+                  description: >
+                    The time in milliseconds the wipe completed. Optional. If omitted, no
+                    wipe_at value is recorded on the audit event; the server-observed time
+                    is always recorded separately as server_ts.
+                  type: integer
+                  format: int64
+                  nullable: true
+                error_reason:
+                  description: >
+                    A reason describing why the session wipe failed. Its presence alone
+                    marks the audit event as a failure, so clients must omit this field
+                    entirely (or send null) when the wipe succeeded; sending an empty
+                    string records a failure with no description attached. Reasons
+                    longer than 400 characters are truncated to 400 with a trailing
+                    ellipsis rather than rejected.
+                  type: string
+                  nullable: true
+              required:
+                - signature
+        required: true
+      responses:
+        "200":
+          description: Session wipe logged successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "501":
+          $ref: "#/components/responses/NotImplemented"
   /api/v4/access_control_policies:
     put:
       tags:
@@ -25601,6 +25850,47 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "501":
           $ref: "#/components/responses/NotImplemented"
+  /api/v4/access_control/decisions/actions/search:
+    post:
+      tags:
+        - access control
+      summary: Search allowed actions for the current user (render-time decision)
+      description: |
+        Returns non-authoritative, render-time ABAC decisions for the current
+        session user on a given resource and set of actions. Use these decisions
+        to decide whether to show or hide UI controls before the user attempts
+        an action.
+
+        The subject is always the authenticated session user; there is no way to
+        probe another user's decisions. Server-side enforcement always re-evaluates
+        the full policy on the actual request and remains the source of truth.
+
+        Gated by the `PermissionPolicies` feature flag and an Enterprise license.
+        When ABAC is inactive for the resource, every action is returned as
+        `allowed: true, evaluated: true`.
+
+        ##### Permissions
+        Must be authenticated (any logged-in user).
+      operationId: SearchAccessControlDecisionActions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActionSearchRequest"
+      responses:
+        "200":
+          description: Render-time action decisions returned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionSearchResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/v4/content_flagging/flag/config:
     get:
       summary: Get content flagging configuration
@@ -26085,6 +26375,217 @@ paths:
           description: Internal server error.
         '501':
           description: Feature is disabled either via config or an Enterprise Advanced license is not available.
+  /api/v4/delivery_tracking/config:
+    get:
+      summary: Get the post delivery audit logging configuration
+      description: |
+        Returns the post delivery audit logging configuration: whether the feature is enabled, whether it applies to
+        all channels, and the ids of the channels deliveries are recorded in.
+
+        Requires an Enterprise Advanced license and the `PostDeliveryTracking` feature flag. Only system admins can
+        access this endpoint.
+      tags:
+        - Delivery Tracking
+      operationId: GetDeliveryTrackingConfig
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryTrackingConfig"
+        '403':
+          description: User does not have permission to manage system configuration.
+        '500':
+          description: Internal server error.
+        '404':
+          description: |
+            The endpoint is not registered because the `PostDeliveryTracking` feature flag was disabled at server start. Enabling the flag requires a server restart.
+        '501':
+          description: An Enterprise Advanced license is not available, or the `PostDeliveryTracking` feature flag was disabled after the server started.
+    put:
+      summary: Update the post delivery audit logging configuration
+      description: |
+        Updates the post delivery audit logging configuration.
+
+        `ChannelIds` fully replaces the stored list. Omit the field to leave the stored list unchanged; send an empty
+        array to clear it. An empty array is only accepted when the resulting configuration is still valid, which means
+        `EnableForAllChannels` must be true. Turning `Enable` off does not clear the list.
+
+        Direct and group message channels can never be recorded. The request is rejected in full if any submitted
+        channel is a DM or GM, or does not exist.
+
+        Requires an Enterprise Advanced license and the `PostDeliveryTracking` feature flag. Only system admins can
+        access this endpoint.
+      tags:
+        - Delivery Tracking
+      operationId: UpdateDeliveryTrackingConfig
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryTrackingConfig"
+      responses:
+        '200':
+          description: Configuration updated successfully
+        '400':
+          description: |
+            Bad request. Returned when `EnableForAllChannels` is false and no channels are selected, when a channel id
+            is malformed, when a submitted channel does not exist, or when a submitted channel is a DM or GM.
+        '403':
+          description: User does not have permission to manage system configuration.
+        '500':
+          description: Internal server error.
+        '404':
+          description: |
+            The endpoint is not registered because the `PostDeliveryTracking` feature flag was disabled at server start. Enabling the flag requires a server restart.
+        '501':
+          description: An Enterprise Advanced license is not available, or the `PostDeliveryTracking` feature flag was disabled after the server started.
+  /api/v4/health/findings:
+    get:
+      tags:
+        - health
+      summary: Get health findings
+      description: |
+        Get the findings stored by the server's latest health evaluation, for product-surface rules only.
+        `title`, `message` and `remediation` are rendered in the locale of the request's `Accept-Language`
+        header, falling back to English. Findings whose rule is no longer registered are left out.
+
+        The server evaluates its health rules once an hour, so a finding can be up to an hour old.
+        `evaluated_at` is when the server last evaluated, whatever the `muted` filter; it is 0 if the
+        server has not evaluated yet or no health rule has fired yet.
+
+        __Minimum server version__: 12.1
+
+        ##### Permissions
+
+        Must have `manage_system` permission. Also available over local mode.
+
+        Requires the `HealthDashboard` feature flag and an Enterprise license.
+      operationId: GetHealthFindings
+      parameters:
+        - name: muted
+          in: query
+          description: |
+            Which findings to return by mute state. Omit to return only unmuted findings; `included`
+            returns muted and unmuted findings; `only` returns only muted findings.
+          required: false
+          schema:
+            type: string
+            enum:
+              - included
+              - only
+      responses:
+        "200":
+          description: Health findings retrieval successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthFindingList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          description: The `HealthDashboard` feature flag is off, or the server does not have an Enterprise license.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+  "/api/v4/health/findings/{fingerprint}/mute":
+    post:
+      tags:
+        - health
+      summary: Mute a health finding
+      description: |
+        Mute a health finding so it is no longer returned by default. The mute is kept until the finding
+        is unmuted, and muting an already muted finding succeeds. The mute is recorded in the audit log.
+
+        __Minimum server version__: 12.1
+
+        ##### Permissions
+
+        Must have `manage_system` permission. Not available over local mode.
+
+        Requires the `HealthDashboard` feature flag and an Enterprise license.
+      operationId: MuteHealthFinding
+      parameters:
+        - name: fingerprint
+          in: path
+          description: The finding's fingerprint, 32 lowercase hexadecimal characters.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Health finding mute successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          description: The `HealthDashboard` feature flag is off, or the server does not have an Enterprise license.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
+    delete:
+      tags:
+        - health
+      summary: Unmute a health finding
+      description: |
+        Unmute a health finding. Unmuting a finding that is not muted succeeds. The unmute is recorded
+        in the audit log.
+
+        __Minimum server version__: 12.1
+
+        ##### Permissions
+
+        Must have `manage_system` permission. Not available over local mode.
+
+        Requires the `HealthDashboard` feature flag and an Enterprise license.
+      operationId: UnmuteHealthFinding
+      parameters:
+        - name: fingerprint
+          in: path
+          description: The finding's fingerprint, 32 lowercase hexadecimal characters.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Health finding unmute successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusOK"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "501":
+          description: The `HealthDashboard` feature flag is off, or the server does not have an Enterprise license.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppError"
   /api/v4/agents:
     get:
       tags:
@@ -26638,23 +27139,38 @@ paths:
                   description: The ID of the target
                 permission_field:
                   type: string
-                  enum: [none, sysadmin, member, admin]
+                  enum: [none, sysadmin, member, admin, creator]
                   description: >
-                    Permission level for editing the field definition.
+                    Permission level for editing (and deleting) the field
+                    definition. `creator` grants the user recorded in the
+                    field's `created_by`, in addition to everyone `admin`
+                    grants. It is only valid on fields whose object type is
+                    `post` or `channel`; any other object type is rejected
+                    with 400.
                     Only system admins can set this; ignored for non-admin users.
                   default: member
                 permission_values:
                   type: string
-                  enum: [none, sysadmin, member, admin]
+                  enum: [none, sysadmin, member, admin, creator]
                   description: >
                     Permission level for setting values on objects.
+                    `creator` grants the creator of the object the value is
+                    attached to — the post's author for `post` fields, the
+                    channel's creator for `channel` fields — in addition to
+                    everyone `admin` grants. It is only valid on fields whose
+                    object type is `post` or `channel`; any other object type
+                    is rejected with 400.
                     Only system admins can set this; ignored for non-admin users.
                   default: member
                 permission_options:
                   type: string
-                  enum: [none, sysadmin, member, admin]
+                  enum: [none, sysadmin, member, admin, creator]
                   description: >
                     Permission level for managing options on select/multiselect fields.
+                    `creator` grants the user recorded in the field's
+                    `created_by`, in addition to everyone `admin` grants. It is
+                    only valid on fields whose object type is `post` or
+                    `channel`; any other object type is rejected with 400.
                     Only system admins can set this; ignored for non-admin users.
                   default: member
                 linked_field_id:
@@ -29659,6 +30175,149 @@ paths:
           $ref: "#/components/responses/404"
         "500":
           $ref: "#/components/responses/500"
+  "/plugins/playbooks/api/v0/runs/{id}/report":
+    get:
+      summary: Export a playbook run as an HTML or Markdown report
+      operationId: exportPlaybookRunReport
+      description: |
+        Renders a report for the given playbook run in the requested format.
+        Sections may be selected via the `sections` query parameter; omit it
+        for the default set (everything but the transcript). The summary and
+        status updates are always included. The transcript section requires
+        the requester to be a member of the run's channel.
+  
+        Response is always either a complete report OR a canonical JSON
+        error, never a partial document.
+  
+        When a server-side cap (post count, byte budget or render timeout)
+        is hit, the response is still 200 with a truncation note; the
+        response also carries `X-Playbooks-Report-Truncated: true` and
+        `X-Playbooks-Report-Truncated-Reason: posts|bytes|timeout`.
+      security:
+        - BearerAuth: []
+      tags:
+        - PlaybookRuns
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the playbook run to export.
+          schema:
+            type: string
+            example: mx3xyzdojfgyfdx8sc8of1gdme
+        - name: format
+          in: query
+          required: true
+          description: |
+            `html` for a self-contained HTML document, which the client
+            downloads or browser-prints to PDF; `md` for Mattermost-flavored
+            Markdown, with @mentions in code spans so pasting it notifies no one.
+          schema:
+            type: string
+            enum:
+              - html
+              - md
+        - name: sections
+          in: query
+          required: false
+          description: |
+            Comma-separated list of section tokens to include. Allowed:
+            `summary`, `timeline`, `updates`, `tasks`, `retro`, `transcript`.
+            `summary` and `updates` are always included. Omit for every
+            section but the transcript.
+          schema:
+            type: string
+            example: timeline,tasks,retro
+        - name: transcript_mode
+          in: query
+          required: false
+          description: How the transcript is ordered; defaults to `threaded`.
+          schema:
+            type: string
+            enum:
+              - threaded
+              - chronological
+        - name: time_zone
+          in: query
+          required: false
+          description: |
+            IANA time zone every time in the report is shown in, such as
+            `Asia/Karachi`. Defaults to the requester's time zone.
+          schema:
+            type: string
+            example: Europe/Berlin
+      responses:
+        "200":
+          description: The report (atomic; full body buffered before any header is sent).
+          headers:
+            Content-Disposition:
+              description: |
+                Always `attachment`, named `<title>_<YYYY-MM-DDTHH-MM>.<format>`
+                with the generation time in UTC, with both ASCII
+                (`filename="…"`) and UTF-8 (`filename*=UTF-8''…`) variants
+                per RFC 6266.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+            X-Request-ID:
+              description: Correlation ID echoed on success and failure; matches the value used in server-side error logs.
+              schema:
+                type: string
+            X-Playbooks-Report-Truncated:
+              description: Present only when a cap was hit (transcript posts, byte budget or render timeout); value is `true`.
+              schema:
+                type: string
+            X-Playbooks-Report-Truncated-Reason:
+              description: One of `posts`, `bytes` or `timeout`; present only when truncated.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+            text/markdown:
+              schema:
+                type: string
+        "400":
+          description: Missing or unknown `format`, an unknown section token in the `sections` query, or an unknown `time_zone`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: |
+            Run not found OR not visible to the caller; existence is not
+            disclosed. Also returned when reports are disabled in the
+            plugin config.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Concurrent render semaphore saturated.
+          headers:
+            Retry-After:
+              description: Seconds the client should wait before retrying.
+              schema:
+                type: integer
+                example: 5
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Render or context assembly failure. `X-Request-ID` is set for correlation with server logs.
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   
 components:
   securitySchemes:
@@ -29928,9 +30587,10 @@ components:
         roles:
           type: string
         last_viewed_at:
-          description: The time in milliseconds the channel was last viewed by the user
+          description: The time in milliseconds the channel was last viewed by the user. This field is omitted when the membership belongs to a user other than the requester, as the value is private to that user.
           type: integer
           format: int64
+          nullable: true
         msg_count:
           type: integer
         mention_count:
@@ -29938,9 +30598,10 @@ components:
         notify_props:
           $ref: "#/components/schemas/ChannelNotifyProps"
         last_update_at:
-          description: The time in milliseconds the channel member was last updated
+          description: The time in milliseconds the channel member was last updated. This field is omitted when the membership belongs to a user other than the requester, as the value is private to that user.
           type: integer
           format: int64
+          nullable: true
     ChannelMemberWithTeamData:
       allOf:
         - $ref: "#/components/schemas/ChannelMember"
@@ -30584,6 +31245,16 @@ components:
             Any acknowledgements made to this point.
           items:
             $ref: "#/components/schemas/PostAcknowledgement"
+        property_values:
+          type: array
+          description: |
+            The property values attached to this post for the property group named in the `propertyGroup` query parameter. Present only when that parameter was supplied, the lookup succeeded, and the post has at least one value in that group.
+          items:
+            $ref: "#/components/schemas/PropertyValue"
+        property_values_unavailable:
+          type: boolean
+          description: |
+            Present and `true` when the lookup of this post's property values failed; omitted otherwise. It does **not** mean the post has no property values, it means they could not be retrieved, and `property_values` is therefore absent or incomplete.
     TeamMap:
       type: object
       description: A mapping of teamIds to teams.
@@ -32817,6 +33488,13 @@ components:
             The minimum Mattermost server version required for the plugin.
 
             Available as server version 5.6.
+        required_add_on:
+          type: string
+          description: |
+            The add-on the server license must grant before the plugin can be
+            enabled.
+
+            Available as server version 12.0.
         backend:
           type: object
           description: Deprecated in Mattermost 5.2 release.
@@ -34972,6 +35650,129 @@ components:
       required:
         - Enabled
         - ReviewerIds
+    DeliveryTrackingConfig:
+      type: object
+      description: Post delivery audit logging configuration. The toggles are stored in the server configuration; the channel list is stored separately in the database.
+      properties:
+        Enable:
+          type: boolean
+          description: Whether an audit log entry is recorded each time a post is delivered to a user. The records are emitted on the `audit-delivery` log level, which is not part of the default audit file target — an admin must add a target for it via `ExperimentalAuditSettings.AdvancedLoggingJSON`.
+          example: true
+        EnableForAllChannels:
+          type: boolean
+          description: When true, deliveries are recorded in every eligible channel. When false, only in the channels listed in ChannelIds.
+          example: false
+        ChannelIds:
+          type: array
+          items:
+            type: string
+          description: IDs of the channels deliveries are recorded in. Only used when EnableForAllChannels is false. On update this fully replaces the stored list; omit the field to leave it unchanged, or send an empty array to clear it. An empty array is only accepted when the resulting configuration is still valid, which means EnableForAllChannels must be true. Direct and group message channels are rejected.
+          example:
+            - onymzj7qcjnz7dcnhtjp1noc3w
+    HealthFinding:
+      type: object
+      description: The outcome of one health rule for one subject, as of the server's latest health evaluation.
+      properties:
+        fingerprint:
+          type: string
+          description: The finding's stable identity, derived from its code, subject and scope.
+        code:
+          type: string
+          description: The code of the rule that produced the finding.
+          example: SITE_URL_HTTP
+        subject:
+          type: string
+          description: What the finding is about, such as a configuration key. Never a configuration value.
+          example: ServiceSettings.SiteURL
+        scope:
+          type: string
+          description: The hostname of the node a node-scoped finding belongs to, or empty for a cluster-wide finding.
+        severity:
+          type: string
+          enum:
+            - critical
+            - warning
+            - info
+        state:
+          type: string
+          description: Whether the rule's condition holds (`firing`), no longer holds (`resolved`), or could not be evaluated (`unknown`).
+          enum:
+            - firing
+            - resolved
+            - unknown
+        area:
+          type: string
+          enum:
+            - auth
+            - database
+            - search
+            - jobs
+            - cluster
+            - notifications
+            - compliance
+            - platform
+            - license
+            - version
+        surface:
+          type: string
+          description: Which consumers may see the finding. Always `product` in API responses.
+          enum:
+            - product
+        message_id:
+          type: string
+          description: The translation id of `message`.
+        details:
+          type: object
+          description: Finding-specific context used to render `message`.
+          additionalProperties:
+            type: string
+        title:
+          type: string
+          description: The rule's title in the request locale.
+        remediation:
+          type: string
+          description: How to resolve the finding, in the request locale.
+        message:
+          type: string
+          description: The finding-specific detail in the request locale. For an `unknown` finding, why the rule could not be evaluated.
+        docs_url:
+          type: string
+          description: A link to documentation about the rule. Omitted when the rule has none.
+          example: https://mattermost.com/pl/configure-site-url
+        console_path:
+          type: string
+          description: The System Console path of the setting that resolves the finding. Omitted when the rule has none.
+          example: /admin_console/environment/web_server
+        first_seen_at:
+          type: integer
+          format: int64
+          description: The time in milliseconds the finding was first recorded.
+        last_seen_at:
+          type: integer
+          format: int64
+          description: The time in milliseconds the finding was last evaluated.
+        state_since:
+          type: integer
+          format: int64
+          description: The time in milliseconds the finding entered its current state.
+        muted_at:
+          type: integer
+          format: int64
+          description: The time in milliseconds the finding was muted. Omitted when the finding is not muted.
+        muted_by:
+          type: string
+          description: The id of the user who muted the finding. Omitted when the finding is not muted.
+    HealthFindingList:
+      type: object
+      properties:
+        evaluated_at:
+          type: integer
+          format: int64
+          description: The time in milliseconds the server last evaluated its health rules, or 0 if it has not evaluated yet or no health rule has fired yet.
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthFinding"
     AccessControlPolicyActiveUpdateRequest:
       type: object
       properties:
@@ -35073,6 +35874,111 @@ components:
           type: integer
           format: int64
           description: The time in milliseconds the recap channel was created
+    AccessControlResource:
+      type: object
+      description: Identifies a resource (type + id) for an ABAC decision request.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          description: The resource type (e.g. "channel").
+        id:
+          type: string
+          description: The resource identifier.
+    RenderPermissionDecision:
+      type: object
+      description: |
+        A non-authoritative, render-time ABAC decision for a single action.
+        Must not be used to authorize an action — server enforcement is authoritative.
+      required:
+        - allowed
+        - evaluated
+      properties:
+        allowed:
+          type: boolean
+          description: Whether the action is permitted for rendering purposes.
+        evaluated:
+          type: boolean
+          description: Whether the server intentionally computed this decision.
+        reason:
+          type: string
+          description: Generic denial reason (e.g. "restricted_by_policy"). Never contains policy names, expressions, or attribute values.
+    ActionSearchResult:
+      type: object
+      required:
+        - action
+      properties:
+        action:
+          type: object
+          required:
+            - name
+          properties:
+            name:
+              type: string
+              description: Name of a permitted action. Denial is expressed by omission from the results list.
+    ActionSearchSubject:
+      type: object
+      description: |
+        RESERVED for Phase 3 cross-subject evaluation. In Phase 2 the ID must equal the authenticated session user ID; mismatches return 403. Present to allow Phase 3 as a non-breaking extension.
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+    ActionSearchPage:
+      type: object
+      description: |
+        RESERVED for Phase 3 pagination. Accepted in requests but always ignored; next_token is never emitted in responses. Present to allow Phase 3 pagination as a non-breaking extension.
+      properties:
+        next_token:
+          type: string
+    ActionSearchRequest:
+      type: object
+      description: Request body for the Action Search render-decision endpoint.
+      required:
+        - resource
+      properties:
+        resource:
+          $ref: "#/components/schemas/AccessControlResource"
+        actions:
+          type: array
+          description: |
+            Actions to evaluate (max 16). Omit or leave empty for discovery mode: the server evaluates all registered actions for the resource type and returns the permitted set.
+          maxItems: 16
+          items:
+            type: string
+        subject:
+          $ref: "#/components/schemas/ActionSearchSubject"
+        page:
+          $ref: "#/components/schemas/ActionSearchPage"
+    ActionSearchResponse:
+      type: object
+      description: Response from the Action Search render-decision endpoint.
+      required:
+        - resource
+        - results
+        - decisions
+      properties:
+        resource:
+          $ref: "#/components/schemas/AccessControlResource"
+        results:
+          type: array
+          description: |
+            AuthZEN-canonical list: only PERMITTED actions appear here. Denial is expressed by omission. Always present; an empty array [] is meaningful (all evaluated actions were denied).
+          items:
+            $ref: "#/components/schemas/ActionSearchResult"
+        decisions:
+          type: object
+          description: |
+            Mattermost extension: all evaluated actions with full decision detail (allowed, evaluated, reason), including denied ones. Always present.
+          additionalProperties:
+            $ref: "#/components/schemas/RenderPermissionDecision"
+        page:
+          $ref: "#/components/schemas/ActionSearchPage"
     RecapLimitStatus:
       type: object
       description: The current user's recap limit status including usage and cooldown information

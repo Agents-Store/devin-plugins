@@ -31,6 +31,7 @@ Server-wide operations. **All require the System Admin role** — a `403` means 
 | GET | `/audits` | System audit records. Query `page`, `per_page`. |
 | GET | `/logs` | Server logs. Query `page`, `per_page`. |
 | POST | `/logs` | Append a client log line. |
+| POST | `/logs/query` | Filtered server logs (`get_logs`). Body `{"server_names"?,"log_levels"?,"date_from"?,"date_to"?}`; query `page`, `logs_per_page`. Dates use `YYYY-MM-DD HH:MM:SS.mmm ±HH:MM` (offset required, e.g. `2026-12-01 09:30:00.000 +00:00`); **from v12.0 an unparseable non-empty date answers `400`** instead of being ignored. Empty = unbounded. |
 | GET | `/reports/users` | Paged/sorted users for admin reporting. |
 | POST | `/reports/users/export` | Start a job exporting users to a report file. |
 

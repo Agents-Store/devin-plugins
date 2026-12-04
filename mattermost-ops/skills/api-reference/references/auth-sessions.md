@@ -68,7 +68,7 @@ curl -s -X POST -H "Authorization: Bearer ${MATTERMOST_TOKEN}" -H "Content-Type:
 
 Admin policy and notifications (v11.9 / v11.10 changelog):
 
-- `ServiceSettings.MaximumPersonalAccessTokenLifetimeDays` — `0` (default) imposes no policy; non-zero means a **new** PAT must expire within that many days. Bot-account tokens are exempt; existing tokens are not touched until an admin runs the non-compliant revoke above (also in System Console → Integrations → Integration Management).
+- `ServiceSettings.MaximumPersonalAccessTokenLifetimeDays` — `0` (default) imposes no policy; non-zero means a **new** PAT must expire within that many days. From v12.0 the policy, the expiry notices and the non-compliant revoke also cover tokens of user-owned bot accounts (plugin-owned and protected system bots stay exempt; `mmctl bot create --with-token --expires-in 90d` sets the lifetime); existing tokens are not touched until an admin runs the non-compliant revoke above (also in System Console → Integrations → Integration Management).
 - The server reaps expired PATs hourly (job `cleanup_expired_access_tokens`). From v11.10 the owner gets a system-bot direct message 7, 3 and 1 days before expiry and when an expired token is removed. Admins can run the notifier on demand through the jobs API: `POST /jobs` with `{"type":"notify_expiring_access_tokens"}` (the changelog calls it the `pat_expiry_notify` job, but that string is **not** the job type and returns `400 incorrect_job_type`).
 - `mmctl user token generate` accepts `--expires-in` (for example `90d`).
 

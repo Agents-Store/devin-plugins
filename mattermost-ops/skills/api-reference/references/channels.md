@@ -51,7 +51,7 @@ Channels live inside a team. Types: `O` public (open), `P` private, `D` direct m
 | PUT | `/channels/{channel_id}/members/{user_id}/notify_props` | Per-user notification props. |
 | POST | `/channels/members/{user_id}/view` | Mark channel(s) viewed. Body `{"channel_id"}`. |
 
-> **v12.0 change — `last_viewed_at` / `last_update_at`.** For *other* users' memberships these fields are sanitised to `-1` today; from v12.0 they are **omitted** from the response instead (your own membership keeps real values, `0` = never viewed). Affects `GET /channels/{channel_id}/members`, `GET /channels/{channel_id}/members/{user_id}`, `POST /channels/{channel_id}/members` and `/members/ids`, `GET /users/{user_id}/teams/{team_id}/channels/members` and `GET /users/{user_id}/channel_members`. Scripts must treat "absent" and `-1` alike and must not assume the key exists.
+> **v12.0 change — `last_viewed_at` / `last_update_at`.** For *other* users' memberships these fields are sanitised to `-1` on v11; from v12.0 they are **omitted** from the response instead (your own membership keeps real values, `0` = never viewed). Affects `GET /channels/{channel_id}/members`, `GET /channels/{channel_id}/members/{user_id}`, `POST /channels/{channel_id}/members` and `/members/ids`, `GET /users/{user_id}/teams/{team_id}/channels/members` and `GET /users/{user_id}/channel_members`. Scripts must treat "absent" and `-1` alike and must not assume the key exists.
 
 ## Stats, pinned, moderation
 

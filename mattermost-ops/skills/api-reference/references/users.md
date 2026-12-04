@@ -81,3 +81,5 @@ User lifecycle, lookup, roles, status, preferences. Base `${MATTERMOST_API_URL%/
 | POST | `/custom_profile_attributes/fields` | Create a CPA field (admin). |
 | PATCH/DELETE | `/custom_profile_attributes/fields/{field_id}` | Update / delete a field. |
 | PATCH | `/users/{user_id}/custom_profile_attributes` | Set a user's CPA values. |
+
+> **v12.0 (Enterprise):** User Attributes moved into Attribute Management. `PATCH`/`DELETE /custom_profile_attributes/fields/{field_id}` answer `400` for a field linked to an Attribute Management template (existing fields are linked on startup); edit those through the Global Attributes API instead (see the spec).

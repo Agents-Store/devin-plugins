@@ -49,7 +49,7 @@ Trigger an external URL when a trigger word appears in a channel.
 
 ## Bots
 
-A bot is a non-interactive account that posts as itself (the supported replacement for forged sender props); pair it with a PAT (see `auth-sessions.md`) for automation. Bot-account PATs are exempt from the admin's maximum-lifetime policy.
+A bot is a non-interactive account that posts as itself (the supported replacement for forged sender props); pair it with a PAT (see `auth-sessions.md`) for automation. From v12.0 a bot owned by a user is subject to the admin's PAT maximum-lifetime policy like any user token (plugin-owned and protected system bots stay exempt), so give a bot token an `expires_at` and plan its rotation.
 
 | Method | Path | Purpose |
 |--------|------|---------|
@@ -81,3 +81,5 @@ PKCE: `/oauth/authorize` (the user-facing authorization URL, not under `/api/v4`
 |--------|------|---------|
 | POST | `/actions/dialogs/open` | Open a dialog. Body `{"trigger_id","url","dialog":{...}}`. |
 | POST | `/actions/dialogs/submit` | Submit dialog values. |
+
+From v12.0 the old date/datetime keys are gone: top-level `min_date`, `max_date`, `time_interval` and `datetime_config.allow_manual_time_entry` are silently ignored; use `datetime_config` with `manual_time_entry`.

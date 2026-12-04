@@ -38,7 +38,7 @@ curl -s -X POST -H "Authorization: Bearer ${MATTERMOST_TOKEN}" -H "Content-Type:
 - **Reply in a thread**: add `"root_id":"<root_post_id>"`.
 - **Attach a file**: upload first (`POST /files`), then pass `"file_ids":["<id>"]` (→ `files-emoji.md`).
 - **React**: `POST /reactions` with `{"user_id","post_id","emoji_name"}`. (→ `posts.md`)
-- **Do not forge the sender through `props` (breaks in v12.0).** Setting `from_webhook`, `from_bot`, `from_oauth_app`, `from_plugin`, `override_username`, `override_icon_url`, `override_icon_emoji` or `webhook_display_name` in `props` on a post made with this session/PAT works on v11 but is **silently stripped** from v12.0 (October 2026): the post is still created, no error, and it shows up as the authenticated user. If the user wants a custom name/icon, post through an **incoming webhook** (see below) or a **bot account** instead. Ordinary `props` (message attachments, etc.) are fine.
+- **Do not forge the sender through `props` (stripped since v12.0).** Setting `from_webhook`, `from_bot`, `from_oauth_app`, `from_plugin`, `override_username`, `override_icon_url`, `override_icon_emoji` or `webhook_display_name` in `props` on a post made with this session/PAT works on v11 but has been **silently stripped** since v12.0 (October 2026): the post is still created, no error, and it shows up as the authenticated user. If the user wants a custom name/icon, post through an **incoming webhook** (see below) or a **bot account** instead. Ordinary `props` (message attachments, etc.) are fine.
 
 ## Workflow: send a direct message
 
