@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Overview
 
-n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 2.41.6 public API, bundled from the n8n repo at tag `n8n@2.41.6`**: **154 operations across 26 tags** (Audit, CommunityPackage, Credential, DataTable, Discover, Evaluation, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsSsoOidc, SettingsSsoSaml, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
+n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 3.4.2 public API, bundled from the n8n repo at tag `n8n@3.4.2`**: **195 operations across 30 tags** (Agent, AiPreference, Audit, CommunityPackage, Credential, CredentialTypePolicy, DataTable, Discover, Evaluation, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsRateLimits, SettingsSsoOidc, SettingsSsoSaml, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
 
 The public API allows programmatic access to workflows, executions, credentials, tags, users, variables, projects, folders, data tables, source control, evaluations, roles and audit features, plus instance administration for enterprise setups.
 
@@ -62,7 +62,7 @@ If you get a 200 response with workflow data, authentication is working.
 
 Every operation below comes from `references/n8n-api.json`. **Scope** is the API key scope the operation needs (`x-required-scope`); a key without it gets `403`. Paths are relative to `/api/v1`.
 
-### Workflow (17 operations)
+### Workflow (19 operations)
 
 The spec also carries the deprecated `activate` and `deactivate` aliases of publish and unpublish; they are left out of the table. The deprecated version route is marked.
 
@@ -70,19 +70,21 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 |--------|----------|-------------|-------|
 | `GET` | `/workflows` | Retrieve all workflows | `workflow:list` |
 | `POST` | `/workflows` | Create a workflow | `workflow:create` |
-| `GET` | `/workflows/{id}/{versionId}` | **Deprecated.** Get one version of a workflow. Use `/workflows/{workflowId}/versions/{workflowVersionId}` instead (deprecated since n8n 2.39). | `workflow:read` |
 | `GET` | `/workflows/{workflowId}` | Retrieve a workflow | `workflow:read` |
 | `PUT` | `/workflows/{workflowId}` | Update a workflow. A published workflow is re-published unless `publishIfActive=false`. | `workflow:update` |
 | `DELETE` | `/workflows/{workflowId}` | Delete a workflow | `workflow:delete` |
 | `POST` | `/workflows/{workflowId}/archive` | Archive (soft-delete) a workflow. Idempotent. | `workflow:delete` |
+| `GET` | `/workflows/{workflowId}/dependencies` | List workflow dependencies | `workflow:read` |
 | `GET` | `/workflows/{workflowId}/history` | List the saved versions of a workflow. | `workflow:read` |
 | `POST` | `/workflows/{workflowId}/publish` | Publish a workflow so it responds to triggers. Optional body `{versionId, name, description}`. | `workflow:activate` |
+| `POST` | `/workflows/{workflowId}/run` | Run a workflow with existing run data | `workflow:execute` |
 | `GET` | `/workflows/{workflowId}/tags` | Get workflow tags | `workflowTags:list` |
 | `PUT` | `/workflows/{workflowId}/tags` | Update tags of a workflow | `workflowTags:update` |
 | `PUT` | `/workflows/{workflowId}/transfer` | Transfer a workflow to another project | `workflow:move` |
 | `POST` | `/workflows/{workflowId}/unarchive` | Restore an archived workflow. | `workflow:delete` |
 | `POST` | `/workflows/{workflowId}/unpublish` | Unpublish a workflow. Stops trigger-based execution. | `workflow:deactivate` |
 | `GET` | `/workflows/{workflowId}/versions/{workflowVersionId}` | Retrieve a workflow version | `workflow:read` |
+| `GET` | `/workflows/{workflowId}/{workflowVersionId}` | **Deprecated.** Get one version of a workflow. Use `/workflows/{workflowId}/versions/{workflowVersionId}` instead (deprecated since n8n 2.39). | `workflow:read` |
 
 **Query parameters for `GET /workflows`:**
 - `limit` — number of results (default 100, max 250); `cursor` — pagination cursor from the previous response; `offset` — legacy offset
@@ -90,7 +92,7 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 - `tags` — filter by tag name; `name` — filter by workflow name; `projectId` — filter by project
 - `excludePinnedData` — leave pinned data out of the response (default `false`)
 
-**Publish, unpublish, re-publish.** In n8n 2.x a workflow body is a *draft*; what runs in production is the *published version*. `POST /workflows/{id}/publish` (n8n 2.33+, scope `workflow:activate`) takes an optional `versionId` (without it the latest version is published) and answers **409** when an open workflow review blocks it (`reason`, `workflowReviewRequestId`) or the webhook path collides with another workflow. `PUT /workflows/{id}` on a published workflow **re-publishes the update** unless the query has `publishIfActive=false`; the re-publication needs the `workflow:activate` scope **and** the `workflow:publish` project permission, otherwise the new version is stored as a draft and the response is `403` naming the missing permission (the published version stays live).
+**Publish, unpublish, re-publish.** In n8n 2.x and 3.x a workflow body is a *draft*; what runs in production is the *published version*. `POST /workflows/{id}/publish` (n8n 2.33+, scope `workflow:activate`) takes an optional `versionId` (without it the latest version is published) and answers **409** when an open workflow review blocks it (`reason`, `workflowReviewRequestId`) or the webhook path collides with another workflow. `PUT /workflows/{id}` on a published workflow **re-publishes the update** unless the query has `publishIfActive=false`; the re-publication needs the `workflow:activate` scope **and** the `workflow:publish` project permission, otherwise the new version is stored as a draft and the response is `403` naming the missing permission (the published version stays live).
 
 ### Executions (8 operations)
 
@@ -112,7 +114,7 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 - `includeData` (default `false`), `ignoreDataSizeLimit`, `redactExecutionData` — control the execution data in the response
 - `startedAfter` / `startedBefore` — date range (ISO 8601)
 
-### Credential (8 operations)
+### Credential (9 operations)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -122,12 +124,13 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 | `GET` | `/credentials/{credentialId}` | Get credential by ID | `credential:read` |
 | `PATCH` | `/credentials/{credentialId}` | Update credential by ID | `credential:update` |
 | `DELETE` | `/credentials/{credentialId}` | Delete credential by ID | `credential:delete` |
+| `GET` | `/credentials/{credentialId}/dependencies` | List credential dependencies | `credential:read` |
 | `POST` | `/credentials/{credentialId}/test` | Test credential by ID | `credential:read` |
 | `PUT` | `/credentials/{credentialId}/transfer` | Transfer a credential to another project. | `credential:move` |
 
 **Important:** `GET /credentials` never returns secret data. Use the schema endpoint to learn the required fields before creating one. `POST /credentials/{id}/test` runs the credential's own test.
 
-### DataTable (15 operations)
+### DataTable (16 operations)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -140,6 +143,7 @@ The spec also carries the deprecated `activate` and `deactivate` aliases of publ
 | `POST` | `/data-tables/{dataTableId}/columns` | Add a column to a data table | `dataTableColumn:create` |
 | `PATCH` | `/data-tables/{dataTableId}/columns/{columnId}` | Update a column | `dataTableColumn:update` |
 | `DELETE` | `/data-tables/{dataTableId}/columns/{columnId}` | Delete a column | `dataTableColumn:delete` |
+| `GET` | `/data-tables/{dataTableId}/dependencies` | List data table dependencies | `dataTable:read` |
 | `GET` | `/data-tables/{dataTableId}/rows` | Retrieve rows from a data table | `dataTableRow:read` |
 | `POST` | `/data-tables/{dataTableId}/rows` | Insert rows into a data table | `dataTableRow:create` |
 | `DELETE` | `/data-tables/{dataTableId}/rows/clear` | Clear all rows from a data table | `dataTableRow:delete` |
@@ -182,9 +186,9 @@ Projects support member management — add and remove users with a project role.
 |--------|----------|-------------|-------|
 | `GET` | `/users` | Retrieve all users | `user:list` |
 | `POST` | `/users` | Create multiple users | `user:create` |
-| `GET` | `/users/{id}` | Get user by ID/Email | `user:read` |
-| `DELETE` | `/users/{id}` | Delete a user | `user:delete` |
-| `PATCH` | `/users/{id}/role` | Change a user's global role | `user:changeRole` |
+| `GET` | `/users/{userId}` | Get user by ID/Email | `user:read` |
+| `DELETE` | `/users/{userId}` | Delete a user | `user:delete` |
+| `PATCH` | `/users/{userId}/role` | Change a user's global role | `user:changeRole` |
 
 **Roles:** `global:owner`, `global:admin`, `global:member` (custom roles: see Role). `GET /users` takes `limit`, `cursor`, `includeRole`, `projectId`.
 
@@ -247,13 +251,41 @@ Query parameters: `startDate`, `endDate`, `projectId`.
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
-| `GET` | `/workflows/{id}/test-runs` | Retrieve test runs | `testRun:list` |
-| `POST` | `/workflows/{id}/test-runs` | Trigger a test run | `testRun:create` |
-| `GET` | `/workflows/{id}/test-runs/{runId}` | Retrieve a test run | `testRun:read` |
-| `POST` | `/workflows/{id}/test-runs/{runId}/cancel` | Cancel a test run | `testRun:cancel` |
-| `GET` | `/workflows/{id}/test-runs/{runId}/test-cases` | Retrieve test run cases | `testRun:read` |
+| `GET` | `/workflows/{workflowId}/test-runs` | Retrieve test runs | `testRun:list` |
+| `POST` | `/workflows/{workflowId}/test-runs` | Trigger a test run | `testRun:create` |
+| `GET` | `/workflows/{workflowId}/test-runs/{runId}` | Retrieve a test run | `testRun:read` |
+| `POST` | `/workflows/{workflowId}/test-runs/{runId}/cancel` | Cancel a test run | `testRun:cancel` |
+| `GET` | `/workflows/{workflowId}/test-runs/{runId}/test-cases` | Retrieve test run cases | `testRun:read` |
 
 Evaluation test runs: read from n8n 2.30, trigger and cancel from 2.32.
+
+### Agent (9 operations)
+
+n8n Agents (the persisted assistants, not the AI Agent workflow node). Create, update, publish and archive them over the API; list calls return one cursor page.
+
+| Method | Endpoint | Description | Scope |
+|--------|----------|-------------|-------|
+| `GET` | `/agents` | List agents | `agent:list` |
+| `POST` | `/agents` | Create an agent | `agent:create` |
+| `GET` | `/agents/{agentId}` | Retrieve an agent | `agent:read` |
+| `PUT` | `/agents/{agentId}` | Update an agent | `agent:update` |
+| `DELETE` | `/agents/{agentId}` | Delete an agent | `agent:delete` |
+| `POST` | `/agents/{agentId}/archive` | Archive an agent | `agent:delete` |
+| `POST` | `/agents/{agentId}/publish` | Publish an agent | `agent:publish` |
+| `POST` | `/agents/{agentId}/unarchive` | Unarchive an agent | `agent:delete` |
+| `POST` | `/agents/{agentId}/unpublish` | Unpublish an agent | `agent:unpublish` |
+
+### AiPreference (5 operations)
+
+Saved AI preferences that the n8n Assistant and connected MCP clients apply when they build.
+
+| Method | Endpoint | Description | Scope |
+|--------|----------|-------------|-------|
+| `GET` | `/ai-preferences` | List AI preferences | `aiPreference:list` |
+| `POST` | `/ai-preferences` | Create an AI preference | `aiPreference:create` |
+| `GET` | `/ai-preferences/{aiPreferenceId}` | Retrieve an AI preference | `aiPreference:read` |
+| `PUT` | `/ai-preferences/{aiPreferenceId}` | Update an AI preference | `aiPreference:update` |
+| `DELETE` | `/ai-preferences/{aiPreferenceId}` | Delete an AI preference | `aiPreference:delete` |
 
 ### Discover (1 operation)
 
@@ -292,45 +324,54 @@ Returns the capability map for the **calling API key's scopes**. Query parameter
 | `PATCH` | `/community-packages/{name}` | Update a community package | `communityPackage:update` |
 | `DELETE` | `/community-packages/{name}` | Uninstall a community package | `communityPackage:uninstall` |
 
-### N8nPackage (2 operations, beta)
+### N8nPackage (3 operations, beta)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
-| `POST` | `/n8n-packages/export` | Beta: Export workflows, folders, or projects as an n8n package | `project:export`, `workflow:export` |
-| `POST` | `/n8n-packages/import` | Beta: Import an n8n package into a project | `workflow:import` |
+| `POST` | `/n8n-packages/export` | Beta: Export workflows, folders, or projects as an n8n package | `project:export`, `workflow:export`, `agent:export` |
+| `POST` | `/n8n-packages/import` | Beta: Import an n8n package into a project | `workflow:import`, `agent:import` |
+| `POST` | `/n8n-packages/import-selection` | Beta: Import a selected subset of workflows from an n8n package | `workflow:import` |
 
 ### Instance administration and enterprise tags
 
 These tags configure the instance itself (promotion between environments, node policies, log streaming, SSO, LDAP, telemetry, security policy). Each operation needs its own admin scope; read the spec for request bodies before calling them.
 
-#### Promotions (22 operations)
+#### Promotions (30 operations)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
-| `GET` | `/promotions/connections` | List promotion connections | `gitConnection:list` |
-| `POST` | `/promotions/connections` | Create a promotion connection | `gitConnection:create` |
-| `GET` | `/promotions/connections/{promotionConnectionId}` | Retrieve a promotion connection | `gitConnection:read` |
-| `PUT` | `/promotions/connections/{promotionConnectionId}` | Update a promotion connection | `gitConnection:update` |
-| `DELETE` | `/promotions/connections/{promotionConnectionId}` | Delete a promotion connection | `gitConnection:delete` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/apply` | Apply a package to the instance | `gitConnection:pull` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/apply/continue` | Continue Apply after binding setup | `gitConnection:pull` |
-| `PUT` | `/promotions/connections/{promotionConnectionId}/configs/apply` | Create or replace the Apply configuration | `gitConnection:update` |
-| `PUT` | `/promotions/connections/{promotionConnectionId}/configs/promote` | Create or replace the Promote configuration | `gitConnection:update` |
-| `DELETE` | `/promotions/connections/{promotionConnectionId}/configs/{direction}` | Remove one direction | `gitConnection:update` |
-| `GET` | `/promotions/connections/{promotionConnectionId}/projects` | List projects linked to a promotion connection | `gitConnection:read` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/projects/{projectId}` | Link a project to a promotion connection | `gitConnection:manageProjects` |
-| `DELETE` | `/promotions/connections/{promotionConnectionId}/projects/{projectId}` | Unlink a project from a promotion connection | `gitConnection:manageProjects` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/promote` | Promote all team projects | `gitConnection:push` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/{direction}/clone` | Clone one direction's repository | `gitConnection:clone` |
-| `POST` | `/promotions/connections/{promotionConnectionId}/{direction}/disconnect` | Remove one direction's local checkout | `gitConnection:clone` |
-| `GET` | `/promotions/projects/{projectId}/changes/{direction}` | List the changes of a project in one direction | `gitConnection:push`, `gitConnection:pull` |
-| `GET` | `/promotions/providers` | List promotion providers | `gitConnection:list` |
-| `POST` | `/promotions/providers` | Create a promotion provider | `gitConnection:create` |
-| `GET` | `/promotions/providers/{promotionProviderId}` | Retrieve a promotion provider | `gitConnection:read` |
-| `PUT` | `/promotions/providers/{promotionProviderId}` | Update a promotion provider | `gitConnection:update` |
-| `DELETE` | `/promotions/providers/{promotionProviderId}` | Delete a promotion provider | `gitConnection:delete` |
+| `GET` | `/promotions/environments` | Beta: List promotion environments | `promotions:readEnvironments` |
+| `POST` | `/promotions/environments` | Beta: Create a promotion environment | `promotions:manageEnvironments` |
+| `GET` | `/promotions/environments/{promotionEnvironmentId}` | Beta: Retrieve a promotion environment | `promotions:readEnvironments` |
+| `PUT` | `/promotions/environments/{promotionEnvironmentId}` | Beta: Update a promotion environment | `promotions:manageEnvironments` |
+| `DELETE` | `/promotions/environments/{promotionEnvironmentId}` | Beta: Delete a promotion environment | `promotions:manageEnvironments` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/apply` | Beta: Apply a package to the instance | `promotions:apply` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/apply/continue` | Beta: Continue Apply after binding setup | `promotions:apply` |
+| `GET` | `/promotions/environments/{promotionEnvironmentId}/changes` | Beta: Preview the Apply of the whole instance | `promotions:apply` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/changes/details` | Beta: Read the content of resources in the whole-instance Apply preview | `promotions:apply` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/connect` | Beta: Connect an environment | `promotions:manageEnvironments` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/disconnect` | Beta: Remove an environment's local checkout | `promotions:manageEnvironments` |
+| `GET` | `/promotions/environments/{promotionEnvironmentId}/missing-projects` | Beta: List package projects that are missing on this instance | `promotions:readEnvironments` |
+| `GET` | `/promotions/environments/{promotionEnvironmentId}/projects` | Beta: List projects linked to a promotion environment | `promotions:readEnvironments` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/projects/{projectId}` | Beta: Link a project to a promotion environment | `promotions:manageEnvironments` |
+| `DELETE` | `/promotions/environments/{promotionEnvironmentId}/projects/{projectId}` | Beta: Unlink a project from a promotion environment | `promotions:manageEnvironments` |
+| `POST` | `/promotions/environments/{promotionEnvironmentId}/promote` | Beta: Promote all team projects | `promotions:promote` |
+| `POST` | `/promotions/projects/{projectId}/apply` | Beta: Apply a selection of a project's workflows and folders | `promotions:apply` |
+| `POST` | `/promotions/projects/{projectId}/apply/continue` | Beta: Continue applying a selection after binding setup | `promotions:apply` |
+| `GET` | `/promotions/projects/{projectId}/changes/{direction}` | List the changes of a project in one direction | `promotions:promote`, `promotions:apply` |
+| `POST` | `/promotions/projects/{projectId}/changes/{direction}/details` | Beta: Read the content of changed resources | `promotions:promote`, `promotions:apply` |
+| `POST` | `/promotions/projects/{projectId}/promote` | Beta: Promote a selection of a project's workflows and folders | `promotions:promote` |
+| `GET` | `/promotions/providers` | List promotion providers | `promotions:readProviders` |
+| `POST` | `/promotions/providers` | Create a promotion provider | `promotions:manageProviders` |
+| `GET` | `/promotions/providers/{promotionProviderId}` | Retrieve a promotion provider | `promotions:readProviders` |
+| `PUT` | `/promotions/providers/{promotionProviderId}` | Update a promotion provider | `promotions:manageProviders` |
+| `DELETE` | `/promotions/providers/{promotionProviderId}` | Delete a promotion provider | `promotions:manageProviders` |
+| `GET` | `/promotions/providers/{promotionProviderId}/repositories` | Beta: List repositories of a promotion provider | `promotions:manageProviders` |
+| `GET` | `/promotions/providers/{promotionProviderId}/repositories/{repositoryId}/branches` | Beta: List branches of a promotion repository | `promotions:manageProviders` |
+| `GET` | `/promotions/settings` | Beta: Get the promotion settings | `securitySettings:manage` |
+| `PUT` | `/promotions/settings` | Beta: Update the promotion settings | `securitySettings:manage` |
 
-#### NodeTypePolicy (10 operations)
+#### NodeTypePolicy (11 operations)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -343,6 +384,7 @@ These tags configure the instance itself (promotion between environments, node p
 | `DELETE` | `/node-type-policies/policies/{policyId}` | Delete a node type policy document | `nodeTypePolicy:manage` |
 | `GET` | `/node-type-policies/projects/{projectId}` | Retrieve a project's node type policy | `nodeTypePolicy:manage` |
 | `PUT` | `/node-type-policies/projects/{projectId}` | Replace a project's node type policy | `nodeTypePolicy:manage` |
+| `GET` | `/node-type-policies/scopes/{scopeId}/attachments` | Preview: Retrieve a scope's attached policy documents | `nodeTypePolicy:manage` |
 | `PUT` | `/node-type-policies/scopes/{scopeId}/attachments` | Replace a scope's attached policy documents | `nodeTypePolicy:manage` |
 
 #### LogStreaming (7 operations)
@@ -351,11 +393,36 @@ These tags configure the instance itself (promotion between environments, node p
 |--------|----------|-------------|-------|
 | `GET` | `/settings/log-streaming/destinations` | List log streaming destinations | `eventBusDestination:list` |
 | `POST` | `/settings/log-streaming/destinations` | Create a log streaming destination | `eventBusDestination:create` |
-| `GET` | `/settings/log-streaming/destinations/{id}` | Retrieve a log streaming destination | `eventBusDestination:read` |
-| `PUT` | `/settings/log-streaming/destinations/{id}` | Update a log streaming destination | `eventBusDestination:update` |
-| `DELETE` | `/settings/log-streaming/destinations/{id}` | Delete a log streaming destination | `eventBusDestination:delete` |
-| `POST` | `/settings/log-streaming/destinations/{id}/test` | Send a test message to a log streaming destination | `eventBusDestination:test` |
+| `GET` | `/settings/log-streaming/destinations/{destinationId}` | Retrieve a log streaming destination | `eventBusDestination:read` |
+| `PUT` | `/settings/log-streaming/destinations/{destinationId}` | Update a log streaming destination | `eventBusDestination:update` |
+| `DELETE` | `/settings/log-streaming/destinations/{destinationId}` | Delete a log streaming destination | `eventBusDestination:delete` |
+| `POST` | `/settings/log-streaming/destinations/{destinationId}/test` | Send a test message to a log streaming destination | `eventBusDestination:test` |
 | `GET` | `/settings/log-streaming/event-types` | List streamable event types | `eventBusDestination:list` |
+
+#### CredentialTypePolicy (11 operations)
+
+Preview: breaking changes may still occur without a major version bump.
+
+| Method | Endpoint | Description | Scope |
+|--------|----------|-------------|-------|
+| `GET` | `/credential-type-policies/instance` | Preview: Retrieve the instance credential type policy | `credentialTypePolicy:manage` |
+| `PUT` | `/credential-type-policies/instance` | Preview: Replace the instance credential type policy | `credentialTypePolicy:manage` |
+| `GET` | `/credential-type-policies/policies` | Preview: List credential type policy documents | `credentialTypePolicy:manage` |
+| `POST` | `/credential-type-policies/policies` | Preview: Create a credential type policy document | `credentialTypePolicy:manage` |
+| `GET` | `/credential-type-policies/policies/{policyId}` | Preview: Retrieve a credential type policy document | `credentialTypePolicy:manage` |
+| `PUT` | `/credential-type-policies/policies/{policyId}` | Preview: Replace the rules of a credential type policy document | `credentialTypePolicy:manage` |
+| `DELETE` | `/credential-type-policies/policies/{policyId}` | Preview: Delete a credential type policy document | `credentialTypePolicy:manage` |
+| `GET` | `/credential-type-policies/projects/{projectId}` | Preview: Retrieve a project's credential type policy | `credentialTypePolicy:manage` |
+| `PUT` | `/credential-type-policies/projects/{projectId}` | Preview: Replace a project's credential type policy | `credentialTypePolicy:manage` |
+| `GET` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Retrieve a scope's attached policy documents | `credentialTypePolicy:manage` |
+| `PUT` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Replace a scope's attached policy documents | `credentialTypePolicy:manage` |
+
+#### SettingsRateLimits (2 operations)
+
+| Method | Endpoint | Description | Scope |
+|--------|----------|-------------|-------|
+| `GET` | `/settings/rate-limits` | Retrieve the Public API rate-limit settings | `securitySettings:manage` |
+| `PUT` | `/settings/rate-limits` | Set the Public API rate-limit settings | `securitySettings:manage` |
 
 #### SecurityPolicy (2 operations)
 
@@ -399,8 +466,8 @@ These tags configure the instance itself (promotion between environments, node p
 
 ## Notes the spec does not spell out
 
-- **What is bundled.** `references/n8n-api.json` is the n8n 2.41.6 public API, bundled from the n8n repository at tag `n8n@2.41.6` (`packages/cli/src/public-api/v1`): `openapi.yml` (57 operations) and `openapi.decorator-routes.generated.yml` (97 operations), each bundled with Redocly and merged into one document — 154 operations, 26 tags, no overlap. `info.version` stays `1.1.1` because n8n does not bump it.
-- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. A newer or older instance than 2.41.6 differs: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
+- **What is bundled.** `references/n8n-api.json` is the n8n 3.4.2 public API, bundled from the n8n repository at tag `n8n@3.4.2` (`packages/cli/src/public-api/v1`): since n8n 3.x every operation lives in `openapi.decorator-routes.generated.yml` (195 operations; `openapi.yml` now only carries shared components), bundled with Redocly into one document — 195 operations, 30 tags. `info.version` stays `1.1.1` because n8n does not bump it.
+- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. The promotion routes moved from `/promotions/connections/...` (n8n 2.41) to `/promotions/environments/...` with new `promotions:*` scopes in n8n 3.x, and path parameters were renamed (`{id}` became `{workflowId}`, `{userId}`, `{destinationId}`; `operationId` values were added). A newer or older instance than 3.4.2 differs: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
 - **Draft versus published.** Reading `GET /workflows/{id}` returns the draft; the published graph is what executes. See the publish notes under *Workflow*.
 - **Not the Public API.** The editor talks to internal `/rest/...` routes. They are unversioned and unsupported for scripts.
 
@@ -588,6 +655,8 @@ done
 | 403 | Forbidden | The API key lacks the operation's scope, or the user lacks the project permission (for example `workflow:publish` when saving a published workflow) |
 | 404 | Not Found | Resource doesn't exist or wrong endpoint URL |
 | 409 | Conflict | Resource already exists (e.g., duplicate tag name), or publishing is blocked (open workflow review, webhook path collision) |
+| 422 | Unprocessable | The same `Idempotency-Key` was sent with a different request |
+| 429 | Too Many Requests | Rate limiting is on and the key is over a limit; wait the `Retry-After` seconds |
 | 500 | Internal Server Error | Server-side issue, check n8n logs |
 
 ### Error Response Format
@@ -603,7 +672,8 @@ done
 
 ## Rate Limits and Best Practices
 
-- No official rate limits documented, but self-hosted instances may have resource constraints
+- Rate limiting per API key exists from n8n 2.47 but is **off by default**; an instance owner or admin turns it on (`GET`/`PUT /settings/rate-limits` in the spec). Defaults when on: 1,200 reads and 600 writes per 60 s across all endpoints, 1,000 and 500 per endpoint. A rejected call answers `429` with `Retry-After`; read `X-RateLimit-Remaining` and `X-RateLimit-Reset` to slow down first
+- Send an `Idempotency-Key` header (1 to 128 visible ASCII characters) on a `POST` that you may retry (n8n 2.45+): the first successful response is replayed for 12 hours, and the same key with a different request answers `422`
 - Use pagination (`limit` + `cursor`) for large datasets instead of fetching all at once
 - Cache credential schemas — they rarely change
 - Use `status` and `workflowId` filters on executions to reduce response size

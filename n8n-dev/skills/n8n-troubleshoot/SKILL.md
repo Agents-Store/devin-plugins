@@ -58,7 +58,7 @@ N8N_BASE="${N8N_API_URL%/}"; N8N_BASE="${N8N_BASE%/api/v1}"
 
 **A tool answers for some workflows but refuses others**
 - Cause: instance-level MCP is per workflow — a workflow must be **Available in MCP**, and only published workflows with a webhook, form, schedule or chat trigger are eligible. `search_workflows` is the exception: it shows previews of every workflow the user can see.
-- Fix: enable the workflow (workflow menu → Settings → Available in MCP, or Settings → Instance-level MCP → Workflows exposed). Agents are exposed the same way (**Agents exposed**).
+- Fix: enable the workflow (workflow menu → Settings → Available in MCP, or Settings → Instance-level MCP → Workflows enabled, named "Workflows exposed" before n8n 2.42). Agents are exposed the same way (**Agents exposed**).
 
 **`NOT_CONFIGURED` from `n8n_test_workflow`, `n8n_manage_agents`, `n8n_explore_node_resources` or `n8n_workflow_versions` (`source: "native"`)**
 - Cause: these external tools go through the instance-level MCP and need `N8N_MCP_ACCESS_TOKEN` in the `n8n-mcp-external` server's `env` (n8n 2.34+)
@@ -274,6 +274,25 @@ mcp__n8n-mcp-external__n8n_executions({action: "get", id: "exec-id", mode: "erro
 | "Workflow data too large" | Workflow JSON exceeds size limit | Remove unnecessary data, simplify large expressions, reduce node count |
 | "SQLITE_BUSY" | SQLite database locked | Switch to PostgreSQL for production, or reduce concurrent executions |
 | "No encryption key found" | Missing `N8N_ENCRYPTION_KEY` | Set the environment variable. Required for credential encryption. |
+
+---
+
+## After Upgrading to n8n 3.x
+
+n8n 3.0 removed legacy nodes and changed several defaults. Before the upgrade, **Settings > Migration Report** lists the affected workflows and settings on that instance; after it, these are the usual symptoms.
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| A published workflow does not activate, or fails with an unknown node | It uses a node removed in 3.0 (Function, Function Item, Item Lists, Cron, Interval, HTML Extract, Read/Write Binary File, Workflow Trigger, legacy OpenAI, Execute Sub-workflow Local File or URL source and others) | Replace it: Code, Split Out / Aggregate / Sort / Limit, Schedule Trigger, HTML, Read/Write Files from Disk, n8n Trigger. The migration report names each replacement |
+| Code node task fails after about a minute | The default `N8N_RUNNERS_TASK_TIMEOUT` dropped from 300 to 60 seconds | Set `N8N_RUNNERS_TASK_TIMEOUT` explicitly for longer tasks |
+| Community node no longer loads or installs | `N8N_UNVERIFIED_PACKAGES_ENABLED` now defaults to `false` | Use a verified community node, or set the variable to `true` |
+| Slack Trigger workflow stops receiving events | The Slack API credential now requires the signing secret | Paste the app's Signing Secret into the credential, then publish the workflow again |
+| Compression node fails on a large archive | Limits dropped to 256 MiB decompressed and 1,000 entries | Set `N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES` and `N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES` explicitly |
+| Scripts injected by a reverse proxy or CDN stop working | A Content Security Policy is enforced by default; proxy-injected scripts and a second `Content-Security-Policy` header conflict with it | Remove the injected scripts or header, or set `N8N_CONTENT_SECURITY_POLICY` to your own policy |
+| n8n will not start; `binaryData` and `storage` both exist | The data folder `~/.n8n/binaryData` was renamed to `~/.n8n/storage` | Move the contents into `storage` and remove `binaryData`, or point `N8N_STORAGE_PATH` at the old path |
+| Request to a CGNAT, 6to4 or NAT64 address is blocked | The default SSRF block list grew (with `N8N_SSRF_PROTECTION_ENABLED=true`) | Add the range to `N8N_SSRF_ALLOWED_IP_RANGES` or the host to `N8N_SSRF_ALLOWED_HOSTNAMES` |
+
+Source: the n8n v3.0 breaking-changes page in the official docs.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: n8n-cli-recipes
-description: The n8n server CLI for self-hosted instances (execute, export and import of workflows and credentials, publish and unpublish, entities backup, user reset, security audit, community nodes) in npm, Docker or Docker Compose installs. Use when the task is an n8n command run on the host or in the container rather than a REST API or MCP tool call.
+description: The n8n server CLI for self-hosted instances (execute, export and import of workflows and credentials, publish and unpublish, entities backup, user reset, security audit, community nodes) in Docker or Docker Compose installs. Use when the task is an n8n command run on the host or in the container rather than a REST API or MCP tool call.
 ---
 
 # n8n CLI Recipes
@@ -20,13 +20,13 @@ Everything below, up to the `@n8n/cli` section at the end, is the **Server CLI**
 
 How you invoke CLI commands depends on your installation method.
 
-### npm / Global Install
+### npm / Global Install (n8n 2.x only)
 
 ```bash
 n8n <command>
 ```
 
-> **n8n 3.0 (scheduled for October 2026) no longer supports installs run with `npm` or `npx n8n` — self-hosted n8n will require Docker.** Plan the move before upgrading; for new setups use the Docker forms below.
+> **n8n 3.0 and later no longer support installs run with `npm` or `npx n8n`, and no longer publish a runnable `n8n` package to npm — self-hosted n8n requires a Docker-based deployment.** Move an npm install to Docker before upgrading to 3.x; use the Docker forms below for everything new.
 
 ### Docker
 
@@ -62,7 +62,7 @@ This runs the workflow once synchronously and outputs the result to stdout. Usef
 
 ## Workflow Status Management
 
-In n8n 2.x a workflow is *published* or *unpublished* (it was "active" / "inactive" in 1.x). The CLI changes that state directly in the database.
+In n8n 2.x a workflow is *published* or *unpublished* (it was "active" / "inactive" in 1.x). The CLI changes that state through the instance owner's account, using the same publish checks as the editor (n8n 2.47+; earlier versions wrote the state straight into the database).
 
 ```bash
 # Publish the current draft of one workflow
@@ -82,7 +82,7 @@ n8n unpublish:workflow --all
 - `unpublish:workflow` takes either `--id` or `--all`, never both.
 - The old `update:workflow` command is **deprecated since n8n 2.0 and will be removed**. Do not use it in new scripts.
 
-**Important:** These commands operate on the database. If n8n is running, the change only takes effect after you **restart n8n**.
+**Important:** These commands operate on the database. On n8n 2.47+ with the publication service on (the default), a running n8n applies the change shortly, and a stopped one applies it at the next start; if the service is off (`N8N_USE_WORKFLOW_PUBLICATION_SERVICE=false`), or on an older n8n, **restart n8n** to apply it, and publishing an already published workflow from the CLI is refused (unpublish it first, or use the Public API).
 
 ---
 
@@ -391,7 +391,7 @@ fi
 
 ## `@n8n/cli` — the remote API client
 
-A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 0.20.0 (`npm view @n8n/cli version`).
+A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 1.4.1 (`npm view @n8n/cli version`).
 
 ```bash
 # Zero install

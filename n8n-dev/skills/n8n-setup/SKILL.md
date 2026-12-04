@@ -17,8 +17,8 @@ n8n provides two complementary MCP servers. Each serves a different purpose.
 
 Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 
-- **28 tools**: 7 core (`tools_documentation`, `search_nodes`, `get_node`, `validate_node`, `validate_workflow`, `search_templates`, `get_template`) that work offline, plus 21 `n8n_*` tools that talk to your instance (Public API, and — with `N8N_MCP_ACCESS_TOKEN` — the instance-level MCP)
-- Installed via `npx n8n-mcp`
+- **29 tools**: 7 core (`tools_documentation`, `search_nodes`, `get_node`, `validate_node`, `validate_workflow`, `search_templates`, `get_template`) that work offline, plus 22 `n8n_*` tools that talk to your instance (Public API, and — with `N8N_MCP_ACCESS_TOKEN` — the instance-level MCP)
+- Installed via `npx n8n-mcp`; recent releases need a patched Node.js (`^22.23.4`, `^24.22.1` or `>=26.12.1` since n8n-mcp 2.96.2)
 - Communicates over **stdio** transport
 - Best for: building, editing, validating, and debugging workflows
 - Repository: https://github.com/czlonkowski/n8n-mcp
@@ -30,7 +30,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 - Deploy from the community template library
 - Manage credentials (create, update, delete, list schemas)
 - Audit instance security
-- Manage data tables, rows and columns
+- Manage data tables, rows and columns, and instance variables (`n8n_manage_variables`, needs a license with Variables)
 - Auto-fix validation errors
 - Run workflows without an external trigger (`n8n_test_workflow` with `prepare` / `pinned` / `direct`)
 - Manage n8n Agents (`n8n_manage_agents`, Preview)
@@ -41,7 +41,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 
 Official MCP server built into n8n. Optimized for SDK-based workflow **creation**, publishing and Agents.
 
-- **54 tools** on n8n 2.41 (the set depends on the n8n version): workflow builder, workflow management, executions and tests, versions, credentials (read-only), projects and folders, data tables, Agents
+- **About 70 tools** on n8n 3.4, 54 on 2.41 (the set depends on the n8n version): workflow builder, workflow management, executions and tests, versions, credentials (read-only, plus descriptions), projects and folders, data tables, Agents, skills, preferences
 - Built into n8n (no separate install)
 - Communicates over **HTTP** transport
 - Best for: creating workflows from TypeScript SDK code, atomic edits, testing, publishing, building n8n Agents
@@ -260,7 +260,7 @@ Expected: node search results with IDs and discriminators.
 
 ## Available Tools by Server
 
-### External MCP Tools (28)
+### External MCP Tools (29)
 
 | Tool | Purpose |
 |------|---------|
@@ -289,11 +289,12 @@ Expected: node search results with IDs and discriminators.
 | `n8n_manage_datatable` | Data tables, rows and (with the token) columns |
 | `n8n_manage_folders` | Workflow folders (n8n 2.19+) |
 | `n8n_manage_agents` | n8n Agents (needs `N8N_MCP_ACCESS_TOKEN`, n8n 2.34+, Preview) |
+| `n8n_manage_variables` | Instance variables read as `{{ $vars.KEY }}` (needs a license with Variables; `DISABLE_ENTERPRISE_TOOLS=true` hides it) |
 | `n8n_list_catalog` | Projects and tags |
 | `n8n_explore_node_resources` | Resolve dropdown / resource-locator values with a real credential (needs the token) |
 | `n8n_audit_instance` | Security audit |
 
-### Native MCP Tools (54)
+### Native MCP Tools (about 70)
 
 | Group | Tools |
 |-------|-------|
@@ -301,10 +302,12 @@ Expected: node search results with IDs and discriminators.
 | Management | `search_workflows`, `get_workflow_details`, `publish_workflow`, `unpublish_workflow`, `archive_workflow` |
 | Executions and tests | `execute_workflow`, `get_workflow_execution`, `search_workflow_executions`, `prepare_workflow_pin_data`, `test_workflow` |
 | Versions | `get_workflow_history`, `get_workflow_version`, `get_workflow_versions_diff`, `restore_workflow_version` |
-| Credentials | `list_credentials` |
+| Credentials | `list_credentials`, `update_credential_description` |
 | Organisation | `search_projects`, `search_folders`, `create_folder`, `update_folder`, `move_workflows_to_folder`, `list_workflow_tags` |
 | Data tables | `search_data_tables`, `create_data_table`, `rename_data_table`, `add_data_table_column`, `rename_data_table_column`, `delete_data_table_column`, `get_data_table_rows`, `add_data_table_rows` |
-| Agents | `get_agent_builder_reference`, `discover_agent_assets`, `create_agent`, `get_agent`, `search_agents`, `mutate_agent`, `validate_agent`, `call_agent`, `publish_agent`, `unpublish_agent`, `revert_agent`, `list_agent_versions`, `delete_agent`, `update_agent_integration`, `verify_agent_mcp_server` |
+| Instance context | `get_instance_context`, `get_instance_activity`, `expand_instance_activity`, `get_node_usage`, `get_dependencies` (live list only; not on every instance) |
+| Skills, preferences, migration report | `search_n8n_skills`, `get_skill`, `create_skill`, `update_skill`, `delete_skill`, `list_skill_sources`, `discover_skill_source`, `import_skills_from_source`, `get_user_preferences`, `save_user_preference`, `update_user_preference`, `undo_user_preference`, `get_migration_report`, `get_migration_findings`, `migrate_workflow`, `set_migration_finding_status` |
+| Agents | `get_agent_builder_reference`, `discover_agent_assets`, `create_agent`, `get_agent`, `search_agents`, `mutate_agent`, `validate_agent`, `call_agent`, `publish_agent`, `unpublish_agent`, `revert_agent`, `list_agent_versions`, `archive_agent`, `move_agent`, `update_agent_integration`, `verify_agent_mcp_server`, `list_agent_sessions`, `get_agent_session` |
 
 ---
 
@@ -366,7 +369,7 @@ For common connection issues:
 |---------|-------------|-----|
 | "Connection refused" | n8n not running or wrong URL | Verify N8N_API_URL is correct and n8n is running |
 | "401 Unauthorized" | Invalid API key or token | Regenerate the key in n8n Settings → n8n API (Public API) or Settings → Instance-level MCP → Connect (MCP) |
-| "npx n8n-mcp not found" | Package not available | Run `npx n8n-mcp` manually to verify install |
+| "npx n8n-mcp not found" or an engine error | Package not available, or Node.js older than the patched version n8n-mcp requires | Run `npx n8n-mcp` manually to verify install; update Node.js to 22.23.4+, 24.22.1+ or 26.12.1+ |
 | External tools timeout | n8n instance unreachable | Check network, firewall, VPN |
 | Native MCP 404 | MCP not enabled in n8n | Settings → Instance-level MCP → Enable MCP access (owner or admin) |
 | Native tool refused on a workflow | Workflow not "Available in MCP" or not published with an eligible trigger | Enable it for that workflow (see **n8n-native-mcp**) |
