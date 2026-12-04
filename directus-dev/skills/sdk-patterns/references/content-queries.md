@@ -1,6 +1,6 @@
 # Reading Content: Relations, Singletons, Filters from the URL
 
-Read patterns for pages that render Directus content, written for `@directus/sdk` 26 and checked with `tsc --strict`. The basic `readItems` / `readItem` calls, filters and `deep` are in `SKILL.md`; the server-side client module is in [ssr-client.md](ssr-client.md). The examples use a blog schema:
+Read patterns for pages that render Directus content, written for `@directus/sdk` 27 and checked against 27.2.0 with `tsc --strict`. The basic `readItems` / `readItem` calls, filters and `deep` are in `SKILL.md`; the server-side client module is in [ssr-client.md](ssr-client.md). The examples use a blog schema:
 
 ```typescript
 // types/directus.ts
@@ -34,7 +34,7 @@ Match the types to the real collections. A `decimal` field arrives as a string (
 
 ## Relations go in `fields` as objects
 
-Dotted strings do not type-check in SDK 26 (`'author.name'` is TS2322). Nest an object instead:
+Dotted strings do not type-check in the typed SDK (`'author.name'` is TS2322). Nest an object instead:
 
 ```typescript
 // lib/queries/relations.ts

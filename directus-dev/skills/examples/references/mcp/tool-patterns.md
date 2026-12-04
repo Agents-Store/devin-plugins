@@ -9,7 +9,7 @@ Tool: system-prompt
 Input: {}
 ```
 
-No parameters. Returns role context and instance-specific guidance.
+No parameters. Returns the administrator-configured guidance, or the built-in default prompt.
 
 ## schema
 
@@ -52,10 +52,15 @@ Input: {
       "archive_field": "status",
       "archive_value": "archived",
       "unarchive_value": "draft"
-    }
+    },
+    "fields": [
+      { "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }
+    ]
   }]
 }
 ```
+
+Without a primary key in `fields` the collection gets an integer `id`.
 
 ### Create Folder (no table)
 
@@ -128,7 +133,7 @@ Input: {
     },
     {
       "field": "published_date",
-      "type": "datetime",
+      "type": "dateTime",
       "meta": { "interface": "datetime", "display": "datetime", "width": "half" }
     },
     {
@@ -333,7 +338,7 @@ Input: {
     "file": {
       "title": "Hero Image",
       "description": "Homepage hero",
-      "tags": ["hero", "homepage"],
+      "tags": "hero,homepage",
       "folder": "folder-uuid"
     }
   }]
@@ -362,7 +367,7 @@ Tool: files
 Input: {
   "action": "update",
   "keys": ["file-uuid"],
-  "data": [{ "title": "New Title", "tags": ["updated"] }]
+  "data": { "title": "New Title", "tags": "updated" }
 }
 ```
 
@@ -391,8 +396,8 @@ Tool: folders
 Input: {
   "action": "create",
   "data": [
-    { "name": "Images", "parent": null },
-    { "name": "Documents", "parent": null }
+    { "name": "Images" },
+    { "name": "Documents" }
   ]
 }
 ```
@@ -435,6 +440,18 @@ Input: {
 }
 ```
 
+### Read One
+
+`read` takes no `key`; filter by id.
+
+```text
+Tool: flows
+Input: {
+  "action": "read",
+  "query": { "filter": { "id": { "_eq": "flow-uuid" } } }
+}
+```
+
 ## operations
 
 ### Create
@@ -458,6 +475,8 @@ Input: {
 ```
 
 ## trigger-flow
+
+Runs an active flow with a `manual` trigger. `collection` is required, and `keys` too unless the flow sets `requireSelection: false`.
 
 ```text
 Tool: trigger-flow

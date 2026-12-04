@@ -38,7 +38,7 @@
         "The answer uses authentication('json') for Node.js because the default cookie mode needs a cookie jar",
         "Mentions optional login options (otp, mode, provider) and the LDAP identifier payload",
         "The answer reads credentials from environment variables",
-        "Mentions Node 22 or later for SDK 26 and stopRefreshing for one-shot scripts"
+        "Mentions Node 22 or later for SDK 27 and stopRefreshing for one-shot scripts"
       ]
     },
     {

@@ -39,33 +39,43 @@ curl "${DIRECTUS_URL}/users/me" \
 
 ## MCP-Specific Errors
 
-### "action is required"
+### `Invalid discriminator value ... at "action"`
 
-**Cause:** Missing `action` parameter in MCP tool call.
+**Cause:** Missing or unknown `action` parameter in an MCP tool call.
 
 **Fix:** Always include `"action": "read"` (or create/update/delete):
 ```json
 { "action": "read", "collection": "posts", "query": { "limit": 10 } }
 ```
 
-### "collection is required"
+### `expected string, received undefined at "collection"`
 
-**Cause:** `items`, `fields` tools need a collection name.
+**Cause:** The `items` tool (and `fields` for writes) needs a collection name.
 
 **Fix:** Add `"collection": "your_collection_name"`.
 
-### "data must be an array"
+### Wrong shape of `data`
 
-**Cause:** Items create expects `data` as an array.
+| Error | Fix |
+|-------|-----|
+| `Invalid data payload, object exptected` (server spelling) | The collection is a singleton: send `data` as one object |
+| `Item in update misses primary key` | An array together with `keys`: send one object, or drop `keys` and give every entry its `id` |
+| `expected object, received array at "data"` | `folders` update takes one object |
 
-**Fix:** Wrap single items in an array:
+For a regular collection, create with an array:
 ```json
 { "action": "create", "collection": "posts", "data": [{ "title": "Test" }] }
 ```
 
+### `You must be an admin to access this tool`
+
+**Cause:** `collections`, `fields`, `relations`, `flows` and `operations` are available to admin users only. For other users they are not even listed, and permissions on the system collections do not help.
+
+**Fix:** Do schema and flow work with a dedicated admin user, preferably on a development instance. Keep content work on a non-admin user with `items`, `files`, `folders`, `assets`, `trigger-flow` and `schema`.
+
 ### Empty response from schema
 
-**Cause:** User has no read permissions on collections.
+**Cause:** User has no read permissions on collections. A non-admin without them gets a `403` naming `directus_collections` or `directus_fields`.
 
 **Fix:** Check that a policy attached to the MCP user (directly or through the user's role) grants read access to `directus_collections`, `directus_fields`, `directus_relations`.
 
@@ -89,6 +99,12 @@ curl "${DIRECTUS_URL}/users/me" \
 - Enable it in Settings → AI → Model Context Protocol (an administrator can block that toggle with `MCP_ENABLED=false`)
 - Check the version with `GET /server/info` (a token is needed for details)
 - For a license lock-down, an admin signs in to the Data Studio, where the resolution flow asks for a license or for usage to come back inside the Core tier limits. No data is deleted by enforcement.
+
+### `405` from `/mcp`
+
+**Cause:** `/mcp` answers JSON-RPC `POST` requests. Since Directus 12.6.0 an authenticated `GET` or `HEAD` answers `405 Method Not Allowed`.
+
+**Fix:** Do not probe `/mcp` with `GET`; use `/server/ping` for liveness.
 
 ### OAuth sign-in loops or is refused
 
@@ -118,7 +134,8 @@ curl "${DIRECTUS_URL}/users/me" \
   - Read on system collections (`directus_collections`, `directus_fields`)
   - Create/Update on target collections
   - Schema management permissions for collection/field creation
-- For MCP: ensure the MCP user has permissions matching intended operations
+- For MCP: ensure the MCP user has permissions matching intended operations. Item create and update also need read, because the tool reads the item back (a create-only policy writes the item and still answers `403`)
+- A missing item or collection also answers `403`, not `404`
 - Since 12.4.0, update/delete by `query` also needs read on the collection's primary key
 - Error `COLLECTION_INACTIVE` (403): the collection's status is Inactive, usually because the instance went over its license collection limit. Set it back to Active in the collection settings, or add a license
 
@@ -133,25 +150,24 @@ curl "${DIRECTUS_URL}/users/me" \
 
 ### 404 Not Found
 
-**Cause:** Collection, item, or endpoint doesn't exist.
+**Cause:** The endpoint path doesn't exist (`ROUTE_NOT_FOUND`). A missing collection or item answers `403 FORBIDDEN` instead.
 
 **Fix:**
-- Verify collection name with `schema` tool (discovery mode)
-- Check item UUID exists before updating/deleting
 - Confirm API endpoint path is correct
+- For a `403` on something that should exist: verify the collection name with `schema` and the item key before changing permissions
 
-### 409 Conflict
+### Duplicate value (`RECORD_NOT_UNIQUE`, often expected as 409)
 
-**Cause:** Unique constraint violation or concurrent modification.
+**Cause:** Unique constraint violation. Directus answers `400`, not `409`.
 
 **Fix:**
 - Check for duplicate values on unique fields
 - Re-read the item before retrying update
 - For collections: check if name already exists
 
-### 422 Unprocessable Entity
+### Validation errors (`FAILED_VALIDATION`, `INVALID_PAYLOAD`, often expected as 422)
 
-**Cause:** Validation error — required field missing, wrong data type, or constraint violation.
+**Cause:** Required field missing, wrong data type, or constraint violation. Directus answers `400`.
 
 **Fix:**
 - Read the schema to understand required fields: `schema` tool with `keys: ["collection"]`
@@ -198,6 +214,11 @@ curl "${DIRECTUS_URL}/users/me" \
 | Client IPs show the proxy address, IP allowlists misbehave behind a reverse proxy | `IP_TRUST_PROXY` now defaults to `false` | Set `IP_TRUST_PROXY=true` (or a narrower trust setting) when you run behind a proxy |
 | WebSocket connections rejected | `CORS_ORIGIN` is enforced for WebSockets (12.1.0+) | Add the client origin to `CORS_ORIGIN` |
 | Flow Update or Delete Items operation does nothing and returns `null` | Empty or missing `key` and `query` no longer target every item (12.3.0+) | Set a `key`, or an explicit `query` such as `{"limit": -1}`. See `flow-automation` |
+| Every request of users with one policy fails after upgrading to 12.5.0+ | The policy stores a malformed `ip_access` value such as `10.0.0.0/ 24` or `10.0.0.0/+24`, now rejected | Correct the value in the policy (also check `IMPORT_IP_DENY_LIST`) |
+| `INVALID_QUERY` "exceeds the maximum allowed node count" or depth (12.7.0+) | `filter` or `deep` above `QUERY_FILTER_MAX_NODES` (`10000`, every `_in` value counts) or `QUERY_FILTER_MAX_DEPTH` (`50`) | Split long `_in` lists, or raise the variable |
+| WebSocket closes with code `1009` (12.7.0+) | Incoming message larger than `MAX_PAYLOAD_SIZE` (`1mb`) | Send smaller messages or raise the variable |
+| A subscriber gets no `delete` events (12.7.0+) | Delete events need read access to at least `id` on the collection, without item rules | Grant that read permission |
+| An environment setting is ignored after upgrading to 12.7.0 | Stricter casting: booleans accept only `true`, `false`, `1`, `0`; a plain number duration means milliseconds; an invalid value logs a warning and falls back to the default (a boolean without one becomes `false`) | Check the startup warnings, write `15m` rather than `900` |
 | `npm`/`npx` missing inside the container | Hardened image (12.1.0+) | Build extensions outside the container, see the Docker local dev skill |
 
 ## Schema Errors
@@ -232,7 +253,7 @@ curl "${DIRECTUS_URL}/users/me" \
 **Cause:** Operations not connected via resolve/reject.
 
 **Fix:**
-1. Read the flow: `flows` tool with `action: "read"` and flow key
+1. Read the flow: `flows` tool with `action: "read"` and `query.filter` on its `id`
 2. Verify `operation` field on the flow points to the first operation
 3. Verify each operation's `resolve`/`reject` points to the next operation
 
@@ -313,19 +334,17 @@ curl "${DIRECTUS_URL}/permissions?filter[policy][_eq]=<policy-uuid>&limit=-1" \
 
 ### Common Permission Setup for MCP User
 
-Minimum permissions for a developer MCP user:
+Minimum permissions for a **non-admin** MCP user that works with content. Set them on a policy (Settings → Access Policies → [policy] → Permissions), not on a role; both the user collections and the system collections below need checking:
 
 | Collection | Actions |
 |-----------|---------|
-| All user collections | Create, Read, Update, Delete |
-| `directus_collections` | Create, Read, Update, Delete |
-| `directus_fields` | Create, Read, Update, Delete |
-| `directus_relations` | Create, Read, Update, Delete |
-| `directus_files` | Create, Read, Update, Delete |
-| `directus_folders` | Create, Read, Update, Delete |
-| `directus_flows` | Create, Read, Update, Delete |
-| `directus_operations` | Create, Read, Update, Delete |
-| `directus_users` | Read |
-| `directus_roles` | Read |
+| Each user collection it works on | Read, plus Create / Update / Delete as needed |
+| `directus_collections` | Read |
+| `directus_fields` | Read |
+| `directus_relations` | Read |
+| `directus_files` (only for file work) | Read, plus Create / Update / Delete as needed |
+| `directus_folders` (only for file work) | Read, plus Create / Update / Delete as needed |
+
+The three schema system collections are what the `schema` tool reads. Creating collections, fields, relations, flows or operations over MCP needs an **admin** user: no permission rule opens those tools to others.
 
 Enable "Allow Deletes" in MCP settings if deletion via MCP is needed.

@@ -15,6 +15,8 @@ Complete schema build for a blog CMS with posts, authors, categories, and tags.
 
 ## Step 1: Create Independent Collections
 
+Each collection that others point to gets a UUID `id` in `fields`, to match the `uuid` relation fields below. Without it the collection gets an integer `id` and the relations fail.
+
 ```text
 Tool: collections
 Input: {
@@ -23,17 +25,20 @@ Input: {
     {
       "collection": "authors",
       "schema": {},
-      "meta": { "icon": "person", "display_template": "{{first_name}} {{last_name}}" }
+      "meta": { "icon": "person", "display_template": "{{first_name}} {{last_name}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     },
     {
       "collection": "categories",
       "schema": {},
-      "meta": { "icon": "category", "display_template": "{{name}}" }
+      "meta": { "icon": "category", "display_template": "{{name}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     },
     {
       "collection": "tags",
       "schema": {},
-      "meta": { "icon": "label", "display_template": "{{name}}" }
+      "meta": { "icon": "label", "display_template": "{{name}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     }
   ]
 }
@@ -120,7 +125,8 @@ Input: {
       "archive_value": "archived",
       "unarchive_value": "draft",
       "versioning": true
-    }
+    },
+    "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
   }]
 }
 ```
@@ -139,7 +145,7 @@ Input: {
     { "field": "content", "type": "text", "meta": { "interface": "input-rich-text-md" } },
     { "field": "featured_image", "type": "uuid", "meta": { "interface": "file-image", "special": ["file"], "display": "image" } },
     { "field": "status", "type": "string", "meta": { "interface": "select-dropdown", "options": { "choices": [{"text": "Draft", "value": "draft"}, {"text": "Published", "value": "published"}, {"text": "Archived", "value": "archived"}] } }, "schema": { "default_value": "draft" } },
-    { "field": "published_date", "type": "datetime", "meta": { "interface": "datetime", "display": "datetime" } },
+    { "field": "published_date", "type": "dateTime", "meta": { "interface": "datetime", "display": "datetime" } },
     { "field": "sort", "type": "integer", "meta": { "interface": "input", "hidden": true } },
     { "field": "user_created", "type": "uuid", "meta": { "special": ["user-created"], "interface": "select-dropdown-m2o", "readonly": true, "hidden": true } },
     { "field": "date_created", "type": "timestamp", "meta": { "special": ["date-created"], "interface": "datetime", "readonly": true, "hidden": true } },
@@ -333,7 +339,7 @@ Input: {
   "collection": "authors",
   "data": [
     { "first_name": "Jane", "last_name": "Doe", "email": "jane@example.com", "bio": "Senior tech writer." },
-    { "first_name": "John", "last_name": "Smith", "email": "john@example.com", "bio": "Full-stack developer and blogger." }
+    { "first_name": "John", "last_name": "Doe", "email": "john@example.com", "bio": "Full-stack developer and blogger." }
   ]
 }
 ```

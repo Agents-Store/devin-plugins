@@ -11,7 +11,7 @@ Complete reference for the `fields` and `relations` MCP tools — field types, i
 
 ### Creating Fields
 
-**Critical: `data` is ALWAYS an array**, even for a single field.
+Pass `data` as an array, also for a single field.
 
 ```text
 Tool: fields
@@ -67,7 +67,7 @@ Input: { "action": "delete", "collection": "posts", "field": "deprecated_field" 
 | `float` | Floating point | `input` |
 | `decimal` | Exact decimal | `input` |
 | `timestamp` | Date + time (with timezone) | `datetime` |
-| `datetime` | Date + time (no timezone) | `datetime` |
+| `dateTime` | Date + time (no timezone). The type is camelCase: `datetime` is rejected | `datetime` |
 | `date` | Date only | `datetime` |
 | `time` | Time only | `datetime` |
 | `boolean` | True/false | `boolean`, `toggle` |
@@ -86,13 +86,15 @@ Input: { "action": "delete", "collection": "posts", "field": "deprecated_field" 
 | Toggle | `boolean` | `boolean` | — |
 | Number | `integer` | `input` | — |
 | Currency | `decimal` | `input` | `options.prefix: "$"` |
-| Date picker | `datetime` | `datetime` | — |
+| Date picker | `dateTime` | `datetime` | — |
 | Color picker | `string` | `select-color` | — |
 | Slug | `string` | `input` | `options.slug: true` |
 | Image (single) | `uuid` | `file-image` | `special: ["file"]` |
 | File (single) | `uuid` | `file` | `special: ["file"]` |
 
 ## Relationship Types
+
+**Match the key types first.** A foreign key field must have the same type as the primary key it points to. The examples use `uuid`, which fits `directus_files`, `directus_users` and collections created with a UUID `id`. A collection created through the `collections` tool without a primary key in `fields` has an **integer** `id`: then use `integer` for the fields that point to it, or the relation fails with a database error. Check with `schema` (`keys`) before creating fields.
 
 ### M2O (Many-to-One)
 
@@ -160,19 +162,18 @@ Input: {
 }
 ```
 
-Then create the relation from the O2M side:
+Then set `one_field` on the relation. The M2O relation already exists, so **update** it (a second `create` for the same field fails with "already has an associated relationship"):
 
 ```text
 Tool: relations
 Input: {
-  "action": "create",
+  "action": "update",
   "collection": "posts",
   "field": "author",
   "data": {
     "collection": "posts",
     "field": "author",
     "related_collection": "authors",
-    "schema": { "on_delete": "SET NULL" },
     "meta": { "one_field": "posts" }
   }
 }
@@ -293,7 +294,7 @@ Input: {
 
 Polymorphic relation — items can relate to different collection types. Used for page builders, flexible content blocks.
 
-**Step 1: Create junction collection** with `item` (uuid) and `collection` (string) fields:
+**Step 1: Create junction collection.** Its `item` field is a `string`, because it holds the keys of several collections whatever their type:
 
 ```text
 Tool: collections
@@ -315,8 +316,8 @@ Input: {
   "action": "create",
   "collection": "page_sections",
   "data": [
-    { "field": "pages_id", "type": "uuid" },
-    { "field": "item", "type": "uuid", "meta": { "hidden": true } },
+    { "field": "pages_id", "type": "uuid", "meta": { "hidden": true } },
+    { "field": "item", "type": "string", "meta": { "hidden": true } },
     { "field": "collection", "type": "string", "meta": { "hidden": true } },
     { "field": "sort", "type": "integer", "meta": { "hidden": true } }
   ]
@@ -335,12 +336,46 @@ Input: {
     "type": "alias",
     "meta": {
       "interface": "list-m2a",
-      "special": ["m2a"],
-      "options": {
-        "allowedCollections": ["headings", "paragraphs", "images", "cta_blocks"]
-      }
+      "special": ["m2a"]
     }
   }]
+}
+```
+
+**Step 4: Create both relations.** The allowed collections live on the relation of the `item` field; without these two relations the alias field does nothing:
+
+```text
+Tool: relations
+Input: {
+  "action": "create",
+  "collection": "page_sections",
+  "field": "item",
+  "data": {
+    "collection": "page_sections",
+    "field": "item",
+    "related_collection": null,
+    "meta": {
+      "one_collection_field": "collection",
+      "one_allowed_collections": ["headings", "paragraphs", "images", "cta_blocks"],
+      "junction_field": "pages_id"
+    }
+  }
+}
+```
+
+```text
+Tool: relations
+Input: {
+  "action": "create",
+  "collection": "page_sections",
+  "field": "pages_id",
+  "data": {
+    "collection": "page_sections",
+    "field": "pages_id",
+    "related_collection": "pages",
+    "schema": { "on_delete": "CASCADE" },
+    "meta": { "one_field": "sections", "junction_field": "item", "sort_field": "sort" }
+  }
 }
 ```
 
@@ -394,7 +429,7 @@ Input: {
 
 ## Common Mistakes
 
-1. **Wrong type for relation fields** — M2O fields must be `uuid`, O2M/M2M/M2A fields must be `alias`
+1. **Wrong type for relation fields** — an M2O field has the type of the target primary key (`uuid` or `integer`), O2M/M2M/M2A fields are `alias`, the M2A junction `item` is a `string`
 2. **Missing `meta.special`** — M2O needs `["m2o"]`, O2M needs `["o2m"]`, M2M needs `["m2m"]`, M2A needs `["m2a"]`, files need `["file"]`
 3. **Forgetting junction collection** — M2M requires a dedicated junction collection with two M2O fields
 4. **Wrong schema for alias fields** — Alias fields (O2M, M2M, M2A) should NOT have a `schema` property (or set `schema: null`)

@@ -1,6 +1,6 @@
 # SDK in Server-Side Apps (Next.js and other SSR frameworks)
 
-How to wire `@directus/sdk` into an app that calls Directus from server code: Server Components, Route Handlers, Server Actions, loaders. Checked against `@directus/sdk` 26.0.0 and `next@16.3.8` types with `tsc --strict`, and against a Directus 12.4.1 instance. Client variants, login modes and CRUD are in `SKILL.md`; relations, typing and reading patterns are in [content-queries.md](content-queries.md). This file covers what is specific to a server-rendered app.
+How to wire `@directus/sdk` into an app that calls Directus from server code: Server Components, Route Handlers, Server Actions, loaders. Checked against `@directus/sdk` 27.2.0 and `next@16.3.8` types with `tsc --strict`, and against a Directus 12.7.0 instance. Client variants, login modes and CRUD are in `SKILL.md`; relations, typing and reading patterns are in [content-queries.md](content-queries.md). This file covers what is specific to a server-rendered app.
 
 ## Server-only client module
 
@@ -115,7 +115,7 @@ A session library (NextAuth, Better Auth with a custom provider, your own cookie
 | `GET /users/me` with `Authorization: Bearer <access_token>` | | the user |
 
 - `expires` is **milliseconds** until the access token ends (`900000`, 15 minutes, by default).
-- A refresh token is **single use**. Verified on 12.4.1: after a refresh the old token answers `401 INVALID_CREDENTIALS`, and the new token works. Two parallel refreshes with the same token race, and the loser fails. Refresh in one place only (the session library's token callback) and treat a failure as "sign in again".
+- A refresh token is **single use**. Verified on 12.7.0: after a refresh the old token answers `401 INVALID_CREDENTIALS`, and the new token works. Two parallel refreshes with the same token race, and the loser fails. Refresh in one place only (the session library's token callback) and treat a failure as "sign in again".
 - Keep both tokens on the server (an encrypted httpOnly session cookie). The `refresh_token` must never reach browser JavaScript.
 - For a code example against NextAuth see `nextjs-dev` (`auth-patterns`).
 

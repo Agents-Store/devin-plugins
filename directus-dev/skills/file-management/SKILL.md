@@ -12,7 +12,7 @@ Reference for the `files`, `assets`, and `folders` MCP tools.
 | Tool | Purpose | Actions |
 |------|---------|---------|
 | `files` | File metadata CRUD + URL imports | read, update, delete, import |
-| `assets` | Retrieve file content as base64 | read by ID |
+| `assets` | Retrieve image or audio content as base64 | read by ID |
 | `folders` | Virtual file organization | create, read, update, delete |
 
 **Note:** Files cannot be uploaded directly from local disk via MCP. Use the `import` action to import from URLs.
@@ -91,14 +91,16 @@ Tool: files
 Input: {
   "action": "update",
   "keys": ["file-uuid"],
-  "data": [{
+  "data": {
     "title": "Updated Title",
     "description": "Better description for SEO",
-    "focal_point_x": 0.5,
-    "focal_point_y": 0.3
-  }]
+    "focal_point_x": 960,
+    "focal_point_y": 360
+  }
 }
 ```
+
+With `keys`, `data` is one object. To give each file different values, drop `keys` and send an array in which every entry carries its `id`. An array together with `keys` fails with `Item in update misses primary key`.
 
 ### Delete Files
 
@@ -131,8 +133,8 @@ Input: {
 | `uploaded_on` | timestamp | Upload date |
 | `modified_by` | uuid | Last modifier |
 | `modified_on` | timestamp | Last modified date |
-| `focal_point_x` | float | Focal point X (0-1) |
-| `focal_point_y` | float | Focal point Y (0-1) |
+| `focal_point_x` | integer | Focal point X, pixels from the left edge |
+| `focal_point_y` | integer | Focal point Y, pixels from the top edge |
 
 ## Assets Tool
 
@@ -148,9 +150,8 @@ Returns:
 { "data": "base64-encoded-content", "mimeType": "image/jpeg" }
 ```
 
-Supports images and audio files. Use for:
+Supports images and audio files only; any other type (a PDF or text file, for example) fails with `UNSUPPORTED_MEDIA_TYPE`. An image wider or taller than 1200 px is returned resized to 800 px on its longer side. Use for:
 - Image analysis with vision models
-- Reading document content
 - Audio file processing
 
 ## Folders Tool
@@ -162,11 +163,12 @@ Tool: folders
 Input: {
   "action": "create",
   "data": [{
-    "name": "Product Images",
-    "parent": null
+    "name": "Product Images"
   }]
 }
 ```
+
+Leave `parent` out for a root folder: the tool rejects `"parent": null`.
 
 ### Create Nested Folder
 
@@ -201,7 +203,7 @@ Tool: folders
 Input: {
   "action": "update",
   "keys": ["folder-uuid"],
-  "data": [{ "name": "Renamed Folder" }]
+  "data": { "name": "Renamed Folder" }
 }
 ```
 
@@ -240,7 +242,7 @@ Tool: files
 Input: {
   "action": "update",
   "keys": ["file-uuid-1", "file-uuid-2"],
-  "data": [{ "folder": "blog-folder-uuid" }]
+  "data": { "folder": "blog-folder-uuid" }
 }
 ```
 

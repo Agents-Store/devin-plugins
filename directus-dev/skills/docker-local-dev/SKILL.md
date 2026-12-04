@@ -31,8 +31,8 @@ my-project/
 Commit this file with placeholders. Copy it to `.env` and fill it in.
 
 ```bash
-# Image: pin an exact version, do not use "latest". Tested up to 12.4.1.
-LOCAL_DIRECTUS_VERSION=12.4.1
+# Image: pin an exact version, do not use "latest". Tested up to 12.7.0.
+LOCAL_DIRECTUS_VERSION=12.7.0
 LOCAL_DIRECTUS_PORT=8055
 
 # Generate once: openssl rand -hex 32
@@ -86,7 +86,7 @@ services:
       start_period: 30s
 
   directus:
-    image: directus/directus:${LOCAL_DIRECTUS_VERSION:-12.4.1}
+    image: directus/directus:${LOCAL_DIRECTUS_VERSION:-12.7.0}
     ports:
       - "127.0.0.1:${LOCAL_DIRECTUS_PORT:-8055}:8055"
     volumes:
@@ -212,21 +212,21 @@ Snapshots are capped by `IMPORT_MAX_FILE_SIZE` (default `50mb`) when uploaded to
 
 ## Extensions
 
-Mount extensions into `./extensions` and keep `EXTENSIONS_AUTO_RELOAD: "true"` for local development. The published Directus 12 images are hardened: `npm` and `npx` are removed from the runtime, and the `-dhi` variant (for example `directus/directus:12.4.1-dhi`) is distroless with no shell at all. So you cannot install extensions or run `npx directus ...` inside the container.
+Mount extensions into `./extensions` and keep `EXTENSIONS_AUTO_RELOAD: "true"` for local development. The published Directus 12 images are hardened: `npm` and `npx` are removed from the runtime, and the `-dhi` variant (for example `directus/directus:12.7.0-dhi`) is distroless with no shell at all. So you cannot install extensions or run `npx directus ...` inside the container.
 
 - **Build outside, copy in.** Install and build the extension on your machine or in a build stage, then mount the finished directory (it needs a `package.json` and a `dist/` folder) into `extensions/`.
 - **Bake into an image** with a multi-stage Dockerfile and copy with `--chown=node:node`:
 
 ```dockerfile
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /extension-build
-RUN corepack enable && pnpm init && pnpm add <extension-package>
+RUN npm init -y && npm install --ignore-scripts <extension-package>
 
-FROM directus/directus:12.4.1
+FROM directus/directus:12.7.0
 COPY --from=build --chown=node:node /extension-build/node_modules/<extension-package> /directus/extensions/<extension-name>
 ```
 
-Keep the Alpine version of the build stage in line with the Directus image when an extension has native dependencies. The `-dhi` image has no `wget`, so the compose health check above does not work with it: probe `/server/ping` from outside the container instead.
+Directus 12.6.0 and later run on Node 26, whose images no longer ship Corepack, so the build stage uses `npm`. `--ignore-scripts` keeps package install scripts from running; drop it only for a package you trust that needs them to build. Keep the Node and Alpine versions of the build stage in line with the Directus image when an extension has native dependencies. The `-dhi` image has no `wget`, so the compose health check above does not work with it: probe `/server/ping` from outside the container instead.
 
 - **Directus CLI** is still there, call it with `node`:
 
@@ -236,7 +236,7 @@ docker compose exec directus node /directus/cli.js database migrate:latest
 
 ## Upgrading
 
-1. Read the breaking changes for every version you skip (Directus docs, Releases, Breaking changes). Directus 12 notes: `/server/health` needs a token, `IP_TRUST_PROXY` defaults to `false`, the Studio shows published items of versioned collections read-only, update and delete flow operations without a target return `null`. 12.4.0 has a bug reading `directus_folders` as a non-admin, so go to 12.4.1 or later.
+1. Read the breaking changes for every version you skip (Directus docs, Releases, Breaking changes). Directus 12 notes: `/server/health` needs a token, `IP_TRUST_PROXY` defaults to `false`, the Studio shows published items of versioned collections read-only, update and delete flow operations without a target return `null`. 12.4.0 has a bug reading `directus_folders` as a non-admin, so go to 12.4.1 or later. 12.5.0 rejects malformed `ip_access` and `IMPORT_IP_DENY_LIST` subnets and removes `CACHE_SCHEMA_MAX_ITERATIONS`. 12.6.0 needs Node 26 (the image has it; check custom builds and non-Docker installs). 12.7.0 casts environment variables strictly (booleans: `true`, `false`, `1`, `0`; a plain number duration is milliseconds), limits the size of `filter` and `deep`, closes WebSocket messages above `MAX_PAYLOAD_SIZE`, sends `delete` events only to users who may read the item ids, and routes outgoing S3 requests through `HTTP_PROXY` / `HTTPS_PROXY` when set.
 2. Back up first: `docker compose exec database pg_dump --username=directus directus > backup.sql`, plus the `uploads/` directory.
 3. Change `LOCAL_DIRECTUS_VERSION` in `.env`, then `docker compose pull directus && docker compose up -d`. Migrations run automatically on start.
 4. Check `docker compose logs directus` and `/server/ping`.

@@ -11,10 +11,10 @@ The official Directus SDK uses a composable architecture. Install:
 npm install @directus/sdk
 ```
 
-Requirements and versioning (verified against `@directus/sdk` 26.0.0, built for Directus 12.4.x):
+Requirements and versioning (verified against `@directus/sdk` 27.2.0, released with Directus 12.7.0):
 
 - Node.js 22 or later (`engines.node >= 22`). The SDK needs global `fetch` and `URL`; `WebSocket` only for `realtime()`.
-- Use the SDK release that belongs to your server release: 26.x for Directus 12.4.x. A typed client from another generation can send calls the server no longer has.
+- Use the SDK release that belongs to your server release: 27.0.0 came with Directus 12.5.0, 27.1.0 with 12.6.0, 27.2.0 with 12.7.0; 26.x belongs to 12.4.x. A typed client from another generation can send calls the server no longer has.
 - Every snippet below reads the server address and token from the environment: `DIRECTUS_URL` and `DIRECTUS_TOKEN` (server-side), never hardcode them.
 
 ## Client Setup
@@ -172,7 +172,7 @@ const client = createDirectus<MySchema>(process.env.DIRECTUS_URL!)
 
 Match the schema to the real collection. The string `status` above is the classic draft/published/archived pattern; collections created in Directus 12 get a boolean `archived` field instead (`archived: boolean`), and existing `status` fields keep working. For publish workflows prefer content versions (below) over a status flag.
 
-System collections are typed by the SDK itself (`DirectusUser`, `DirectusRole`, `DirectusPolicy` and so on). Since SDK 26 several of their fields are nullable (`DirectusRole.parent`, `DirectusVersion.hash`, `DirectusRelation.meta` and `.schema`) and `DirectusPolicy.ip_access` is `string[] | null`: add null checks when you read them.
+System collections are typed by the SDK itself (`DirectusUser`, `DirectusRole`, `DirectusPolicy` and so on). Since SDK 26 several of their fields are nullable (`DirectusRole.parent`, `DirectusVersion.hash`, `DirectusRelation.meta` and `.schema`) and `DirectusPolicy.ip_access` is `string[] | null`: add null checks when you read them. SDK 27 changed more of these types: `DirectusField.schema` is nullable, `DirectusNotification.id` is a `number`, every `ExtensionSchema` property is optional, and `FieldMetaConditionOptionType` is gone (condition `options` is `Record<string, any>`).
 
 ## CRUD Operations
 
@@ -371,7 +371,7 @@ const snapshot = await client.request(schemaSnapshot());
 const partial = await client.request(schemaSnapshot({ includeCollections: ['posts'] }));
 
 // Compare against a snapshot from another environment.
-// SDK 26: the second argument is an options object, not a boolean.
+// SDK 26+: the second argument is an options object, not a boolean.
 const diff = await client.request(
   schemaDiff(snapshotFromStaging, { force: false, mode: 'mirror' }), // 'merge' = additive, no deletions
 );
@@ -384,7 +384,7 @@ if (diff && Object.keys(diff.diff).length > 0) {
 
 `schemaDiff(snapshot, true)` (positional `force`) was replaced by `schemaDiff(snapshot, { force: true })` in Directus 12.2.0 so that `mode` could be added. Snapshots sent to the server are limited by `IMPORT_MAX_FILE_SIZE` (default `50mb`).
 
-SDK 26 validates some parameters before sending: `readRelationByCollection`, `createField`, `deleteCollection`, `utilsExport`, `utilsImport`, `utilitySort`, `triggerFlow` and `readShareInfo` throw immediately when given an empty collection, key or id. Check values that come from user input or config before you call them.
+The SDK validates some parameters before sending (SDK 26+): `readRelationByCollection`, `createField`, `deleteCollection`, `utilsExport`, `utilsImport`, `utilitySort`, `triggerFlow` and `readShareInfo` throw immediately when given an empty collection, key or id. SDK 27 adds the same check to `readActivity`, `readRevision`, `readNotification` and the single-permission commands. Check values that come from user input or config before you call them.
 
 ## Server-Side Apps (Next.js and Other SSR Frameworks)
 
@@ -419,21 +419,26 @@ const { subscription } = await client.subscribe('posts', {
 });
 
 for await (const event of subscription) {
-  console.log('New post:', event.data);
+  // narrow first: the stream also carries error messages, which have no `data`
+  if (event.type === 'subscription' && event.event === 'create') {
+    console.log('New post:', event.data); // an array of items
+  }
 }
 ```
 
-WebSockets must be enabled on the server (`WEBSOCKETS_ENABLED=true`). Since Directus 12.1.0 the browser origin of a WebSocket connection must be listed in `CORS_ORIGIN`, or the connection is rejected. Instances locked down after a license grace period have WebSockets disabled.
+WebSockets must be enabled on the server (`WEBSOCKETS_ENABLED=true`). Since Directus 12.1.0 the browser origin of a WebSocket connection must be listed in `CORS_ORIGIN`, or the connection is rejected. Instances locked down after a license grace period have WebSockets disabled. Since 12.7.0 an incoming message above `MAX_PAYLOAD_SIZE` (`1mb`) closes the connection with code `1009`, and `delete` events reach only subscribers who can read at least the `id` of the collection, without item rules.
 
 ## Error Handling
 
 ```typescript
+import { isDirectusError, readItem } from '@directus/sdk';
+
 try {
   const result = await client.request(readItem('posts', 'nonexistent'));
 } catch (error) {
-  if (error.errors) {
+  if (isDirectusError(error)) {
     for (const err of error.errors) {
-      console.error(`[${err.extensions?.code}] ${err.message}`);
+      console.error(`[${err.extensions.code}] ${err.message}`);
     }
   }
 }
@@ -461,7 +466,7 @@ For local development against the Docker Compose stack, `DIRECTUS_URL` is the lo
 
 ## Migrating Older SDK Code
 
-| Older code | SDK 26 |
+| Older code | Current SDK (27) |
 |------------|--------|
 | Positional `login(email, password)` | `client.login({ email, password }, options?)` (SDK 20+); LDAP: `{ identifier, password }` |
 | Positional `mode` and `refresh_token` arguments to `refresh` and `logout` | `refresh({ mode, refresh_token })`, `logout({ mode, refresh_token })` |

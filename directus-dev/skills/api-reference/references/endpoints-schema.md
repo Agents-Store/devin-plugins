@@ -59,7 +59,7 @@ curl -X POST "${DIRECTUS_URL}/fields/articles" \
   -H "Content-Type: application/json" \
   -d '{
     "field": "published_date",
-    "type": "datetime",
+    "type": "dateTime",
     "meta": {
       "interface": "datetime",
       "display": "datetime",
@@ -101,9 +101,9 @@ curl -X POST "${DIRECTUS_URL}/relations" \
 ### Snapshot (Export)
 
 ```bash
-# Get current schema as JSON
+# Get current schema as JSON (keep the object inside "data")
 curl -s "${DIRECTUS_URL}/schema/snapshot" \
-  -H "Authorization: Bearer ${DIRECTUS_TOKEN}" | jq . > snapshot.json
+  -H "Authorization: Bearer ${DIRECTUS_TOKEN}" | jq .data > snapshot.json
 ```
 
 ### Diff (Compare)
@@ -113,8 +113,10 @@ curl -s "${DIRECTUS_URL}/schema/snapshot" \
 curl -s -X POST "${DIRECTUS_URL}/schema/diff" \
   -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
   -H "Content-Type: application/json" \
-  -d @snapshot.json | jq . > diff.json
+  -d @snapshot.json | jq .data > diff.json
 ```
+
+`204` with an empty body means no changes. The default mode removes what the snapshot lacks; `?mode=merge` only adds and changes.
 
 ### Apply (Migrate)
 
@@ -130,27 +132,28 @@ curl -s -X POST "${DIRECTUS_URL}/schema/apply" \
 
 ```bash
 #!/bin/bash
-# Export from staging
-curl -s "${STAGING_URL}/schema/snapshot" \
-  -H "Authorization: Bearer ${STAGING_TOKEN}" > snapshot.json
+set -euo pipefail
+# Export from staging (the diff endpoint wants the snapshot without the "data" wrapper)
+curl -sSf "${STAGING_URL}/schema/snapshot" \
+  -H "Authorization: Bearer ${STAGING_TOKEN}" | jq '.data' > snapshot.json
 
-# Generate diff against production
-DIFF=$(curl -s -X POST "${PROD_URL}/schema/diff" \
+# Generate diff against production: 204 means no changes
+STATUS=$(curl -sS -o diff.json -w '%{http_code}' -X POST "${PROD_URL}/schema/diff" \
   -H "Authorization: Bearer ${PROD_TOKEN}" \
   -H "Content-Type: application/json" \
   -d @snapshot.json)
 
-# Check if there are changes
-if [ "$(echo $DIFF | jq '.data')" != "null" ]; then
-  echo "Applying schema changes..."
-  echo "$DIFF" | jq '.data' | curl -s -X POST "${PROD_URL}/schema/apply" \
-    -H "Authorization: Bearer ${PROD_TOKEN}" \
-    -H "Content-Type: application/json" \
-    -d @-
-  echo "Schema migration complete."
-else
-  echo "No schema changes to apply."
-fi
+case "$STATUS" in
+  204) echo "No schema changes to apply." ;;
+  200)
+    echo "Applying schema changes..."
+    jq '.data' diff.json | curl -sSf -X POST "${PROD_URL}/schema/apply" \
+      -H "Authorization: Bearer ${PROD_TOKEN}" \
+      -H "Content-Type: application/json" \
+      -d @-
+    echo "Schema migration complete." ;;
+  *) echo "Schema diff failed with HTTP $STATUS" >&2; cat diff.json >&2; exit 1 ;;
+esac
 ```
 
 ## Extensions
@@ -158,4 +161,4 @@ fi
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/extensions` | List installed extensions |
-| PATCH | `/extensions/{bundle}/{extension}` | Enable/disable extension |
+| PATCH | `/extensions/{id}` | Enable/disable an extension (`id` is the UUID from the list) |

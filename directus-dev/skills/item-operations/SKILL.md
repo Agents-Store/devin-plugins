@@ -16,7 +16,8 @@ action: "create" | "read" | "update" | "delete"
 ```
 
 **Critical rules:**
-- `data` for create is ALWAYS an array, even for a single item
+- Pass `data` for create as an array, also for a single item. A singleton collection is the exception: it takes one object
+- `update` needs `keys` (or a `query` with a `filter`); `delete` needs `keys`
 - Always read the schema before creating items (to know required fields and types)
 - Use `fields` in queries to control response size
 
@@ -284,11 +285,11 @@ This creates the post, a new author, and a new category — linking existing cat
 }
 ```
 
-**Note:** Delete must be enabled in Directus MCP settings (Settings > AI > MCP > Allow Deletes). It is disabled by default.
+**Note:** Delete must be enabled in Directus MCP settings (Settings > AI > MCP > Allow Deletes). It is disabled by default. `delete` accepts `keys` only, not a `query`.
 
 ### Update and Delete by Query (REST, GraphQL, flows)
 
-The MCP `items` tool targets items by `keys`: read first, then update or delete the keys you found. REST, GraphQL and the flow operations can also target items with a `query` instead. Since Directus 12.4.0 that path resolves the affected items with the caller's **read** permissions: read access to the collection's primary key is required, items the policy cannot read are skipped, and fields used in `filter` and `sort` must be readable. A query without `limit` is capped at `QUERY_LIMIT_DEFAULT` (100 by default), so bulk changes need `"limit": -1`. In flows, an empty or missing `key` and `query` (Directus 12.3.0+) now do nothing instead of touching every item, see the `flow-automation` skill.
+Prefer `keys`: read first, then update or delete the keys you found. MCP `delete` takes nothing else. MCP `update` also accepts a `query` instead of `keys`, as REST, GraphQL and the flow operations do. **An MCP `update` with neither `keys` nor `query` is not rejected: it changes every item up to `QUERY_LIMIT_DEFAULT`.** Never send one. Since Directus 12.4.0 that path resolves the affected items with the caller's **read** permissions: read access to the collection's primary key is required, items the policy cannot read are skipped, and fields used in `filter` and `sort` must be readable. A query without `limit` is capped at `QUERY_LIMIT_DEFAULT` (100 by default), so bulk changes need `"limit": -1`. In flows, an empty or missing `key` and `query` (Directus 12.3.0+) now do nothing instead of touching every item, see the `flow-automation` skill.
 
 In a collection with content versioning the Studio shows the published item read-only and sends edits to the draft version. Item writes through the API (including `items` update) change the item itself; to change a version, save into it with the version endpoints (`saveToContentVersion` in the SDK, `POST /versions/{id}/save` in REST), see `sdk-patterns` and `api-reference`.
 
@@ -334,6 +335,7 @@ In a collection with content versioning the Studio shows the published item read
 ## Best Practices
 
 - Always read the collection schema before creating items
+- Directus 12.7.0+ rejects a `filter` or `deep` of more than `QUERY_FILTER_MAX_NODES` nodes (default 10000, every `_in` value counts) or deeper than `QUERY_FILTER_MAX_DEPTH` (50) with `INVALID_QUERY`: split long `_in` lists
 - Use `fields` to select only needed data — never fetch `["*"]` on large collections
 - Filter and sort server-side, not after fetching
 - Paginate results: use `limit: 25` as default, increase only when needed

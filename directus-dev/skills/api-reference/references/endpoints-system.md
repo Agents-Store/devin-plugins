@@ -9,8 +9,8 @@
 | POST | `/auth/logout` | Logout / invalidate session |
 | POST | `/auth/password/request` | Request password reset email |
 | POST | `/auth/password/reset` | Reset password with token |
-| GET | `/auth/oauth` | List OAuth providers |
-| GET | `/auth/oauth/{provider}` | Initiate OAuth flow |
+| GET | `/auth` | List the configured SSO providers |
+| GET | `/auth/login/{provider}` | Start a redirect-based SSO sign-in |
 
 ### Login
 

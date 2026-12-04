@@ -45,6 +45,8 @@ Input: { "action": "read", "collection": "posts" }
 
 ## Workflow 2: Build a Collection with Fields and Relations
 
+The relation fields below are `uuid`, so `brands` and every other target collection needs a UUID `id`.
+
 ### Step 1: Create the Collection
 
 ```text
@@ -58,7 +60,10 @@ Input: {
       "icon": "inventory_2",
       "display_template": "{{name}} — ${{price}}",
       "sort_field": "sort"
-    }
+    },
+    "fields": [
+      { "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }
+    ]
   }]
 }
 ```
@@ -185,9 +190,9 @@ Input: {
   "action": "create",
   "collection": "contacts",
   "data": [
-    { "first_name": "Alice", "last_name": "Smith", "email": "alice@example.com", "company": "Acme Inc" },
-    { "first_name": "Bob", "last_name": "Jones", "email": "bob@example.com", "company": "Tech Corp" },
-    { "first_name": "Carol", "last_name": "Williams", "email": "carol@example.com", "company": "Design Co" }
+    { "first_name": "Jane", "last_name": "Doe", "email": "jane@example.com", "company": "Acme Corp" },
+    { "first_name": "John", "last_name": "Doe", "email": "john@example.com", "company": "Example Inc" },
+    { "first_name": "Alex", "last_name": "Example", "email": "alex@example.com", "company": "Demo Shop" }
   ]
 }
 ```
@@ -277,7 +282,7 @@ Input: {
 Tool: operations
 Input: {
   "action": "update",
-  "key": "log_new_contact",
+  "key": "LOG_NEW_CONTACT_UUID",
   "data": { "resolve": "SEND_WELCOME_UUID" }
 }
 ```

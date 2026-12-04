@@ -5,7 +5,7 @@ description: Build and run Directus flows, covering event hooks, schedules, webh
 
 # Flow Automation
 
-Complete reference for the `flows`, `operations`, and `trigger-flow` MCP tools.
+Complete reference for the `flows`, `operations`, and `trigger-flow` MCP tools. `flows` and `operations` are available to admin users only.
 
 ## Concepts
 
@@ -317,10 +317,12 @@ Input: {
 Tool: operations
 Input: {
   "action": "update",
-  "key": "is_published",
+  "key": "IS_PUBLISHED_UUID",
   "data": { "resolve": "SEND_SLACK_UUID" }
 }
 ```
+
+The `key` parameter of `update` and `delete` is the operation's UUID, not its `key` name.
 
 **Step 5: Set flow entry point:**
 ```text
@@ -338,7 +340,7 @@ Input: {
 
 ```text
 Tool: flows
-Input: { "action": "read", "key": "flow-uuid" }
+Input: { "action": "read", "query": { "filter": { "id": { "_eq": "flow-uuid" } } } }
 ```
 
 Then trigger:
@@ -352,6 +354,8 @@ Input: {
   "data": { "custom_field": "value" }
 }
 ```
+
+`trigger-flow` runs only an **active** flow with a **`manual`** trigger (any other answers `403`); call a `webhook` flow over HTTP at `/flows/trigger/<id>`. `data` reaches the flow in `$trigger.body`, next to `collection` and `keys`.
 
 A flow with a `manual` trigger needs an authenticated user. For flows that unauthenticated clients must call, use a `webhook` trigger instead.
 
@@ -403,7 +407,12 @@ List only flow folders with `"query": { "filter": { "type": { "_eq": "flows" } }
 
 ## Calling an External App
 
-A flow that tells your frontend or another service about a change (cache revalidation, outgoing webhook): event trigger, `request` operation, the secret in a header read from `$env` through `FLOWS_ENV_ALLOW_LIST`, and where the request is made from in Docker. See [references/notify-external-app.md](references/notify-external-app.md).
+A flow that tells your frontend or another service about a change (cache revalidation, outgoing webhook): event trigger, `request` operation, the secret in a header read from `$env` through `FLOWS_ENV_ALLOW_LIST`, and where the request is made from in Docker. For cache revalidation, also when the request is "refresh on publish":
+
+- trigger `event` of type `action` with the scope `items.create`, `items.update` **and** `items.delete`, and no `status == published` condition: unpublishing and deleting must refresh the site too
+- one `request` operation with `headers` as an array of `{header, value}` objects and `body` as a stringified JSON string
+
+See [references/notify-external-app.md](references/notify-external-app.md).
 
 When the receiver processes the changed items (enrich, sync, transcode) rather than only expiring a cache: send the keys (`$trigger.keys` is always an array), keep the worker's write-back from re-firing the flow (a `condition` operation with filter rules), and know why a Run Script cannot sign the request. See [references/send-items-to-a-worker.md](references/send-items-to-a-worker.md).
 

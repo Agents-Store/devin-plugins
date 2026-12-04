@@ -5,7 +5,7 @@ description: All Directus MCP tools reference — action patterns, parameters, q
 
 # Directus MCP Tool Patterns
 
-Reference for all 12 available MCP tools, their parameters, and usage patterns. The Directus MCP server is built in and needs Directus v11.12 or later (tested up to v12.4.1). It is disabled until an administrator enables it in Settings → AI → Model Context Protocol, and every call runs with the permissions of the connected user.
+Reference for all 12 available MCP tools, their parameters, and usage patterns. The Directus MCP server is built in and needs Directus v11.12 or later (tested up to v12.7.0). It is disabled until an administrator enables it in Settings → AI → Model Context Protocol, and every call runs with the permissions of the connected user. `collections`, `fields`, `relations`, `flows` and `operations` are administrator tools: a user without admin access does not see them, and calling one answers `403 You must be an admin to access this tool`. Policy permissions on the system collections do not change that.
 
 ## Connection Modes
 
@@ -30,37 +30,37 @@ Connect with OAuth where the client supports it (Claude Code, Claude Desktop, cl
 
 ## Critical: The Action Pattern
 
-Every Directus MCP tool uses a **unified action-based CRUD pattern**. Instead of separate tools per operation, each tool accepts an `action` parameter:
+The Directus data tools use a **unified action-based CRUD pattern**. Instead of separate tools per operation, `items`, `files`, `folders`, `collections`, `fields`, `relations`, `flows` and `operations` each take an `action` parameter:
 
 ```
 action: "create" | "read" | "update" | "delete"
 ```
 
-Always include the `action` parameter. This is different from platforms with separate `list_*`, `create_*`, `get_*` tools.
+Always include the `action` parameter for these tools (`files` has `import` instead of `create`). `system-prompt`, `schema`, `assets` and `trigger-flow` take **no** `action`; `schema`, `assets` and `trigger-flow` reject it as an unrecognized key. This is different from platforms with separate `list_*`, `create_*`, `get_*` tools.
 
 ## Getting Started
 
 Always begin a session with these two calls:
 
-1. Call `system-prompt` (no parameters) — returns the AI usage guidance the project administrator configured (it can be empty). It is not a generic Directus reference, so read it for instance rules and follow them
+1. Call `system-prompt` (no parameters) — returns the AI usage guidance the project administrator configured, or the generic Directus Assistant prompt when none is set. Read it for instance rules. An administrator can switch the tool off, then it is not listed
 2. Call `schema` (no parameters) — discovers all collections (discovery mode)
 
 ## Tool Reference
 
 | Tool | Actions | Purpose |
 |------|---------|---------|
-| `system-prompt` | — | Administrator-configured AI usage guidance. Call first. |
-| `schema` | read | Explore data model — collections, fields, relations |
-| `collections` | create, read, update, delete | Manage collections (tables) |
-| `fields` | create, read, update, delete | Manage fields (columns) |
-| `relations` | create, read, update, delete | Define relationships between collections |
+| `system-prompt` | — | AI usage guidance (administrator-configured or the built-in default). Call first. |
+| `schema` | — | Explore data model — collections, fields, relations |
+| `collections` | create, read, update, delete | Manage collections (tables). Admin only |
+| `fields` | create, read, update, delete | Manage fields (columns). Admin only |
+| `relations` | create, read, update, delete | Define relationships between collections. Admin only |
 | `items` | create, read, update, delete | CRUD data within collections |
 | `files` | read, update, delete, import | File metadata and URL imports |
-| `assets` | — | Retrieve base64 file content by ID |
+| `assets` | — | Retrieve base64 content of an image or audio file by ID |
 | `folders` | create, read, update, delete | Virtual folders for files **and** for flows (`type: "files"` default, or `"flows"`) |
-| `flows` | create, read, update, delete | Automation flow definitions (`folder` places a flow in a flow folder) |
-| `operations` | create, read, update, delete | Operations within flows |
-| `trigger-flow` | — | Execute flows programmatically |
+| `flows` | create, read, update, delete | Automation flow definitions (`folder` places a flow in a flow folder). Admin only |
+| `operations` | create, read, update, delete | Operations within flows. Admin only |
+| `trigger-flow` | — | Run an active flow with a `manual` trigger |
 
 ## Schema Discovery
 
@@ -102,7 +102,7 @@ Input: {
 
 ### Create Items
 
-**Critical: `data` is ALWAYS an array**, even for a single item.
+Pass `data` as an array, also for a single item. The exception is a singleton collection: its `data` is one object (an array answers `INVALID_PAYLOAD`).
 
 ```text
 Tool: items
@@ -129,6 +129,8 @@ Input: {
 }
 ```
 
+Always send `keys` (or a `query` with a `filter`). An `update` with neither is not rejected: it changes every item the user may update, up to `QUERY_LIMIT_DEFAULT` (100 by default).
+
 ### Delete Items
 
 ```text
@@ -139,6 +141,8 @@ Input: {
   "keys": ["uuid-1", "uuid-2"]
 }
 ```
+
+`delete` takes `keys` only. It fails with `Delete actions are disabled` unless **Allow Deletes** is on.
 
 ## Collections Tool
 
@@ -155,18 +159,21 @@ Input: {
       "icon": "article",
       "note": "Blog articles",
       "color": "#2196F3"
-    }
+    },
+    "fields": [
+      { "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }
+    ]
   }]
 }
 ```
 
-Use `"schema": {}` for real tables, `"schema": null` for folder-only collections.
+Use `"schema": {}` for real tables, `"schema": null` for folder-only collections. Without a primary key in `fields`, the new collection gets an auto-increment **integer** `id`. A many-to-one field must have the same type as the key it points to, so pass the `uuid` key as above when your relation fields are `uuid`.
 
 ## Fields Tool
 
 ### Create Fields
 
-**Critical: `data` is ALWAYS an array** of field objects.
+Pass `data` as an array of field objects.
 
 ```text
 Tool: fields
@@ -184,7 +191,7 @@ Input: {
 
 ### Field Types
 
-`string` (max 255), `text` (unlimited), `uuid`, `hash`, `integer`, `bigInteger`, `float`, `decimal`, `timestamp`, `datetime`, `date`, `time`, `boolean`, `json`, `csv`, `alias` (virtual/relational).
+`string` (max 255), `text` (unlimited), `uuid`, `hash`, `integer`, `bigInteger`, `float`, `decimal`, `timestamp`, `dateTime` (camelCase, the interface is `datetime`), `date`, `time`, `boolean`, `json`, `csv`, `alias` (virtual/relational).
 
 ## Relations Tool
 
@@ -205,6 +212,10 @@ Input: {
   }
 }
 ```
+
+## Flows and Operations
+
+`flows` and `operations` have no `keys`, and their `read` takes no `key`: select records with `query.filter` (`{ "id": { "_eq": "flow-uuid" } }`). `update` and `delete` take `key`, the record UUID (not the operation's `key` name). `trigger-flow` runs only active flows whose trigger is `manual`; a webhook flow answers `403` there.
 
 ## Query System
 
@@ -242,7 +253,7 @@ Input: {
 }
 ```
 
-Versioned items carry a `$meta` field with the version id. Relational data of a version must be requested with explicit field expansion (`"tags.*"`). Requesting a version that does not exist returns Forbidden (403), it does not fall back to the published item. That includes `"draft"` for an item with no saved draft. Publishing a version (promote) is a REST call, see `api-reference`.
+Versioned items carry a `$meta` field with the version id. Relational data of a version must be requested with explicit field expansion (`"tags.*"`). A version that does not exist never falls back to the published item: the MCP `items` read returns an empty list, a REST single-item read answers `403 FORBIDDEN`. That includes `"draft"` for an item with no saved draft. Publishing a version (promote) is a REST call, see `api-reference`.
 
 ### Filter Operators
 
@@ -315,10 +326,13 @@ Filter/sort/limit nested relations:
 
 | Error | Meaning | Fix |
 |-------|---------|-----|
-| "action is required" | Missing action parameter | Add `"action": "read"` (or create/update/delete) |
-| "collection is required" | Missing collection name | Add `"collection": "your_collection"` |
-| "data must be an array" | `data` passed as object instead of array | Wrap in array: `"data": [{ ... }]` — even for a single item |
-| 404 Not Found | Item/collection doesn't exist | Verify name with `schema` tool |
-| 403 Forbidden | Insufficient permissions | Check the policies attached to the MCP user, directly or through its role (`troubleshoot` skill) |
+| `Invalid discriminator value ... at "action"` | Missing or unknown `action` | Add `"action": "read"` (or create/update/delete) |
+| `expected string, received undefined at "collection"` | Missing collection name | Add `"collection": "your_collection"` |
+| `Invalid data payload, object exptected` (server spelling) | Array sent to a singleton | Send `data` as one object |
+| `Item in update misses primary key` | `data` array sent together with `keys` | With `keys` send one object; an array is a batch update and every entry needs its `id` |
+| `Unrecognized key: "..."` | A parameter this action does not take (`key` on a flow read, `query` on an item delete) | Remove it |
+| `Cannot provide a core collection` | `items` called on a `directus_*` collection | Use the dedicated tool or REST |
+| `Delete actions are disabled` | Allow Deletes is off | Enable it in the MCP settings if deletes are wanted |
+| 403 Forbidden | Missing permission, **or** the item or collection does not exist | Verify the name with `schema`, then the policies of the MCP user (`troubleshoot` skill) |
 | 403 `COLLECTION_INACTIVE` | The collection status is Inactive (Directus 12.4+) | Set it back to Active in the collection settings |
-| 422 Validation | Required field missing or wrong type | Read schema first, check field types |
+| 400 `FAILED_VALIDATION` / `RECORD_NOT_UNIQUE` | Required field missing, wrong value or duplicate | Read schema first, check field types |

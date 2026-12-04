@@ -16,6 +16,8 @@ Complete schema build for an e-commerce catalog with products, variants, categor
 
 ## Step 1: Create Independent Collections
 
+Each collection that others point to gets a UUID `id` in `fields`, to match the `uuid` relation fields below. Without it the collection gets an integer `id` and the relations fail.
+
 ```text
 Tool: collections
 Input: {
@@ -24,17 +26,20 @@ Input: {
     {
       "collection": "brands",
       "schema": {},
-      "meta": { "icon": "store", "display_template": "{{name}}" }
+      "meta": { "icon": "store", "display_template": "{{name}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     },
     {
       "collection": "categories",
       "schema": {},
-      "meta": { "icon": "category", "display_template": "{{name}}" }
+      "meta": { "icon": "category", "display_template": "{{name}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     },
     {
       "collection": "orders",
       "schema": {},
-      "meta": { "icon": "receipt_long", "display_template": "Order #{{order_number}}" }
+      "meta": { "icon": "receipt_long", "display_template": "Order #{{order_number}}" },
+      "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
     }
   ]
 }
@@ -110,7 +115,8 @@ Input: {
       "archive_field": "status",
       "archive_value": "discontinued",
       "unarchive_value": "draft"
-    }
+    },
+    "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
   }]
 }
 ```
@@ -174,7 +180,8 @@ Input: {
   "data": [{
     "collection": "variants",
     "schema": {},
-    "meta": { "icon": "style", "display_template": "{{sku}} — {{name}}" }
+    "meta": { "icon": "style", "display_template": "{{sku}} — {{name}}" },
+    "fields": [{ "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }]
   }]
 }
 ```
@@ -204,7 +211,7 @@ Input: {
   "action": "create",
   "collection": "variants",
   "field": "product",
-  "data": { "collection": "variants", "field": "product", "related_collection": "products", "schema": { "on_delete": "CASCADE" }, "meta": {} }
+  "data": { "collection": "variants", "field": "product", "related_collection": "products", "schema": { "on_delete": "CASCADE" }, "meta": { "one_field": "variants" } }
 }
 ```
 
@@ -318,7 +325,7 @@ Input: {
   "action": "create",
   "collection": "order_items",
   "field": "order",
-  "data": { "collection": "order_items", "field": "order", "related_collection": "orders", "schema": { "on_delete": "CASCADE" }, "meta": {} }
+  "data": { "collection": "order_items", "field": "order", "related_collection": "orders", "schema": { "on_delete": "CASCADE" }, "meta": { "one_field": "items" } }
 }
 ```
 

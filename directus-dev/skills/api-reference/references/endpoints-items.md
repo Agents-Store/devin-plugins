@@ -106,7 +106,7 @@ curl -X DELETE "${DIRECTUS_URL}/items/posts" \
 
 ```bash
 # Export as CSV
-curl "${DIRECTUS_URL}/utils/export/posts?fields=id,title,status" \
+curl "${DIRECTUS_URL}/items/posts?export=csv&fields=id,title,status&limit=-1" \
   -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
   -o posts.csv
 
@@ -114,6 +114,12 @@ curl "${DIRECTUS_URL}/utils/export/posts?fields=id,title,status" \
 curl "${DIRECTUS_URL}/items/posts?export=json&limit=-1" \
   -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
   -o posts.json
+
+# Export in the background into the File Library (answers 204)
+curl -X POST "${DIRECTUS_URL}/utils/export/posts" \
+  -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{"format": "csv", "query": {"limit": -1}, "file": {}}'
 ```
 
 ## Import

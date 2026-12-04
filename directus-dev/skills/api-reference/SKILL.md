@@ -111,7 +111,7 @@ curl -s -X DELETE \
 
 ```bash
 curl -s -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
-  "${DIRECTUS_URL}/schema/snapshot" | jq . > schema-snapshot.json
+  "${DIRECTUS_URL}/schema/snapshot" | jq .data > schema-snapshot.json
 ```
 
 ### Compare Snapshots (Diff)
@@ -121,7 +121,7 @@ curl -s -X POST \
   -H "Authorization: Bearer ${DIRECTUS_TOKEN}" \
   -H "Content-Type: application/json" \
   -d @schema-snapshot.json \
-  "${DIRECTUS_URL}/schema/diff" | jq . > schema-diff.json
+  "${DIRECTUS_URL}/schema/diff" | jq .data > schema-diff.json
 ```
 
 ### Apply Diff (Migrate)
@@ -133,6 +133,8 @@ curl -s -X POST \
   -d @schema-diff.json \
   "${DIRECTUS_URL}/schema/apply"
 ```
+
+Both endpoints take the object **inside** `data`: posting the whole response fails with `"version" is required` or `"hash" is required`. `/schema/diff` answers `204` with an empty body when there is nothing to change. The default diff mirrors the snapshot, so it **deletes** collections and fields the snapshot lacks; add `?mode=merge` for an additive diff, and read the diff before you apply it.
 
 This enables CI/CD schema deployments across environments. Snapshots uploaded to `/schema/diff` and `/schema/apply` are capped by `IMPORT_MAX_FILE_SIZE` (default `50mb` since Directus 12.2.0, larger files get `413`). `/schema/diff` honours `?force=false`; `/schema/apply?force` without a value now bypasses the version and vendor checks.
 
@@ -159,7 +161,7 @@ Single items: `{ "data": { ... } }`
 | `/server/info` | GET | Server metadata |
 | `/utils/cache/clear` | POST | Clear server cache |
 | `/utils/random/string` | GET | Random string |
-| `/utils/export/{collection}` | GET | Export data (CSV, JSON, XML, YAML) |
+| `/utils/export/{collection}` | POST | Export to a file in the File Library (body: `format`, `query`, `file`); for a direct download use `GET /items/{collection}?export=csv` |
 | `/utils/import/{collection}` | POST | Import data into collection (file size capped by `IMPORT_MAX_FILE_SIZE`, default `50mb`) |
 
 The hash utility endpoints were removed in Directus 12.1.0. If you need password hashing or verification over HTTP, write an endpoint extension that uses the `argon2` library.

@@ -46,10 +46,15 @@ Input: {
       "unarchive_value": "draft",
       "display_template": "{{title}}",
       "accountability": "all"
-    }
+    },
+    "fields": [
+      { "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }
+    ]
   }]
 }
 ```
+
+The `fields` entry makes `id` a UUID. Leave it out and the collection gets an auto-increment integer `id`, so every field that points to it has to be `integer`.
 
 ### Schema Rules
 
@@ -94,7 +99,7 @@ Add these recommended fields to every content collection:
 
 | Field | Type | Purpose |
 |-------|------|---------|
-| `id` | `uuid` | Primary key (auto-generated on collection create) |
+| `id` | `uuid` | Primary key, set at collection create (see above) |
 | `status` | `string` | Workflow status (draft/published/archived). Directus 12 new collections get a boolean `archived` field instead, see Archive Pattern |
 | `sort` | `integer` | Manual sort order |
 | `user_created` | `uuid` | Auto-tracked creator (system field) |
@@ -307,7 +312,7 @@ and keep draft/review/publish in content versioning rather than in a `status` va
 - **UUID** (recommended) — Generated automatically, globally unique, best for distributed systems
 - **Auto-increment integer** — Simpler, readable IDs, but less portable
 
-Directus creates a UUID `id` field by default when you create a collection.
+A collection created through the API or the `collections` tool without a primary key gets an **auto-increment integer** `id`. For UUID keys pass the key in `fields` when you create the collection; the type cannot be switched by a field update afterwards. Relation fields must match the target key type.
 
 ## Common Mistakes
 
