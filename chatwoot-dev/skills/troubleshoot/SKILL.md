@@ -63,7 +63,7 @@ block (for another proxy, look for its setting on underscore headers).
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `422 Unprocessable` | Missing/invalid fields | Compare the body to the schema: `jq '.paths["<path>"].post.requestBody' openapi/application_swagger.json` |
-| Message sends but is empty/wrong type | Wrong `message_type`/`content_type` | Use `message_type: "outgoing"` (or `"incoming"`), `private: true` for notes |
+| Message sends but is empty/wrong type | Wrong `message_type`/`content_type` | Use the name `message_type: "outgoing"` (or `"incoming"`), never `0`/`1` (rejected with `422` from v4.20.3), `private: true` for notes |
 | Attachment ignored | Sent as JSON | Use `multipart/form-data` with `attachments[]` (see `pagination-errors.md`) |
 
 ## CLI issues
@@ -99,7 +99,7 @@ limits).
 
 ## Upgrading a self-hosted instance
 
-Breaking requirements of the v4.20 line (source: release notes v4.20.0, v4.20.1 and v4.20.2,
+Breaking requirements of the v4.20 line (source: release notes v4.20.0, v4.20.1, v4.20.2 and v4.20.3,
 github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 or older:
 
 | Requirement | Applies to | Release note says |
@@ -108,11 +108,15 @@ github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 o
 | Meta app secret | Manual WhatsApp Cloud inboxes, from v4.20.0 | New inboxes require it; existing ones keep working and show a prompt in inbox settings, and signature checks start once the secret is saved |
 | libvips 8.13 or newer | Every web and worker host, from v4.20.0 | Required on all of them |
 | Ruby 3.4.13 | Non-Docker installs, from v4.20.1 | Required |
+| `message_type` as a name | API clients creating messages, from v4.20.3 | `outgoing` or `incoming`; integers and numeric strings are rejected |
 
 Docker installs get the Ruby version with the image. v4.20.0 is described as a security release
 (30+ fixes) and v4.20.1 as the recommended target. v4.20.2 (2026-11-28) adds at least eight
-application security fixes and Puma and Rack::Protection patches, so upgrade to v4.20.2 rather than
-stopping at v4.20.0 or v4.20.1. Its notes add no new host requirement (Ruby stays 3.4.13). If you turn on the new
+application security fixes and Puma and Rack::Protection patches. v4.20.3 (2026-12-02) adds 19
+application security fixes and hardening changes (access controls, notifications, integrations)
+and updated WebSocket dependencies, so upgrade to v4.20.3 rather than stopping at an earlier v4.20
+release. Its notes add no new host requirement (Ruby stays 3.4.13), but integrations that create
+messages must send `message_type` as a name. If you turn on the new
 last-message conversation sort, an existing account needs the one-time backfill described in the
 release notes first.
 

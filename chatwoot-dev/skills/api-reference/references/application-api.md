@@ -4,7 +4,7 @@ Account-scoped agent/admin API. Auth: `api-access-token` header (user access tok
 
 Authoritative schemas: `openapi/application_swagger.json` (76 paths, 125 operations). Grep it for request bodies, query params, and response shapes.
 
-Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.20.2 of 2026-11-28 is newer and adds no operation), `swagger/tag_groups/application_swagger.json`, 125 operations. The two that were `develop`-only before v4.19.0 (`GET /portals/{portal_slug}`, `POST /conversations/{id}/update_last_seen`) arrived in v4.19.0, and `POST /data_exports` in v4.20.0. Match the operation to your instance version before relying on it.
+Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.20.3 of 2026-12-02 is newer and adds no operation; it only adds an optional `response_window_days` field to the inbox CSAT settings), `swagger/tag_groups/application_swagger.json`, 125 operations. The two that were `develop`-only before v4.19.0 (`GET /portals/{portal_slug}`, `POST /conversations/{id}/update_last_seen`) arrived in v4.19.0, and `POST /data_exports` in v4.20.0. Match the operation to your instance version before relying on it.
 
 ```bash
 jq -r '.paths | keys[]' openapi/application_swagger.json

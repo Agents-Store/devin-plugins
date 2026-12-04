@@ -42,7 +42,7 @@ If you must keep the underscore spelling behind nginx, set `underscores_in_heade
 From v4.19.0 Chatwoot also accepts `Authorization: Bearer <token>` with the same user,
 agent-bot and platform tokens, and the upstream OpenAPI says the custom header "will be
 deprecated in a future release" (no date given). v4.18.0 and older read only the custom header,
-so a Bearer request to them returns `401`; v4.20.1 and v4.20.2 (the latest release on 2026-11-28) accept both.
+so a Bearer request to them returns `401`; v4.20.1 to v4.20.3 (the latest release on 2026-12-02) accept both.
 Use `api-access-token` until every instance you target runs v4.19.0 or later.
 
 ## Response envelopes
@@ -124,8 +124,12 @@ Messages carry a numeric `message_type` and a `content_type`:
 | 2 | activity (system event) |
 | 3 | template |
 
-When creating a message you may pass `message_type` as the string `"incoming"` or
-`"outgoing"`, and `private: true` for an internal note. `content_type` enum values include:
+When creating a message, pass `message_type` as the type **name**, `"incoming"` or
+`"outgoing"` (the default is `"outgoing"`), and `private: true` for an internal note. From v4.20.3
+the server accepts only names: an integer (`0`, `1`), a numeric string or an unknown value is
+rejected with `422` and no message is created (PR chatwoot/chatwoot#16887). The numbers above are
+what a message *read* returns, so do not echo them back into a create call. Incoming messages can
+still be created only in an API inbox. `content_type` enum values include:
 `text`, `input_text`, `input_textarea`, `input_email`, `input_select`, `cards`, `form`,
 `article`, `incoming_email`, `input_csat`, `integrations`, `sticker`, `voice_call`.
 Interactive content (cards/forms/selects) is configured via `content_attributes`.
