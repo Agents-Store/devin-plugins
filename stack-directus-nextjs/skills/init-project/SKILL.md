@@ -11,10 +11,17 @@ Bootstrap checklist: versions, environment, dependencies, client, verification. 
 
 | Piece | Version | Why |
 |-------|---------|-----|
-| Directus | 12 (MCP needs 11.12 or later) | MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
-| `@directus/sdk` | 26 | Needs Node 22 or later |
-| Next.js | `^16.3.8` | `proxy.ts` replaces the deprecated middleware file; earlier 16.3 patches miss security fixes |
-| Node.js | 22 or later | The SDK's floor (Next.js itself needs 20.9) |
+| Directus | 12, current 12.7.0 | Releases before 12.5.0 have published security advisories. MCP is switched on in Settings → AI. The health endpoint needs a token in 12, use `/server/ping` |
+| `@directus/sdk` | 27 | Needs Node 22 or later. Coming from 26: some system-collection types changed (`DirectusField.schema` can be `null`, `DirectusNotification.id` is a `number`) |
+| Next.js | `^16.4.5` (current 16.5.0) | `proxy.ts` replaces the deprecated middleware file; versions below 16.4.5 have security advisories |
+| Node.js | 22 or later | The SDK's floor (Next.js itself needs 20.9). Directus 12.6.0 and later needs Node 26 only if you run it outside its Docker image |
+
+### Pick the caching model before writing pages
+
+Since 16.4, `create-next-app` turns Cache Components on for a new App Router app (`cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`). The scenario pages and `requestTagged` of this stack are written for the previous model: with the flag on, the blog scenario as written fails `next build` on uncached data. Choose one:
+
+- **Previous model, recipes work as written.** Create the app with `npx create-next-app@latest --no-cache-components`. In an existing app remove both `cacheComponents` and `partialPrefetching` (the second does not build without the first).
+- **Cache Components.** Keep the flags, write each read as a `'use cache'` function with `cacheTag` and `cacheLife` (the second variant in "Cache" of `directus-to-nextjs`) instead of `requestTagged`, and put whatever reads `searchParams`, `cookies()` or `headers()` inside `<Suspense>`.
 
 ## 2. Environment File
 
@@ -39,7 +46,7 @@ Follow `directus-dev` → skill `docker-local-dev` (Compose file, `.env`, `/serv
 ## 4. Dependencies
 
 ```bash
-npm install @directus/sdk@26 server-only
+npm install @directus/sdk@27 server-only
 ```
 
 `server-only` makes the build fail when a Client Component imports the Directus client. Add `next-auth@4` or `better-auth` only when you build login (see `authentication`).

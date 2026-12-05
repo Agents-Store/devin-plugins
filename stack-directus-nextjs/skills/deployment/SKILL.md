@@ -51,7 +51,7 @@ Hosting platforms that rebuild on a deploy hook can use that hook as the Flow's 
 
 Directus:
 
-- [ ] Image tag pinned to an exact 12.x version, not `latest`; `PUBLIC_URL` is the address editors open
+- [ ] Image tag pinned to an exact 12.x version (current 12.7.0; releases before 12.5.0 have published security advisories), not `latest`; `PUBLIC_URL` is the address editors open
 - [ ] SSL in front of it. `IP_TRUST_PROXY` set when Directus sits behind a reverse proxy (default `false`)
 - [ ] Persistent PostgreSQL with backups, and file storage that survives the container (volume or S3-compatible), backed up too
 - [ ] The token in `DIRECTUS_ADMIN_TOKEN` belongs to a dedicated user with a narrow policy, not an administrator
@@ -62,7 +62,7 @@ Directus:
 
 Next.js:
 
-- [ ] `next@^16.3.8`, Node 22 or later, `proxy.ts` (the middleware file is deprecated in Next.js 16)
+- [ ] `next@^16.4.5` or later (earlier versions have security advisories), Node 22 or later, `proxy.ts` (the middleware file is deprecated in Next.js 16)
 - [ ] All variables set in the hosting platform: `NEXT_PUBLIC_DIRECTUS_URL`, `DIRECTUS_ADMIN_TOKEN`, their recipe aliases `DIRECTUS_URL`, `DIRECTUS_TOKEN` and `NEXT_PUBLIC_CMS_URL` (a platform may not expand `${...}` the way `.env.local` does, so give each name its value), the auth secrets, `REVALIDATION_SECRET`
 - [ ] `images.remotePatterns` names the production Directus host with `pathname: '/assets/**'` (or `localPatterns` for the proxy route), and `dangerouslyAllowLocalIP` is off in production
 - [ ] No token in any URL a browser sees (images, links, query strings)

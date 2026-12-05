@@ -4,7 +4,7 @@ Placeholders: `{{collection_name}}` (Directus collection, also the cache tag), `
 
 ## Step 1: Data Model (Directus)
 
-Create the collection and fields in Directus:
+Create the collection and fields in Directus, in Studio or with the MCP `collections` and `fields` tools. Those tools are admin only, so a narrow-policy token cannot use them: use an administrator token on a local instance only.
 
 **Collection:** `{{collection_name}}`
 

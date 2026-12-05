@@ -7,6 +7,8 @@ description: End-to-end scenario walkthroughs for the Directus + Next.js stack. 
 
 Complete walkthroughs for building common application types with this stack. Each scenario shows the full flow from the Directus data model to rendered Next.js pages, using the rules of `directus-to-nextjs` (tagged reads, no token in asset URLs) and the pipeline of `deployment`.
 
+The scenario code is written for the previous caching model (`cacheComponents` off). New apps from `create-next-app` 16.4 and later have it on: read `init-project`, "Pick the caching model", before copying pages.
+
 ## Available Scenarios
 
 | Scenario | Description | Key Patterns |

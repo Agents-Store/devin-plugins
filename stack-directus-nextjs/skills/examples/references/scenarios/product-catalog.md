@@ -2,6 +2,8 @@
 
 Build an e-commerce catalog with products, categories, image galleries and dynamic filtering. Uses the boundary rules of `directus-to-nextjs` (tagged reads, asset URLs without a token) and the revalidation pipeline of `deployment`.
 
+Written for the previous caching model. With `cacheComponents: true` (the `create-next-app` 16.4+ setup) the reads must become `'use cache'` functions and whatever reads `searchParams` must sit inside `<Suspense>`: see `init-project`, "Pick the caching model".
+
 ## Directus Collections
 
 ### `categories`

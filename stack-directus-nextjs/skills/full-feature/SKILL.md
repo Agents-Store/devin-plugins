@@ -35,7 +35,7 @@ For data modeling guidance defer to `directus-dev`; for page patterns defer to `
 
 | Step | Where | What |
 |------|-------|------|
-| Data Model | Directus Studio or MCP tools | Create collection, add fields, give the server token's policy read (and write if needed) |
+| Data Model | Directus Studio, or MCP `collections` and `fields` (admin only) | Create collection, add fields, give the server token's policy read (and write if needed) |
 | TypeScript | `types/directus.ts` | Add the interface, update `Schema` |
 | Reads | `lib/content/{collection}.ts` | `requestTagged(readItems(...), [collection], seconds)` inside `cache()` |
 | Pages | `app/{route}/page.tsx`, `app/{route}/[slug]/page.tsx` | Server Components calling the read functions, plus `generateStaticParams` and `generateMetadata` |

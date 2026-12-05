@@ -2,6 +2,8 @@
 
 Build a content blog with posts, authors, categories, featured images and SEO metadata. Uses the boundary rules of `directus-to-nextjs` (tagged reads in `lib/content.ts`, asset URLs without a token) and the revalidation pipeline of `deployment`.
 
+Written for the previous caching model. With `cacheComponents: true` (the `create-next-app` 16.4+ setup) these pages fail `next build` until the reads become `'use cache'` functions: see `init-project`, "Pick the caching model".
+
 ## Directus Collections
 
 ### `authors`
