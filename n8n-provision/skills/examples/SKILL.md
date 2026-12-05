@@ -47,7 +47,7 @@ If the n8n-mcp search finds nothing, the same search runs against `api.n8n.io` (
 n8n-mcp reads a local database of about 2,350 templates. On `Template <id> not found`, fetch the template from `api.n8n.io` (`curl -s https://api.n8n.io/api/workflows/templates/{template_id}`, workflow JSON in `.workflow`).
 
 Check:
-- **Node types** — are all nodes available on the instance?
+- **Node types** — are all nodes available on the instance? None removed or deprecated (`workflow-analysis`, Step 6)?
 - **Credentials needed** — what API keys / OAuth tokens are required?
 - **Complexity** — how many nodes, how many connections?
 
@@ -77,7 +77,7 @@ Confirm the workflow appears in the list. Check its status (should be unpublishe
 1. Open the workflow in n8n UI
 2. Set up required credentials for each node
 3. Test with a manual execution
-4. Publish the workflow (n8n 2.x calls this step Publish; "activate" is the old name) — only when the user asks
+4. Publish the workflow (since n8n 2.0 this step is called Publish; "activate" is the old name) — only when the user asks
 
 ---
 
@@ -100,7 +100,7 @@ This prevents conflicts and identifies reusable credentials.
 When the official library doesn't have what you need:
 
 ```
-1. ~~template_search → official library (12,900+ templates: n8n-mcp local database first, then api.n8n.io)
+1. ~~template_search → official library (14,000+ templates: n8n-mcp local database first, then api.n8n.io)
 2. Community GitHub repos → Zie619, enescingoz, etc. (see community-source-discovery skill)
 3. Community platforms → n8nworkflows.xyz, n8nfind.net, etc.
 4. Build from scratch → use n8n-native-mcp SDK tools
@@ -129,7 +129,7 @@ After every deployment:
 ## Convention Notes
 
 - All examples use the CONNECTORS pattern — `~~placeholder` for tool-agnostic instructions
-- Workflows are always imported as unpublished drafts — never auto-publish (n8n 2.x: publish replaces activate)
+- Workflows are always imported as unpublished drafts — never auto-publish (since n8n 2.0 publish replaces activate)
 - Credentials are always stripped during import — must be configured manually
 - Batch deployments use tags for grouping: `suite-{name}-{date}`, added after each deploy with the `addTag` operation (the deploy tools take no tags)
 - Community JSON is always validated before import

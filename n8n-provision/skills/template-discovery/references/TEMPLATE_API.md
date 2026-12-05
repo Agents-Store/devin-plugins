@@ -1,8 +1,8 @@
 # n8n Template API Reference
 
-Public REST API for the official n8n template library hosted at `api.n8n.io`. It covers the **whole** library (about 12,900 templates), unlike the template database inside n8n-mcp (about 2,350). Use it as the fallback when `search_templates` finds nothing or `get_template` answers `Template <id> not found`.
+Public REST API for the official n8n template library hosted at `api.n8n.io`. It covers the **whole** library (about 14,100 templates), unlike the template database inside n8n-mcp (about 2,350). Use it as the fallback when `search_templates` finds nothing or `get_template` answers `Template <id> not found`.
 
-Shapes below were checked against the live API on 2026-10-02.
+Shapes below were checked against the live API on 2026-12-04.
 
 ## Base URL
 
@@ -31,7 +31,7 @@ GET /templates/search?search=<query>&rows=20&page=1&category=<name>
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `search` | string | — | Free-text query (URL-encode it) |
-| `rows` | integer | 20 | Results per page — **max 100** (a larger value answers HTTP 400) |
+| `rows` | integer | 20 | Results per page — **max 250** (a much larger value such as 500 answers HTTP 400). A page can hold slightly fewer items than `rows` |
 | `page` | integer | 1 | Page number (1-indexed) |
 | `category` | string | — | Category **name**, for example `AI` or `DevOps`. A parent category includes its children. A numeric category ID matches nothing (0 results), while the name `AI` returns thousands |
 
@@ -39,7 +39,7 @@ GET /templates/search?search=<query>&rows=20&page=1&category=<name>
 
 ```json
 {
-  "totalWorkflows": 12918,
+  "totalWorkflows": 14136,
   "workflows": [
     {
       "id": 2947,
@@ -68,9 +68,9 @@ GET /templates/search?search=<query>&rows=20&page=1&category=<name>
 Notes on the items:
 
 - The top-level key is `workflows` (not `data`); `totalWorkflows` is the match count.
-- A search item has the keys `id, name, totalViews, purchaseUrl, user, description, createdAt, nodes`, plus `price` on most items. `purchaseUrl` is always present; **`price` is absent on some free items** (18 of the first 100 results had no `price` key). It has **no** `recentViews` and **no** `categories` — those are in the detail endpoint.
+- A search item has the keys `id, name, totalViews, purchaseUrl, user, description, createdAt, nodes`, plus `price` on most items. `purchaseUrl` is always present; **`price` is absent on some free items** (46 of 488 checked results had no `price` key). It has **no** `recentViews` and **no** `categories` — those are in the detail endpoint.
 - `nodes[].name` is the node type (`n8n-nodes-base.slack`). There is no `type` key. `displayName` is the human label.
-- **Paid or free:** a template is paid when `purchaseUrl` is non-null **or** `price` > 0. A missing `price` means free, and `price: 0` means free — do not filter on `price == 0`, it drops the free items that carry no `price` key. A sample of 500 results held about 14% paid templates. Tell the user before importing a paid template.
+- **Paid or free:** a template is paid when `purchaseUrl` is non-null **or** `price` > 0. A missing `price` means free, and `price: 0` means free — do not filter on `price == 0`, it drops the free items that carry no `price` key. A sample of 488 results held about 6% paid templates. Tell the user before importing a paid template.
 - `filters[].counts` lists category names with hit counts for the current query — handy for narrowing.
 
 ## Paid-template check for a bare template ID
@@ -169,7 +169,8 @@ import json
 with open("/tmp/template-<id>.json") as f:
     tpl = json.load(f)
 wf = tpl["workflow"]                      # for /templates/workflows/<id> use tpl["workflow"]["workflow"]
-payload = {k: wf[k] for k in ("name", "nodes", "connections", "settings") if k in wf}   # settings can be absent on some templates
+payload = {k: wf[k] for k in ("name", "nodes", "connections", "settings") if k in wf}
+payload.setdefault("settings", {})        # absent on some templates, required by POST /api/v1/workflows
 payload["name"] = tpl.get("name") or payload.get("name")   # the template's own title; --name overrides it
 creds = sorted({c for n in payload["nodes"] for c in (n.get("credentials") or {})})
 for n in payload["nodes"]:
@@ -232,7 +233,7 @@ The key is `collections`. There is no `description`, and `workflows` carries onl
 
 - **Rate limits**: None documented for read-only access; batch requests responsibly (1-2 requests per second).
 - **Search behaviour**: `search` matches template name, description and node types.
-- **Pagination**: `total_pages = ceil(totalWorkflows / rows)`; `rows` max is 100.
+- **Pagination**: `total_pages = ceil(totalWorkflows / rows)`; `rows` max is 250.
 - **Node type format**: n8n's internal type identifier (`n8n-nodes-base.slack`, `@n8n/n8n-nodes-langchain.agent`), found in `nodes[].name`.
 - **Credentials**: Template JSON carries credential references from the author's instance; they never work on yours. Strip them (the snippet above does) and plan credentials separately.
-- **Node age**: Templates from the library often contain nodes that n8n 2.0 turned off or n8n 3.0 removes (Function, Item Lists, Cron, `executeCommand`, AI Agent v1, legacy OpenAI nodes). Run `workflow-analysis` before importing and `~~workflow_autofix` in preview mode afterwards.
+- **Node age**: Templates from the library often contain nodes that n8n 2.0 turned off or n8n 3.0 removes (Function, Item Lists, Cron, `executeCommand`, AI Agent v1, legacy OpenAI nodes). Run `workflow-analysis` before importing and `~~workflow_autofix` in preview mode afterwards. Autofix does not replace removed nodes.

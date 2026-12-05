@@ -7,7 +7,7 @@ description: Analyze an n8n workflow JSON before importing — node inventory, c
 
 Analyze an n8n workflow JSON to assess compatibility, security, complexity, and credential requirements before importing to the target instance. Run this analysis on every workflow — whether from the official template library or community sources.
 
-Library templates are often years old. Expect nodes that n8n 2.0 switched off or removed, and nodes that n8n 3.0 (planned for October 2026) removes — Step 6 lists them.
+Library templates are often years old. Expect nodes that n8n 2.0 switched off or removed, and nodes that n8n 3.0 removed (3.x is the stable line since November 2026) — Step 6 lists them.
 
 ## Analysis Pipeline
 
@@ -100,14 +100,16 @@ Scoring weights: node count (30%), branching (20%), credentials (20%), error han
 
 ## Step 6: Compatibility Check
 
-Verify the workflow will work on the target n8n instance.
+Verify the workflow will work on the target n8n instance. First ask the owner whether it runs 2.x or 3.x — the API does not report the version.
 
 ### Check for
 
 - **Switched off by default since n8n 2.0:** `n8n-nodes-base.executeCommand` and `n8n-nodes-base.localFileTrigger` are disabled (`NODES_EXCLUDE`). Importing a workflow that holds them fails unless the instance owner sets `NODES_EXCLUDE="[]"` — a security decision. Flag them as a **blocker** and suggest an alternative.
-- **Removed in n8n 2.0:** Start (replaced by the Manual Trigger), Spontit, crowd.dev, Kitemaker, Automizy, and the Pyodide-based Python Code node (`_input` syntax; the native Python runner replaces it). Flag as a **blocker** on a 2.x target.
-- **Removed in n8n 3.0 (October 2026):** Function (`n8n-nodes-base.function`) and Function Item (`functionItem`) — use Code; Item Lists (`itemLists`) — use Aggregate, Limit, Remove Duplicates, Sort, Split Out and Summarize; Cron (`cron`) and Interval (`interval`) — use Schedule Trigger; HTML Extract (`htmlExtract`) — use HTML; iCalendar (`iCal`); Convert binary (Move Binary Data); Read/Write Binary File(s); Read PDF; Workflow Trigger; Orbit; the legacy OpenAI, OpenAI Assistant and OpenAI Model nodes; the legacy HTTP Request Tool; SerpApi; Manual Chat Trigger; Chat Messages Retriever; Motorhead and Zep memory; the Insert and Load vector-store nodes. In Execute Sub-workflow, the Local File and URL sources are removed. Flag as a **warning**: the workflow imports and runs today but will break on upgrade.
-- **AI Agent v1:** `@n8n/n8n-nodes-langchain.agent` with `typeVersion` < 2 is removed in 3.0 — flag it and suggest `typeVersion` 2 or later.
+- **Removed in n8n 2.0:** Start (replaced by the Manual Trigger), Spontit, crowd.dev, Kitemaker, Automizy, and the Pyodide-based Python Code node (`_input` syntax; the native Python runner replaces it). Flag as a **blocker**.
+- **Removed in n8n 3.0:** Function (`n8n-nodes-base.function`) and Function Item (`functionItem`) — use Code; Item Lists (`itemLists`) — use Split Out, Aggregate, Sort, Limit, Remove Duplicates or Summarize; Cron (`cron`) and Interval (`interval`) — use Schedule Trigger; HTML Extract (`htmlExtract`) — use HTML; iCalendar (`iCal`) — use Convert to File; Convert to/from binary data; Read/Write Binary File(s); Read PDF; Workflow Trigger; Orbit; AI Transform; LangChain Code; the legacy OpenAI, OpenAI Assistant and OpenAI Model nodes; the legacy HTTP Request Tool; SerpApi; Manual Chat Trigger; Chat Messages Retriever; Motorhead and Zep memory; Binary Input Loader, JSON Input Loader and GitHub Document Loader; the Insert and Load vector-store nodes. On a **3.x** target flag as a **blocker**: the workflow fails when it runs, and a published one does not activate. On a **2.x** target flag as a **warning**: it breaks on upgrade. A disabled removed node counts too.
+- **Also gone or changed in 3.0:** AI Agent version 1 (`@n8n/n8n-nodes-langchain.agent` with `typeVersion` < 2) — suggest the current version; Edit Image versions 1 and 1.1; the `$getPairedItem` expression helper; the Local File and URL sources of Execute Sub-workflow. Same rating as above. Behaviour differs for Gmail Trigger below 1.4, "Always Output Data" on If/Switch, and Code tasks longer than 60 seconds (the new default task timeout) — flag as a **warning**.
+- **Deprecated-node save block (n8n 2.44+, also late 2.42/2.43 patches):** n8n refuses to create a workflow that holds a node marked deprecated (Function, Function Item and LangChain Code among them) with HTTP 400, unless the instance sets `N8N_DEPRECATED_NODES_BLOCK=false`. Flag as a **blocker** and replace the node before import.
+- **What the tools tell you:** `validate_workflow` (n8n-mcp 2.106+, built for 3.x) reports a removed node as an error with code `NODE_REMOVED` and names the replacement. Neither `n8n_deploy_template` nor `n8n_autofix_workflow` replaces it.
 - **typeVersion:** Missing = very old export; unusually high = cutting-edge. Flag either. `n8n_autofix_workflow` (preview) and `autoUpgradeVersions` raise outdated versions.
 - **Target check:** On a 2.x instance, Settings > Migration Report shows the affected nodes of the workflows already on it. Ask the owner to look there before a large batch.
 

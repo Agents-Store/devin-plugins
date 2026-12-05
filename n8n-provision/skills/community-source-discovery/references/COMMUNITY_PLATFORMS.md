@@ -2,18 +2,17 @@
 
 Third-party websites and marketplaces hosting n8n workflow templates beyond the official library. Use these when the official library and GitHub repos lack a suitable match.
 
-Counts and availability below were checked on 2026-09-30 and 2026-10-03 and change often — treat them as orientation, not as facts to quote.
+Counts and availability below were checked between 2026-09-30 and 2026-12-04 and change often — treat them as orientation, not as facts to quote.
 
 ## Platform Catalog
 
 | Platform | URL | Workflows | API? | Type | Status |
 |----------|-----|-----------|------|------|--------|
 | n8nworkflows.xyz | n8nworkflows.xyz | ~11,660 | No public API | Aggregator | Live |
-| n8nflow.net | n8nflow.net | ~7,020 | Unknown | Community curated | Live, redirects to `www.n8nflow.net` |
 | n8nfind.net | n8nfind.net | Unknown (was ~9,050) | Unknown | Mirror/aggregator | Live, but behind a Cloudflare challenge (HTTP 403): `~~scrape` will not get through |
 | n8nbasket.com | n8nbasket.com | Paid marketplace | No | Buy/sell premium | Live |
 
-Removed from earlier versions of this list: **n8nbazar** (its `.ai` domain no longer resolves) and **FlowEngine.cloud** (now an n8n hosting platform, not a workflow library). Do not search either.
+Removed from earlier versions of this list: **n8nflow.net** (answers HTTP 402, deployment disabled, on 2026-12-04), **n8nbazar** (its `.ai` domain no longer resolves) and **FlowEngine.cloud** (now an n8n hosting platform, not a workflow library). Do not search any of them.
 
 ---
 
@@ -39,24 +38,6 @@ The largest independent n8n workflow aggregator.
 - Free workflows are generally usable; paid ones require account
 - Large collection means noise — filter results carefully
 - Some workflows may be outdated or reference deprecated nodes
-
----
-
-## n8nflow.net
-
-Community-curated workflow collection.
-
-**Stats:** ~7,020 workflows. The bare domain redirects to `www.n8nflow.net`.
-
-**Access patterns:**
-1. **Web search:** `~~search` with `site:n8nflow.net {keyword}`
-2. **Browse categories:** The site organizes workflows by integration and use case
-3. **Scrape:** `~~scrape` on individual workflow pages for JSON extraction (use the `www` address)
-
-**Quality notes:**
-- Community curation adds a quality filter
-- Smaller than the aggregators but potentially better signal-to-noise ratio
-- Check for workflow descriptions and ratings when available
 
 ---
 
@@ -106,9 +87,8 @@ Premium workflow marketplace — buy and sell n8n workflows.
 ### Priority order for community search
 
 1. **n8nworkflows.xyz** — largest collection, best first stop
-2. **n8nflow.net** — community curated, good quality filter
-3. **n8nfind.net** — search only; scraping is blocked
-4. **n8nbasket.com** — last resort for premium content
+2. **n8nfind.net** — search only; scraping is blocked
+3. **n8nbasket.com** — last resort for premium content
 
 ### Constructing search queries
 
@@ -116,7 +96,7 @@ For each platform, use `~~search` with site-specific targeting:
 
 ```
 # Search across the community platforms
-~~search("n8n workflow {keyword} site:n8nworkflows.xyz OR site:n8nflow.net OR site:n8nfind.net")
+~~search("n8n workflow {keyword} site:n8nworkflows.xyz OR site:n8nfind.net")
 
 # Target a specific platform
 ~~search("site:n8nworkflows.xyz {keyword} n8n workflow")

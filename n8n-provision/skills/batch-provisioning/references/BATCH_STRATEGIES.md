@@ -10,7 +10,7 @@ Preset provisioning suites for common use cases. Each suite defines a set of rel
 4. **Plan import order** — deploy dependency-free workflows first
 5. **Batch deploy** as drafts, then add a shared tag (`addTag`) for identification
 6. **Configure credentials** — set up shared credentials once, map to all workflows
-7. **Publish** one-by-one after verification (n8n 2.x: publish replaces activate)
+7. **Publish** one-by-one after verification (since n8n 2.0 publish replaces activate)
 
 ---
 

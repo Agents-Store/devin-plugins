@@ -34,15 +34,16 @@ If the instance is unreachable, check:
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Template <id> not found` from `get_template` / `n8n_deploy_template` | The template is not in the n8n-mcp local database (about 2,350 of 12,900) | Fetch it from `api.n8n.io`: `curl -s https://api.n8n.io/api/workflows/templates/<id>`, take `.workflow`, and import with `~~workflow_create` (`single-workflow-import`, Path 1b) |
+| `Template <id> not found` from `get_template` / `n8n_deploy_template` | The template is not in the n8n-mcp local database (about 2,350 of 14,100) | Fetch it from `api.n8n.io`: `curl -s https://api.n8n.io/api/workflows/templates/<id>`, take `.workflow`, and import with `~~workflow_create` (`single-workflow-import`, Path 1b) |
 | Template not found (HTTP 404 from `api.n8n.io`) | Template ID does not exist in the official library | Verify template ID; it may have been removed or renumbered. Search by keyword instead |
 | Deploy timeout | n8n instance is slow or overloaded | Retry with a longer timeout. Check instance resources (CPU/memory) |
 | Instance unreachable | Wrong URL, instance down, or network issue | Verify instance URL. Check if n8n is running. Test with `~~instance_health` |
 | API key invalid (401) | Expired or incorrect API key. Every key has a Label and an Expiration; an expired key answers 401 | Create a new key in n8n Settings > n8n API (set a Label and an Expiration). Update the MCP server config |
-| API key insufficient (403) | Key scope or user role too low. Scopes exist only on Enterprise — elsewhere a key has the rights of its user | Check the key's scopes and the user's project role. `GET /credentials` (credential list) works only for Owner and Admin; publishing needs the `workflow:activate` scope **and** the `workflow:publish` permission |
+| API key insufficient (403) | Key scope or user role too low. Scopes are available on all plans from n8n 2.14.0 (Enterprise only before that) | Check the key's scopes and the user's project role. `GET /credentials` (credential list) works only for Owner and Admin; publishing needs the `workflow:activate` scope **and** the `workflow:publish` permission |
 | `PUBLISH_FORBIDDEN` (403, n8n 2.39+) | The key or user may edit a workflow but not publish it | Add `workflow:activate` to the key and `workflow:publish` to the user's role, or publish in the editor. Retrying with the same credentials will not help |
 | Publish refused (409) | An open workflow review blocks publishing, or the webhook path collides with another workflow | Resolve the review, or change the webhook path, then publish again |
-| Rate limit exceeded (429) | Too many API calls in short period | Wait and retry. Space out batch deployments. Check n8n rate limit config |
+| Rate limit exceeded (429) | Public API rate limits are on (n8n 2.47+, off by default, counted per API key) | Wait the number of seconds in `Retry-After`, then retry. Space out batch deployments |
+| Delete refused (409) during cleanup | n8n 3.x does not delete a published workflow | Unpublish it first (`deactivateWorkflow` operation or native `unpublish_workflow`), then delete only on explicit confirmation |
 | Workflow already exists | Name collision with existing workflow | Rename the workflow before import, or append a suffix |
 | Import payload too large | Workflow JSON exceeds request size limit | Check n8n's `N8N_PAYLOAD_SIZE_MAX` env var. Increase if needed |
 
@@ -52,7 +53,8 @@ If the instance is unreachable, check:
 |-------|-------|-----|
 | Missing node type | Workflow uses a node not installed on the instance | Install the missing node package. Check `nodes[].type` in the JSON |
 | Invalid connections | Connection references a node that doesn't exist | Fix connection `source`/`target` node names to match actual node names |
-| Deprecated node | Workflow uses a node type removed in the current n8n version. n8n 2.0 removed Start, Spontit, crowd.dev, Kitemaker, Automizy and the Pyodide Python node; n8n 3.0 (October 2026) removes Function, Function Item, Item Lists, Cron, HTML Extract, legacy OpenAI nodes, AI Agent v1 and others | Replace with the successor node (see `workflow-analysis`, Step 6). On a 2.x instance Settings > Migration Report lists affected nodes |
+| Removed node (`NODE_REMOVED`, or the run fails) | Workflow uses a node type removed in the current n8n version. n8n 2.0 removed Start, Spontit, crowd.dev, Kitemaker, Automizy and the Pyodide Python node; n8n 3.0 removed Function, Function Item, Item Lists, Cron, HTML Extract, legacy OpenAI nodes, AI Agent v1 and others. A published workflow that holds one does not activate | Replace with the successor node (see `workflow-analysis`, Step 6); autofix does not do it. On a 2.x instance Settings > Migration Report lists affected nodes |
+| Create fails (400): "this node type is deprecated" | n8n 2.44+ refuses to save a node marked deprecated (`N8N_DEPRECATED_NODES_BLOCK`, on by default) | Replace the node in the payload before creating. Turning the block off is the instance owner's decision |
 | `executeCommand` or `localFileTrigger` fails to import or load | Both are switched off by default since n8n 2.0 (`NODES_EXCLUDE`) | Prefer a different node. The instance owner can re-enable them with `NODES_EXCLUDE="[]"` — a security decision, not an import fix |
 | Create fails with an unknown or read-only property | The payload carried `id`, `meta`, `tags`, `active` or `versionId`; the create schema rejects unknown properties and those are read-only | Rebuild the payload from `name`, `nodes`, `connections` and `settings` only |
 | Invalid parameter value | Node parameter has wrong type or invalid option | Check node documentation for valid parameter values |
@@ -64,7 +66,7 @@ If the instance is unreachable, check:
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| Node type not found | Community node package not installed | Install via n8n Settings > Community Nodes (Owner or Admin), `POST /api/v1/community-packages` with `{name, version}`, the `N8N_COMMUNITY_PACKAGES` environment variable (n8n 2.21+; removes packages not on the list), or `npm i` in the n8n nodes directory plus a restart (required for queue mode and private packages). `n8n-node-dev` is a node-development CLI and cannot install packages |
+| Node type not found | Community node package not installed | Install via n8n Settings > Community Nodes (Owner or Admin), `POST /api/v1/community-packages` with `{name, version}`, the `N8N_COMMUNITY_PACKAGES` environment variable (n8n 2.21+; removes packages not on the list), or `npm i` in the n8n nodes directory plus a restart (required for queue mode and private packages). `n8n-node-dev` is a node-development CLI and cannot install packages. On n8n 3.x unverified packages are off by default (`N8N_UNVERIFIED_PACKAGES_ENABLED`): installed ones stop loading until the owner enables it |
 | Version mismatch | Installed node version doesn't match workflow expectations | Update the community node to the version the workflow expects |
 | Community node deprecated | Package removed from npm or abandoned | Find an alternative node. Check npm for fork or replacement |
 | Node crashes on execution | Bug in community node code | Check node's GitHub issues. Downgrade to a stable version. Report the bug |
@@ -75,6 +77,7 @@ If the instance is unreachable, check:
 | Error | Cause | Fix |
 |-------|-------|-----|
 | Credential type not found | Workflow references a credential type not available | The credential type may require a community node. Install the corresponding node package |
+| Slack Trigger workflow does not publish or stops receiving events (n8n 3.x) | The Slack API credential has no signing secret, which 3.0 requires | Copy the Signing Secret from the Slack app into the Signature Secret field of the credential, then publish again |
 | OAuth token expired | OAuth2 credential needs re-authorization | Re-authorize in n8n UI: Credentials > Edit > Reconnect |
 | Wrong credential schema | Credential fields don't match what the node expects | Delete and recreate the credential with the correct type |
 | Credential not mapped | Workflow imported without credential assignments | Edit each node in the workflow, select the correct credential |

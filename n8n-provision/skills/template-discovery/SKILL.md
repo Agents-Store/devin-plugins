@@ -1,11 +1,11 @@
 ---
 name: template-discovery
-description: Search the official n8n template library (12,900+ templates). Use when asked to "search n8n templates", "find n8n workflow", "browse n8n template library", "n8n workflow catalog", "discover n8n automation", or need to find a template by keyword, node type, task, category, or architectural pattern.
+description: Search the official n8n template library (14,000+ templates). Use when asked to "search n8n templates", "find n8n workflow", "browse n8n template library", "n8n workflow catalog", "discover n8n automation", or need to find a template by keyword, node type, task, category, or architectural pattern. Not for GitHub or forum sources (community-source-discovery) or for importing a chosen template (single-workflow-import).
 ---
 
 # Template Discovery
 
-Search the official n8n template library. It holds about 12,900 community-contributed workflow templates in 7 top-level categories (31 including subcategories), served by the public API at `api.n8n.io`. Searches use `~~template_search` — see CONNECTORS.md for provider fallback.
+Search the official n8n template library. It holds about 14,100 community-contributed workflow templates in 7 top-level categories (31 including subcategories), served by the public API at `api.n8n.io`. Searches use `~~template_search` — see CONNECTORS.md for provider fallback.
 
 See [references/TEMPLATE_API.md](references/TEMPLATE_API.md) for the full API endpoint documentation.
 
@@ -13,13 +13,13 @@ See [references/TEMPLATE_API.md](references/TEMPLATE_API.md) for the full API en
 
 | Provider | Covers | Use for |
 |----------|--------|---------|
-| **n8n-mcp** (`search_templates`, `get_template`) | about 2,350 templates in a local database (roughly 18% of the library), with AI-generated metadata (complexity, setup time, required services) | Fast first pass; metadata filters; node-type search |
-| **`api.n8n.io`** (Bash `curl`) | the full library, about 12,900 templates | Anything the local database misses; template IDs found on n8n.io; paid-template detection |
+| **n8n-mcp** (`search_templates`, `get_template`) | about 2,350 templates in a local database (roughly 17% of the library), with AI-generated metadata (complexity, setup time, required services) | Fast first pass; metadata filters; node-type search |
+| **`api.n8n.io`** (Bash `curl`) | the full library, about 14,100 templates | Anything the local database misses; template IDs found on n8n.io; paid-template detection |
 
 Always try the MCP provider first. **Fall through to `api.n8n.io` when it returns zero results, no relevant match, or `Template <id> not found`** — a template ID taken from an n8n.io URL (for example 2947) is often not in the local database. Keyword mode there is loose (it can return hundreds of weak hits for a specific title), so judge relevance, not just the count.
 
 ```bash
-# Search the full library (rows max 100, page starts at 1)
+# Search the full library (rows max 250, page starts at 1)
 curl -s 'https://api.n8n.io/api/templates/search?rows=20&page=1&search=<url-encoded-query>'
 
 # Add a category by NAME (not by number)
@@ -134,13 +134,13 @@ On `api.n8n.io` the node type is in `nodes[].name`; the `type` key does not exis
 
 ### Paid templates
 
-The library now has paid templates. In a sample of 500 results about 14% were paid. Their JSON is also served by the public API, but a paid template belongs to its author. **Paid = `purchaseUrl` non-null or `price` > 0; a missing `price` means free** (some free items have no `price` key at all, so do not filter on `price == 0`). When a paid template is the best match, tell the user instead of importing it silently.
+The library now has paid templates. In a sample of 488 results about 6% were paid (2026-12-04). Their JSON is also served by the public API, but a paid template belongs to its author. **Paid = `purchaseUrl` non-null or `price` > 0; a missing `price` means free** (some free items have no `price` key at all, so do not filter on `price == 0`). When a paid template is the best match, tell the user instead of importing it silently.
 
 Price lives only on **search items** of `api.n8n.io`. The by-ID endpoints and n8n-mcp `get_template` do not carry it. For a bare template ID, first look the item up in `/templates/search` and match it on `id` (recipe: TEMPLATE_API.md, "Paid-template check for a bare template ID"). If no search item matches, say so and ask the user before importing.
 
 ## Pagination
 
-n8n-mcp: `limit` (default 20, max 100) and `offset`; read `hasMore` and `total` from the response. `api.n8n.io`: `rows` (max 100) and `page` (1-indexed); `totalWorkflows` is the total count, so `pages = ceil(totalWorkflows / rows)`. Fetch the next page only when the first lacks a good match; narrow with a category or node filter instead of paging through broad queries.
+n8n-mcp: `limit` (default 20, max 100) and `offset`; read `hasMore` and `total` from the response. `api.n8n.io`: `rows` (max 250; a page can hold slightly fewer items than `rows`) and `page` (1-indexed); `totalWorkflows` is the total count, so `pages = ceil(totalWorkflows / rows)`. Fetch the next page only when the first lacks a good match; narrow with a category or node filter instead of paging through broad queries.
 
 ## Search Strategy Sequence
 

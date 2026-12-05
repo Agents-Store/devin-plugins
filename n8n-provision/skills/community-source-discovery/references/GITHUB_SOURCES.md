@@ -2,18 +2,18 @@
 
 Catalog of GitHub repositories hosting importable n8n workflow JSON files. Use these as fallback when the official n8n template library (api.n8n.io) lacks a suitable match.
 
-Figures below were read from GitHub on 2026-10-02/03 and drift fast — re-check stars, license and last push (`gh api repos/<owner>/<name>`) before relying on them.
+Figures below were read from GitHub on 2026-12-04 and drift fast — re-check stars, license and last push (`gh api repos/<owner>/<name>`) before relying on them.
 
 ## Repository Catalog
 
 | Repo | Stars | Workflows | License | Last push |
 |------|-------|-----------|---------|-----------|
-| Zie619/n8n-workflows | ~56,900 | 4,343 files | MIT | 2026-06 |
-| enescingoz/awesome-n8n-templates | ~25,700 | 280+ | none stated (GitHub reports NOASSERTION) | 2026-09 |
-| EtienneLescot/n8n-as-code | ~1,590 | 7,700+ | MIT | 2026-10 (active) |
-| ritik-prog/n8n-automation-templates-5000 | ~510 | 5,000+ | MIT | 2026-07 |
-| zengfr/n8n-workflow-all-templates | ~116 | 12,333 files | Apache-2.0 | 2026-09 |
-| Danitilahun/n8n-workflow-templates | ~720 | 2,053 | none | **2025-07 — stale** (over a year without a push: Caution) |
+| Zie619/n8n-workflows | ~57,400 | 4,343 files | MIT | 2026-06 |
+| enescingoz/awesome-n8n-templates | ~26,700 | 280+ | none stated (GitHub reports NOASSERTION) | 2026-09 |
+| EtienneLescot/n8n-as-code | ~1,680 | 7,700+ | MIT | 2026-12 (active) |
+| ritik-prog/n8n-automation-templates-5000 | ~535 | 5,000+ | MIT | 2026-07 |
+| zengfr/n8n-workflow-all-templates | ~125 | 12,333 files | Apache-2.0 | 2026-09 |
+| Danitilahun/n8n-workflow-templates | ~730 | 2,053 | none | **2025-07 — stale** (over a year without a push: Caution) |
 
 A repo with no license gives you no stated right to reuse its workflows — say so when recommending one. The official n8n library itself is **not** in git; its only public source is `api.n8n.io`.
 

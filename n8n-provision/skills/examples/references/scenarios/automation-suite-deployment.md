@@ -309,7 +309,7 @@ Each workflow posts to a specific Slack channel. Configure in each workflow:
 
 ## Step 11: Publish One-by-One with Testing
 
-In n8n 2.x a workflow is published, not activated. Publish in order of simplicity and risk, and only with the user's go-ahead (Publish button, `~~workflow_publish`, or `publish_workflow` in the native MCP). Publishing needs the `workflow:activate` scope and the `workflow:publish` permission:
+Since n8n 2.0 a workflow is published, not activated. Publish in order of simplicity and risk, and only with the user's go-ahead (Publish button, `~~workflow_publish`, or `publish_workflow` in the native MCP). Publishing needs the `workflow:activate` scope and the `workflow:publish` permission:
 
 ### 11a: Error Reporting (simplest — generic webhook)
 

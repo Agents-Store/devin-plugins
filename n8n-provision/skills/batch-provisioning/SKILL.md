@@ -108,7 +108,7 @@ If a workflow fails mid-batch, do NOT undo successful deployments — they are u
 3. **Provide fix instructions** — for each failure, describe what the user must resolve
 4. Fix the issue and re-run only the failed items
 
-To undo a whole batch the user asked to remove, list it by tag (`n8n_list_workflows({tags: ["<batch-tag>"]})`), show the list, and archive or delete only on explicit confirmation.
+To undo a whole batch the user asked to remove, list it by tag (`n8n_list_workflows({tags: ["<batch-tag>"]})`), show the list, and archive or delete only on explicit confirmation. Unpublish published workflows first: n8n 3.x refuses to delete one (409).
 
 ## Post-Flight Verification
 

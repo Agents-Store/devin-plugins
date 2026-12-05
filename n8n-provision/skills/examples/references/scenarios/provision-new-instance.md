@@ -20,7 +20,7 @@ Verify the instance is healthy and empty before provisioning.
 Expected result:
 - `status` is `healthy`, the API key is accepted
 - Response time is reasonable (`performance.responseTimeMs`)
-- n8n 2.x capabilities: n8n no longer reports its version to API clients, so probe what the key can do (`GET /api/v1/discover`) instead of comparing version numbers
+- Capabilities: n8n no longer reports its version to API clients, so probe what the key can do (`GET /api/v1/discover`) instead of comparing version numbers
 
 ```
 ~~workflow_list
@@ -104,7 +104,7 @@ Look for: webhook trigger (receives error events) → format message → Slack n
 ~~template_search("database backup schedule S3 cloud storage")
 ```
 
-Look for: schedule trigger → database export or HTTP call → upload to S3/storage. Skip templates built on the Execute Command node — n8n 2.x disables it by default.
+Look for: schedule trigger → database export or HTTP call → upload to S3/storage. Skip templates built on the Execute Command node — n8n disables it by default since 2.0.
 
 ## Step 4: Analyze Top Results
 
@@ -121,6 +121,7 @@ For each of the 5 selected templates, fetch full details:
 For each, check:
 - [ ] All node types are available (no community nodes requiring installation)
 - [ ] Credential types match what we planned
+- [ ] No node removed in n8n 3.0 (`workflow-analysis`, Step 6)
 - [ ] No deprecated nodes (check `typeVersion`)
 - [ ] Workflow complexity is manageable (< 20 nodes)
 - [ ] Description is clear about what it does
@@ -253,7 +254,7 @@ Now set up credentials and map them to workflows. This is best done in the n8n U
 
 ## Step 10: Publish Progressively
 
-In n8n 2.x a workflow is **published** (it was "activated" in 1.x). Publish workflows one at a time, testing each, and only with the user's go-ahead:
+Since n8n 2.0 a workflow is **published** (it was "activated" in 1.x). Publish workflows one at a time, testing each, and only with the user's go-ahead:
 
 ```
 Publish order (lowest risk first):

@@ -9,7 +9,7 @@ description: |
 
 Import one workflow into a running n8n instance. Three paths depending on the source — a template in the n8n-mcp local database, a template only on `api.n8n.io`, or community JSON. All calls use `~~capability` with automatic fallback (see CONNECTORS.md).
 
-Every imported workflow arrives **unpublished** (a draft). n8n 2.x replaced "activate" with **publish**; this skill never publishes without an explicit user request.
+Every imported workflow arrives **unpublished** (a draft). Since n8n 2.0 "activate" is called **publish**; this skill never publishes without an explicit user request.
 
 ## Pre-Import Checklist
 
@@ -18,7 +18,7 @@ Run these checks before any import:
 1. **Verify instance connectivity** — call `~~instance_health` to confirm the n8n instance is reachable and the API key works.
 2. **Check for duplicate names** — call `~~workflow_list` and compare the incoming workflow name against existing workflows. If a duplicate exists, append a suffix (e.g., `Workflow Name (2)`) or ask the user.
 3. **Check capabilities, not versions** — n8n stopped reporting its version to API clients in 1.119.0, so `n8n_health_check` usually has no `n8nVersion`. Probe what the key can do instead (`GET /api/v1/discover`, or just try the call) and read the `typeVersion` of each node in the workflow against what the instance accepts.
-4. **Check the source** — a paid template (`purchaseUrl` set or `price` > 0; a missing `price` = free) needs the user's go-ahead; a template whose nodes fall in the n8n 3.0 removal list needs the `workflow-analysis` report first. **Price is only on `api.n8n.io` search items**, not on `get_template` or the by-ID endpoints: for a bare template ID, look the item up first (`GET /api/templates/search?rows=20&search=<url-encoded title>`, title from `/api/workflows/templates/<id>`, match on `id`; recipe in `template-discovery/references/TEMPLATE_API.md`). If no search item matches, say so and ask the user before importing — never read "no data" as "free".
+4. **Check the source** — a paid template (`purchaseUrl` set or `price` > 0; a missing `price` = free) needs the user's go-ahead; a template whose nodes fall in the n8n 3.0 removal list needs the `workflow-analysis` report first — on a 3.x instance, or for a deprecated node on 2.44+, replace the node before importing. **Price is only on `api.n8n.io` search items**, not on `get_template` or the by-ID endpoints: for a bare template ID, look the item up first (`GET /api/templates/search?rows=20&search=<url-encoded title>`, title from `/api/workflows/templates/<id>`, match on `id`; recipe in `template-discovery/references/TEMPLATE_API.md`). If no search item matches, say so and ask the user before importing — never read "no data" as "free".
 
 If any check fails, stop and report before proceeding.
 
@@ -34,9 +34,10 @@ Step 1: ~~template_get(templateId, mode="full")
 Step 2: ~~workflow_validate(workflow)
         → validate_workflow({workflow: {nodes, connections}}) on the template's workflow JSON
         → If validation fails → see Error Handling below
+        → NODE_REMOVED: do not deploy; replace the node and use Path 1b with the edited payload
 
 Step 3: ~~template_deploy(templateId, name?)
-        → n8n_deploy_template: deploys, then auto-fixes
+        → n8n_deploy_template: deploys, then auto-fixes; it does not replace removed nodes
         → Strips credentials (they are NOT transferred)
         → Returns workflowId, requiredCredentials, autoFixStatus, fixesApplied
 ```
@@ -77,7 +78,7 @@ Step 5: ~~workflow_autofix(workflowId)  — preview first
         → Apply with applyFixes: true after reviewing (expression format, typeVersions, webhook paths)
 ```
 
-Library templates often contain nodes that n8n 2.0 switched off or n8n 3.0 removes. The autofix preview lists version upgrades and migration notes (`postUpdateGuidance`) — read them before applying.
+Library templates often contain nodes that n8n 2.0 switched off or n8n 3.0 removed. Autofix does not replace removed nodes: replace them in the payload before Step 4. The autofix preview lists version upgrades and migration notes (`postUpdateGuidance`) — read them before applying.
 
 ## Import Path 2: Community JSON
 
@@ -142,7 +143,7 @@ After a successful import, verify the deployment:
 
 ## Publish Safety Protocol
 
-In n8n 2.x a saved workflow is a **draft**; what runs in production is the **published version**. Editing a published workflow leaves the edit as a draft until it is published again. Follow this sequence strictly:
+Since n8n 2.0 a saved workflow is a **draft**; what runs in production is the **published version**. Editing a published workflow leaves the edit as a draft until it is published again. Follow this sequence strictly:
 
 1. **Import as draft** — never publish on import
 2. **Configure credentials** — link all required credentials
@@ -158,9 +159,11 @@ In n8n 2.x a saved workflow is a **draft**; what runs in production is the **pub
 
 | Error | Cause | Resolution |
 |-------|-------|------------|
-| `Template <id> not found` from `get_template` or `n8n_deploy_template` | The template is not in the n8n-mcp local database (about 2,350 of 12,900) | Use Path 1b: fetch from `api.n8n.io`, then `~~workflow_create` |
+| `Template <id> not found` from `get_template` or `n8n_deploy_template` | The template is not in the n8n-mcp local database (about 2,350 of 14,100) | Use Path 1b: fetch from `api.n8n.io`, then `~~workflow_create` |
 | HTTP 404 from `api.n8n.io` | No template with that ID | Verify the ID; search by keyword instead |
 | Validation failure: unknown node type | Community node not installed | Install the required community node package first |
+| Validation failure: `NODE_REMOVED` | The node was removed in n8n 3.0 | Replace it with the node the message names (`workflow-analysis`, Step 6) |
+| Create or deploy fails (400): "this node type is deprecated" | n8n 2.44+ refuses to save a deprecated node | Replace the node in the payload, then use Path 1b |
 | Validation failure: invalid connections | Connections reference node names that do not exist | Re-map connections or remove broken references |
 | Create fails: unknown property | Payload carried `id`, `meta`, `tags`, `active` or `versionId` | Rebuild the payload from `name, nodes, connections, settings` only |
 | Deploy timeout | Instance overloaded or unreachable | Retry after confirming instance health via `~~instance_health` |

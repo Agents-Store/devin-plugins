@@ -1,8 +1,8 @@
 ---
 name: credential-planning
 description: |
-  Plan and prepare credentials before importing workflows to an n8n instance. Extracts credential requirements from workflow JSON, checks existing credentials, groups by service, and produces a setup checklist.
-  Use when: "plan credentials for import", "what credentials needed", "n8n credential setup", "prepare credentials before import", "credential requirements", "which credentials do I need", "credential checklist"
+  Plan, create and link the credentials that imported n8n workflows need: read requirements from workflow JSON, reuse existing credentials, create missing ones through the n8n API and produce a setup checklist.
+  Use when: "plan credentials for import", "which credentials do I need", "create credentials through the n8n API", "link credentials to imported workflows". Not for importing a workflow (single-workflow-import) or checking the instance (instance-readiness).
 ---
 
 # Credential Planning
@@ -103,6 +103,8 @@ This prevents duplicate credential creation and simplifies ongoing management.
 | **Connection String** | Host, port, user, password, database | Medium | 1. Gather connection details 2. Test connectivity 3. Configure in n8n |
 | **Bearer Token** | Token string in Authorization header | Low | 1. Generate token from service 2. Paste into n8n credential |
 
+**Slack on n8n 3.x:** the Slack API credential requires the app's signing secret (Signature Secret field). A workflow with a Slack Trigger node does not publish without it — put it on the checklist.
+
 ## Setup Order
 
 Follow this sequence to minimize back-and-forth:
@@ -115,7 +117,7 @@ Follow this sequence to minimize back-and-forth:
 
 | Practice | Implementation |
 |----------|---------------|
-| **Prefer n8n credentials** | Keep secrets in n8n credentials, not in node parameters or expressions. Avoid `{{ $env.SLACK_TOKEN }}`: n8n 2.0 added a switch that blocks environment access from nodes (`N8N_BLOCK_ENV_ACCESS_IN_NODE`) and the n8n docs disagree about its default (the 2.0 breaking-changes page says blocked, the environment-variables page says not blocked) — check the target instance before relying on `$env` |
+| **Prefer n8n credentials** | Keep secrets in n8n credentials, not in node parameters or expressions. Avoid `{{ $env.SLACK_TOKEN }}`: since n8n 2.0 access to environment variables from expressions and the Code node is blocked by default (`N8N_BLOCK_ENV_ACCESS_IN_NODE`, allowed only when set to `false`) |
 | **Least privilege** | Grant only the permissions each workflow needs — no admin tokens for read-only operations |
 | **Rotate keys regularly** | Set a rotation schedule (90 days for API keys, 365 for OAuth) |
 | **No shared admin credentials** | Each service integration gets its own credential, not a personal admin account |

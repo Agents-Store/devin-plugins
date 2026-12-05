@@ -43,9 +43,10 @@ Run the full assessment in this order:
 
 | Question | How to find out |
 |----------|-----------------|
-| What can this API key do? | `GET /api/v1/discover` lists the surface and scopes the key can use; or try the call and read the `403`. Scopes exist only on Enterprise; elsewhere a key has the full rights of its user |
+| What can this API key do? | `GET /api/v1/discover` lists the surface and scopes the key can use; or try the call and read the `403`. Scopes are available on all plans from n8n 2.14.0; before that only on Enterprise, and other keys had the full rights of their user |
 | Can it publish? | Needs the `workflow:activate` scope and the `workflow:publish` permission (`PUBLISH_FORBIDDEN` otherwise, n8n 2.39+) |
-| Is the instance current? | When the owner knows the version: compare with the `stable` dist-tag (`npm view n8n dist-tags`). `latest` is the same as `stable` |
+| Is the instance current? | When the owner knows the version: compare with the Docker image tag `n8nio/n8n:stable` (3.4.x on 2026-12-04) or the n8n release notes. Do not use npm: 3.x is not published there, so the npm `n8n` package reports 2.x |
+| 2.x or 3.x? | Ask the owner. It decides whether nodes removed in 3.0 block an import, and which n8n-mcp release fits (2.106+ for 3.x, 2.105.x for 2.x) |
 | Uptime, queue, memory | `/healthz` always; `/metrics` only when the instance sets `N8N_METRICS=true` |
 
 ## Step 2: Workflow Inventory
@@ -81,7 +82,7 @@ Ways to install a missing package (Owner or Admin):
 | Environment: `N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV=true` plus `N8N_COMMUNITY_PACKAGES` (n8n 2.21+) | **Removes every package not on the list.** Check the full list with the owner before using it |
 | Manual `npm i` inside the n8n nodes directory (`~/.n8n/nodes`), then restart | Required for queue mode and private packages |
 
-From n8n 3.0 `N8N_UNVERIFIED_PACKAGES_ENABLED` defaults to `false`, so unverified packages need that variable set. Report the gap and the options; install only when the user agrees.
+From n8n 3.0 `N8N_UNVERIFIED_PACKAGES_ENABLED` defaults to `false`: unverified packages cannot be installed, and already installed ones stop loading, until that variable is set to `true`. Report the gap and the options; install only when the user agrees.
 
 ## Step 5: Webhook Conflict Detection
 

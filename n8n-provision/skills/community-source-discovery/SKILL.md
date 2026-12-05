@@ -18,7 +18,7 @@ Always follow this order. Do NOT skip to GitHub without checking the official li
 ```
 Tier 1: OFFICIAL LIBRARY (template-discovery skill)
   → ~~template_search with user's query: n8n-mcp local database first,
-    then the public API at api.n8n.io (12,900+ templates)
+    then the public API at api.n8n.io (14,000+ templates)
   → If good match found → stop, use it
 
 Tier 2: GITHUB REPOSITORIES
