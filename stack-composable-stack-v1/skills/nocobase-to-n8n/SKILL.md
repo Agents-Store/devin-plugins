@@ -109,5 +109,5 @@ Examples:
 - Include the collection name and record ID in every webhook payload
 - Validate that the NocoBase API key's role permits the required operations
 - Use NocoBase's built-in workflow engine for simple automations, n8n for complex orchestration
-- In n8n keep the NocoBase API key in a credential, not an `$env` expression (blocked by default in n8n 2.x)
+- In n8n keep the NocoBase API key in a credential, not an `$env` expression (blocked by default since n8n 2.0)
 - Document webhook URLs in the project config skill

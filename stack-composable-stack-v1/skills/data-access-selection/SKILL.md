@@ -40,7 +40,7 @@ In this plugin the MCP servers are declared in `.mcp.json`, so their tools are n
 - Use NocoDB MCP for everyday record operations — it provides the simplest abstraction
 - Use PostgreSQL MCP `execute_sql` for complex queries that would need several NocoDB MCP calls
 - Use PostgREST from n8n HTTP Request nodes when you need direct REST access without MCP
-- Keep URLs and tokens in environment variables on the Claude side and in credentials on the n8n side (n8n 2.x blocks `$env` in expressions and Code nodes by default) — never hardcode either
+- Keep URLs and tokens in environment variables on the Claude side and in credentials on the n8n side (n8n 2.0 and later block `$env` in expressions and Code nodes by default) — never hardcode either
 - Use `Prefer: return=representation` on POST/PATCH to get the created or updated record back
 - Use PostgREST filter operators for simple lookups; use `execute_sql` for complex WHERE clauses
 - Run `mcp__plugin_stack-composable-stack-v1_postgresql-mcp__list_table_stats` from time to time to check for table bloat and missing indexes

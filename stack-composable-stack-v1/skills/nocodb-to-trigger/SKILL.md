@@ -1,6 +1,6 @@
 ---
 name: nocodb-to-trigger
-description: This skill should be used when the user wants to "trigger background task from NocoDB", "connect NocoDB to Trigger.dev", "process NocoDB data with Trigger.dev", "run background job on NocoDB change", or needs to integrate NocoDB data events with Trigger.dev background tasks.
+description: This skill should be used to wire NocoDB data events to Trigger.dev tasks, when the user asks to "trigger background task from NocoDB", "connect NocoDB to Trigger.dev", chain a NocoDB webhook through n8n as a dispatcher to Trigger.dev (including which n8n node makes that call), stop status write-back loops, or batch-process NocoDB records as tasks. Not for choosing between n8n and Trigger.dev for a job (background-job) or NocoDB webhooks that end in n8n (nocodb-to-n8n).
 ---
 
 # NocoDB to Trigger.dev Integration
@@ -28,7 +28,7 @@ Chain through n8n as a lightweight dispatcher.
 [NocoDB Webhook] → [n8n: Webhook] → [Split Out: body.data.rows] → [n8n: HTTP Request → Trigger.dev API] → [Trigger.dev: Process]
 ```
 
-NocoDB sends the changed records as an array (`body.data.rows`, see `nocodb-ops:webhooks`) and only to a receiver it may reach — a private-network n8n address is refused by default (`nocodb-to-n8n`, Pattern 1); split it so each record becomes one task run. Use an **HTTP Request** node for the call — not a Code node. In n8n 2.x Code nodes run in task runners and cannot read `process.env` or `$env` (blocked by default), and an `Authorization` header belongs in a credential anyway:
+NocoDB sends the changed records as an array (`body.data.rows`, see `nocodb-ops:webhooks`) and only to a receiver it may reach — a private-network n8n address is refused by default (`nocodb-to-n8n`, Pattern 1); split it so each record becomes one task run. Use an **HTTP Request** node for the call — not a Code node. In n8n 2.0 and later Code nodes run in task runners and cannot read `process.env` or `$env` (blocked by default), and an `Authorization` header belongs in a credential anyway:
 
 ```
 Method:         POST

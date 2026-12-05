@@ -15,7 +15,7 @@ Trigger an n8n workflow when NocoDB records change.
 
 **Setup steps:**
 
-1. Create an n8n workflow with a Webhook trigger node and **publish** it (in n8n 2.x the production URL receives events only after Publish)
+1. Create an n8n workflow with a Webhook trigger node and **publish** it (in n8n 2.0 and later the production URL receives events only after Publish)
 2. Copy the Webhook node's **production** URL
 3. Create a NocoDB webhook pointing to that URL — events, UI steps, conditions, testing and the Button trigger: see `nocodb-ops:webhooks`
 
@@ -102,5 +102,5 @@ Examples:
 - Parse and validate the NocoDB payload early in the workflow
 - Use NocoDB record IDs (not display values) for lookups
 - Log the webhook event type for debugging
-- Publish the n8n workflow (n8n 2.x: Activate is now Publish) so the production webhook URL receives events
-- Keep tokens in n8n credentials and send them as headers — n8n 2.x blocks `$env` in expressions and Code nodes by default, and a secret in the webhook URL ends up in logs
+- Publish the n8n workflow (since n8n 2.0 Activate is called Publish) so the production webhook URL receives events
+- Keep tokens in n8n credentials and send them as headers — n8n 2.0 and later block `$env` in expressions and Code nodes by default, and a secret in the webhook URL ends up in logs

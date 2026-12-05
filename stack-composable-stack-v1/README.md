@@ -14,7 +14,7 @@ Copy this directory's contents into your Devin plugin directory. The manifest (`
 - `init-project` — This skill should be used when the user asks to "set up composable stack", "initialize project", "configure environment", "connect MCP services", or needs to set up all MCP connections and environment variables for the Composable Stack v1.
 - `nocobase-to-n8n` — This skill should be used when the user wants to "trigger n8n from NocoBase", "connect NocoBase UI to n8n", "automate NocoBase actions with n8n", "create NocoBase workflow that calls n8n", or needs to integrate NocoBase interface events with n8n workflow automation.
 - `nocodb-to-n8n` — This skill should be used when the user wants to "trigger n8n workflow from NocoDB", "connect NocoDB data to n8n", "create webhook from NocoDB to n8n", "automate NocoDB with n8n", or needs to integrate NocoDB data events with n8n workflow automation.
-- `nocodb-to-trigger` — This skill should be used when the user wants to "trigger background task from NocoDB", "connect NocoDB to Trigger.dev", "process NocoDB data with Trigger.dev", "run background job on NocoDB change", or needs to integrate NocoDB data events with Trigger.dev background tasks.
+- `nocodb-to-trigger` — This skill should be used to wire NocoDB data events to Trigger.dev tasks, when the user asks to "trigger background task from NocoDB", "connect NocoDB to Trigger.dev", chain a NocoDB webhook through n8n as a dispatcher to Trigger.dev (including which n8n node makes that call), stop status write-back loops, or batch-process NocoDB records as tasks. Not for choosing between n8n and Trigger.dev for a job (background-job) or NocoDB webhooks that end in n8n (nocodb-to-n8n).
 
 ## Not carried over
 
