@@ -18,28 +18,27 @@ All endpoints follow `{METHOD} /api/{tag}.{operationName}` with `x-api-key` auth
 
 ## AI Router
 
-Dokploy v0.29+ provider-agnostic LLM integration (unchanged in v0.30).
+Dokploy v0.29+ provider-agnostic LLM integration. On 0.31, `ai.get` is gone, stored API keys are no longer returned, and changing `apiUrl` requires the key again.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/ai.getEnabledProviders` | List currently-enabled providers (empty = AI unavailable) |
 | GET | `/api/ai.getAll` | All providers (enabled and disabled) |
-| GET | `/api/ai.get` | One provider (input: `aiId`) |
-| GET | `/api/ai.one` | Same as `get` (alias) |
-| GET | `/api/ai.getModels` | Models advertised by a candidate endpoint. Input: `apiUrl`, `apiKey` (NOT `aiId`) |
+| GET | `/api/ai.one` | One provider (input: `aiId`); `apiKey` comes back as `********` on 0.31+ |
+| GET | `/api/ai.getModels` | Models advertised by a candidate endpoint. Input: `apiUrl`, `apiKey`. On 0.31, `aiId` plus `apiKey: "********"` reuses the stored key if `apiUrl` is unchanged |
 | GET | `/api/ai.getCustomProviders` | List org custom provider presets (v0.29.13+) |
 | POST | `/api/ai.saveCustomProviders` | Save org custom provider presets. Input: `providers` (v0.29.13+) |
 | POST | `/api/ai.create` | Add a provider: `name`, `apiKey`, `apiUrl`, `model`, `isEnabled` |
-| POST | `/api/ai.update` | Update provider config |
+| POST | `/api/ai.update` | Update provider config (`aiId`); a new `apiUrl` needs `apiKey` too (0.31.3+) |
 | POST | `/api/ai.delete` | Remove a provider |
-| POST | `/api/ai.testConnection` | Pre-save validation. Input: `apiUrl`, `apiKey`, `model` (NOT `aiId`) |
-| POST | `/api/ai.deploy` | Deploy AI orchestrator side-service (admin) |
+| POST | `/api/ai.testConnection` | Pre-save validation. Input: `apiUrl`, `apiKey`, `model` (`aiId` optional on 0.31, as for `getModels`) |
+| POST | `/api/ai.deploy` | Create a Compose service from an `ai.suggest` result: `environmentId`, `id`, `name`, `description`, `dockerCompose`, `envVariables` |
 | POST | `/api/ai.analyzeLogs` | **Headline:** AI-summarise log text. Input: `aiId`, `logs` (the text from a `*.readLogs` call), `context` (`"build"` or `"runtime"`). **Not** `deploymentId` |
-| POST | `/api/ai.suggest` | Open-ended recommendations. Input: `aiId`, `input` (question text), optional `serverId` |
+| POST | `/api/ai.suggest` | Up to 3 Docker Compose deployment suggestions. Input: `aiId`, `input` (what to deploy), optional `serverId` |
 
 ### `apiUrl` examples
 
-All providers must speak the OpenAI chat-completions shape:
+Dokploy uses a native client where it has one (e.g. OpenAI, Anthropic, Ollama) and the OpenAI-compatible shape otherwise:
 
 | Provider | `apiUrl` |
 |---|---|
@@ -47,8 +46,8 @@ All providers must speak the OpenAI chat-completions shape:
 | OpenRouter | `https://openrouter.ai/api/v1` |
 | Groq | `https://api.groq.com/openai/v1` |
 | Gemini (OpenAI-compatible) | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| Anthropic (via OAI proxy) | proxy URL |
-| Ollama (self-hosted) | `http://<host>:11434/v1` |
+| Anthropic | `https://api.anthropic.com/v1` |
+| Ollama (self-hosted) | `http://<host>:11434` (no `/v1`) |
 
 ---
 

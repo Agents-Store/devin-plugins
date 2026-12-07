@@ -6,7 +6,9 @@ disable-model-invocation: true
 
 # Dokploy REST API Reference
 
-API version: **v0.30.7** | **604 endpoints across 57 routers** (OpenAPI 3.1.0). For the **complete, exhaustive operation index** (every endpoint with its params, generated from the live REST schema) see [api-full-index-resources.md](references/api-full-index-resources.md) and [api-full-index-platform.md](references/api-full-index-platform.md). The themed files below give curated usage patterns for the most-used domains.
+Index version: **v0.30.7** | **604 endpoints across 57 routers** (OpenAPI 3.1.0). For the **complete, exhaustive operation index** (every endpoint with its params, generated from the live REST schema) see [api-full-index-resources.md](references/api-full-index-resources.md) and [api-full-index-platform.md](references/api-full-index-platform.md). The themed files below give curated usage patterns for the most-used domains.
+
+**Server 0.31.8 is newer than these files.** Its REST API has 692 operations: 90 are not indexed here (among them the new routers `cloudServer`, `ownershipTransfer`, `projectExportImport`, `sandbox`, `sensitiveAction`, `serverSecurity`, `telemetryProvider`), and `ai.get` and `stripe.startFreeTrial` were removed. Parameters of other operations changed too — for a 0.31 server, confirm them in its own OpenAPI document (see below).
 
 ## Connection
 | Setting | Value |
@@ -43,7 +45,7 @@ curl -s -X POST "$DOKPLOY_URL/api/project.create" \
 
 ## Reference files
 
-**Complete coverage (100% of all 604 operations, generated from the v0.30.7 schema):**
+**All 604 operations of the v0.30.7 schema (the surface of the published MCP and CLI):**
 | File | Coverage |
 |------|----------|
 | [api-full-index-resources.md](references/api-full-index-resources.md) | EVERY operation for projects, overview, environments, tags, applications, compose, docker (+ volumes, images, disk usage), networks, domains, ports, redirects, security, certificates, mounts, registry, all 6 databases, deployments, previews, rollback, schedule, patch, backups, destinations, ai (338 ops) |

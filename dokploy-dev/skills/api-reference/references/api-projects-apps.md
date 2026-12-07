@@ -28,7 +28,7 @@ Projects are top-level containers that hold applications, compose services, and 
 {
   "name": "string (required)",
   "description": "string",
-  "serverId": "string (optional — target server)"
+  "env": "string (project-level variables)"
 }
 ```
 
@@ -128,7 +128,12 @@ Applications are deployable services within a project — Docker images, GitHub 
 ```json
 {
   "applicationId": "string (required)",
-  "buildType": "dockerfile | nixpacks | buildpack | heroku"
+  "buildType": "dockerfile | nixpacks | railpack | static | heroku_buildpacks | paketo_buildpacks",
+  "dockerfile": "string | null (required)",
+  "dockerContextPath": "string | null (required)",
+  "dockerBuildStage": "string | null (required)",
+  "herokuVersion": "string | null (required)",
+  "railpackVersion": "string | null (required)"
 }
 ```
 

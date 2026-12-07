@@ -22,8 +22,8 @@ Domains map hostnames to applications and compose services via Traefik.
 | POST | `/domain.delete` | domain.delete | Remove a domain mapping |
 | POST | `/domain.validateDomain` | domain.validateDomain | Check if a domain is valid and resolvable. Input: `domain` (the hostname string, NOT domainId), optional `serverId` (check against that remote server's IPs; `serverIp` was replaced by `serverId` in v0.30) |
 | POST | `/domain.toggleEnable` | domain.toggleEnable | **v0.30.0+** flip a domain's `enabled` flag — the route leaves Traefik, certificate/path/middleware settings stay. Input: `domainId`. Applications apply instantly; compose domains (labels) change on the next deploy |
-| POST | `/domain.generateDomain` | domain.generateDomain | Auto-generate a subdomain (traefik.me) |
-| GET | `/domain.canGenerateTraefikMeDomains` | domain.canGenerateTraefikMeDomains | Check if traefik.me auto-domains are available |
+| POST | `/domain.generateDomain` | domain.generateDomain | Auto-generate an `sslip.io` subdomain |
+| GET | `/domain.canGenerateTraefikMeDomains` | domain.canGenerateTraefikMeDomains | Legacy name: returns the IP generated domains point to (`serverId` required, empty = Dokploy host) |
 
 ### Key parameters
 
@@ -83,7 +83,9 @@ Manage SSL/TLS certificates for custom domains.
   "name": "string (required)",
   "certificateData": "string (PEM certificate content)",
   "privateKey": "string (PEM private key content)",
-  "autoRenew": "boolean"
+  "autoRenew": "boolean",
+  "organizationId": "string (required)",
+  "serverId": "string (optional)"
 }
 ```
 
@@ -157,7 +159,8 @@ Expose additional container ports beyond the main service port.
   "publishedPort": "number (required — host port)",
   "targetPort": "number (required — container port)",
   "protocol": "tcp | udp (default: tcp)",
-  "applicationId": "string"
+  "publishMode": "ingress | host (required)",
+  "applicationId": "string (required)"
 }
 ```
 

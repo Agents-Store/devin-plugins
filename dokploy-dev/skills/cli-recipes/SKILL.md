@@ -7,7 +7,7 @@ description: "This skill should be used when running Dokploy operations from the
 
 Common commands and workflows for the official Dokploy CLI (`@dokploy/cli`). Use these when operating Dokploy from a terminal or CI, alongside the MCP tools.
 
-> **The CLI was completely rewritten (0.29.x) and is current at 0.30.x:** it is **auto-generated 1:1 from the OpenAPI spec** — 604 commands in 57 kebab-case groups, in the shape `dokploy <group> <action> [--param value…]`. It version-locks to Dokploy releases (CLI 0.30.7 ↔ Dokploy v0.30.7; the CLI's own readme still says "449 commands" — ignore that). The old `dokploy authenticate`, `dokploy verify`, `dokploy app *`, `dokploy project list/info`, `dokploy env pull/push`, and `dokploy database postgresql *` commands are **gone**.
+> **The CLI was completely rewritten (0.29.x); the latest published release is 0.30.7:** it is **auto-generated 1:1 from the OpenAPI spec** — 604 commands in 57 kebab-case groups, in the shape `dokploy <group> <action> [--param value…]`. CLI 0.30.7 matches Dokploy v0.30.7; the server is already at 0.31.8 (checked 2026-12-05), and operations added in 0.31 have no CLI command (the CLI's own readme still says "449 commands" — ignore that). The old `dokploy authenticate`, `dokploy verify`, `dokploy app *`, `dokploy project list/info`, `dokploy env pull/push`, and `dokploy database postgresql *` commands are **gone**.
 
 > **The CLI now READS LOGS.** Every `read-logs` operation from the API is a CLI command (`dokploy deployment read-logs`, `dokploy application read-logs`, `dokploy compose read-logs`, all six `{db} read-logs` — including `dokploy libsql read-logs`). For guided multi-container debugging still prefer `/dokploy-dev:logs`, `/dokploy-dev:compose-logs`, `/dokploy-dev:debug`.
 
@@ -17,7 +17,7 @@ Common commands and workflows for the official Dokploy CLI (`@dokploy/cli`). Use
 
 ```bash
 npm install -g @dokploy/cli
-dokploy --version        # versions in lockstep with Dokploy, e.g. 0.30.7
+dokploy --version        # e.g. 0.30.7 — can lag behind the server version
 ```
 
 ---

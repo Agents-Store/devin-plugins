@@ -5,7 +5,7 @@ description: "This skill should be used whenever the user wants to read, tail, s
 
 # Read Dokploy Logs (runtime + build, every container)
 
-Dokploy (since **v0.29.0**; current **v0.30.7**) exposes container logs over the REST API and the `@dokploy/mcp` server. There are four log sources, each with its own tool. The single most common mistake — and the reason multi-container Compose debugging fails — is calling `compose-readLogs` **without a `containerId`**. A Compose stack has many containers; you must enumerate them and read each one.
+Dokploy (since **v0.29.0**) exposes container logs over the REST API and the `@dokploy/mcp` server. There are four log sources, each with its own tool. The single most common mistake — and the reason multi-container Compose debugging fails — is calling `compose-readLogs` **without a `containerId`**. A Compose stack has many containers; you must enumerate them and read each one.
 
 > **Do not** tell the user "Dokploy doesn't expose runtime logs via REST / use SSH or Beszel." That was true before [issue #3719](https://github.com/Dokploy/dokploy/issues/3719) was resolved. Since v0.29.0, `application-readLogs`, `compose-readLogs`, and every `{db}-readLogs` return **live container stdout/stderr** with `tail` / `since` / `search` filtering. SSH/Beszel is a last resort only (container not Dokploy-managed, or API unreachable).
 
@@ -92,7 +92,7 @@ The build log explains why an image failed to build (before any container starts
 
 ```
 1. Find the deployment:
-   mcp__plugin_dokploy-dev_dokploy__deployment-all { applicationId }   # or { composeId } / { serverId }
+   mcp__plugin_dokploy-dev_dokploy__deployment-all { applicationId }   # compose: deployment-allByCompose { composeId }; server: deployment-allByServer { serverId }
    mcp__plugin_dokploy-dev_dokploy__deployment-allCentralized          # if you don't know which resource
    ↳ pick the most recent row with status: "error"; save deploymentId
 

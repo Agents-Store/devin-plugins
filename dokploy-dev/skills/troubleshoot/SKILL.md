@@ -41,7 +41,7 @@ If the health check fails or `checkInfrastructureHealth` reports a problem, the 
 | Domain resolves but returns 404 | Wrong port in domain config | Check the app's listening port (Next.js: 3000, Laravel: 8000). Update the domain config with the correct port |
 | SSL certificate error | Domain added before DNS propagation | Delete the domain, wait for DNS propagation (up to 10 minutes), then re-add with HTTPS enabled |
 | 502 Bad Gateway | App crashed or not listening on 0.0.0.0 | Check app logs. The app MUST listen on `0.0.0.0`, NOT `127.0.0.1`. This is the most common cause of 502s |
-| traefik.me not working | Server blocks traefik.me DNS | Call `mcp__plugin_dokploy-dev_dokploy__domain-canGenerateTraefikMeDomains` to check support. If blocked, use a real domain instead |
+| Generated `sslip.io` domain not resolving | The resolver or network blocks `sslip.io`, or the server IP in Dokploy is wrong | Call `mcp__plugin_dokploy-dev_dokploy__domain-canGenerateTraefikMeDomains { serverId }` (empty string = the Dokploy host) to see the IP generated domains use. If blocked, use a real domain instead |
 | Mixed content errors | App serves HTTP behind HTTPS proxy | Set the app's `FORCE_SSL` or equivalent env var, or configure Traefik to handle HTTPS termination |
 
 ### Domain debugging steps
@@ -60,7 +60,7 @@ If the health check fails or `checkInfrastructureHealth` reports a problem, the 
    Call `mcp__plugin_dokploy-dev_dokploy__application-one` with the applicationId and inspect the `domains` array.
 
 4. Validate the domain:
-   Call `mcp__plugin_dokploy-dev_dokploy__domain-validateDomain` with `domain` (the hostname string, NOT the domainId; optionally `serverId` to check against a remote server's IPs; `serverIp` was replaced by `serverId` in v0.30). If the DNS record does not exist yet, create it with `dnsProvider-createRecord` (v0.30+, needs a configured DNS provider) or at your DNS host first.
+   Call `mcp__plugin_dokploy-dev_dokploy__domain-validateDomain` with `domain` (the hostname string, NOT the domainId; optionally `serverId` to check against a remote server's IPs; `serverIp` was replaced by `serverId` in v0.30). On 0.31.5+ also read `ipMismatch`: `isValid: true` alone does not mean the record points to this server. If the DNS record does not exist yet, create it with `dnsProvider-createRecord` (v0.30+, needs a configured DNS provider) or at your DNS host first.
 
 ---
 
@@ -104,7 +104,7 @@ For full diagnosis, prefer `/dokploy-dev:debug <id>` over walking these manually
    `mcp__plugin_dokploy-dev_dokploy__application-one` with the applicationId. Look at the `applicationStatus` field.
 
 4. **Inspect the container:**
-   `mcp__plugin_dokploy-dev_dokploy__docker-getContainersByAppLabel { appName }` for state and health. Drill down with `docker-getConfig { containerId }` to see env, command, mounts, network, and restart policy. If the container is in a restart loop, the exit code in `docker-getConfig` tells you why.
+   `mcp__plugin_dokploy-dev_dokploy__docker-getContainersByAppLabel { appName, type: "standalone" }` for state and health. Drill down with `docker-getConfig { containerId }` to see env, command, mounts, network, and restart policy. If the container is in a restart loop, the exit code in `docker-getConfig` tells you why.
 
 5. **Check Traefik routing (if HTTP errors):**
    `mcp__plugin_dokploy-dev_dokploy__application-readTraefikConfig` returns the router/service entries Traefik uses for this app. Confirm the service URL points at the right port and the host matches the domain the user is hitting.
@@ -226,4 +226,4 @@ mcp__plugin_dokploy-dev_dokploy__project-all
 - **Persistent 502s after all checks pass** — Check server resources (CPU, memory, disk). The server may be under-provisioned.
 - **Data corruption** — If database data is corrupted, restore from backups. Enumerate configured backups per resource and list backup files with `mcp__plugin_dokploy-dev_dokploy__backup-listBackupFiles` (`backup-all` was removed — backups are now resource-scoped).
 - **Dokploy upgrade failures** — Check the Dokploy GitHub releases for known issues. Roll back to the previous version if needed.
-- **Running < v0.30.0?** Upgrade — v0.29.13 fixed ~16 security issues (OS command injection in git/docker/db paths, cross-org IDORs, credential disclosure, unauthenticated WebSocket handlers), v0.29.14 backported 20 more fixes, and v0.30.0 adds a Route53 SSRF fix, a compose `serviceName` command-injection fix and Traefik 3.6.25. The v0.30 tools (networks, vault/DNS providers, host diagnostics) also need a v0.30 server.
+- **Running < v0.31.1?** Upgrade to the latest 0.31.x. Dokploy published critical advisories (command injection, cross-organization access, member-to-root) that are fixed in 0.31.0 and 0.31.1 and were not backported to 0.30.x; 0.31.5 also closes admin account-takeover paths. List: https://github.com/Dokploy/dokploy/security/advisories

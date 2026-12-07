@@ -74,7 +74,7 @@ Compose services deploy multi-container apps from docker-compose.yml files.
 ```json
 {
   "name": "string (required)",
-  "projectId": "string (required)",
+  "environmentId": "string (required)",
   "description": "string",
   "composeFile": "string (raw docker-compose.yml content)",
   "serverId": "string"
@@ -91,17 +91,17 @@ Compose services deploy multi-container apps from docker-compose.yml files.
 **compose.import**
 ```json
 {
-  "projectId": "string (required)",
-  "name": "string (required)",
-  "composeFile": "string (required — raw YAML)"
+  "composeId": "string (required — existing compose service to import into)",
+  "base64": "string (required — encoded template)"
 }
 ```
 
 **compose.deployTemplate**
 ```json
 {
-  "projectId": "string (required)",
-  "templateId": "string (required)"
+  "environmentId": "string (required)",
+  "id": "string (required — template id)",
+  "serverId": "string (optional)"
 }
 ```
 
@@ -161,11 +161,13 @@ Volume and bind mounts for applications and compose services.
   "volumeName": "string (for named volumes)",
   "type": "bind | volume | file",
   "content": "string (for file mounts — file content)",
-  "applicationId": "string",
-  "composeId": "string",
-  "serviceType": "application | compose"
+  "filePath": "string (for file mounts)",
+  "serviceId": "string (required — id of the application, compose stack or database)",
+  "serviceType": "application | compose | postgres | mysql | mariadb | mongo | redis | libsql"
 }
 ```
+
+On 0.31.1+, members cannot bind-mount sensitive host paths (`/`, `/etc`, `/root`, `/var/run`, `/var/lib/docker`, `/usr` and similar, or a parent of one).
 
 ---
 

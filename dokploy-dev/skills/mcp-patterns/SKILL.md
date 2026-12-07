@@ -5,7 +5,9 @@ description: "This skill should be used when deploying applications, managing pr
 
 # Dokploy MCP Tool Patterns
 
-The official `@dokploy/mcp` server exposes **604 tools across 57 categories (Dokploy v0.30.7, `@dokploy/mcp` 0.30.7)**. Each tool is prefixed with `mcp__plugin_dokploy-dev_dokploy__`. This skill covers every category developers and operators use day-to-day: projects, applications, domains, compose, six database types, deployment history, the cross-cutting recovery chain, the AI router, Docker introspection and host diagnostics, networks, vault and DNS providers, settings/cleanup/health, schedules, patches, volume backups, and preview deployments. **Responses are redacted by default (`DOKPLOY_REDACT_ENV=true` since `@dokploy/mcp` 0.30.0) — read "Redaction" below before diagnosing env or credential problems.** Categories not fully tabled here are listed at the end with a pointer to the matching reference file.
+The official `@dokploy/mcp` server exposes **604 tools across 57 categories (`@dokploy/mcp` 0.30.7, built from Dokploy v0.30.7)**. Each tool is prefixed with `mcp__plugin_dokploy-dev_dokploy__`. This skill covers every category developers and operators use day-to-day: projects, applications, domains, compose, six database types, deployment history, the cross-cutting recovery chain, the AI router, Docker introspection and host diagnostics, networks, vault and DNS providers, settings/cleanup/health, schedules, patches, volume backups, and preview deployments. **Responses are redacted by default (`DOKPLOY_REDACT_ENV=true` since `@dokploy/mcp` 0.30.0) — read "Redaction" below before diagnosing env or credential problems.** Categories not fully tabled here are listed at the end with a pointer to the matching reference file.
+
+**Server newer than the MCP package.** Dokploy server 0.31.8 is current, while the latest published `@dokploy/mcp` is 0.30.7 (checked 2026-12-05). Operations added in 0.31 have no MCP tool — call them over REST — and `ai-get` fails on a 0.31 server (use `ai-one`).
 
 To reduce the exposed tool surface, set these in the `.mcp.json` `env` block (a category is the operation prefix, matched case-insensitively — `previewDeployment`, `volumeBackups`, `dockerVolume` …):
 
@@ -196,9 +198,9 @@ Domains map hostnames to applications or compose services. Dokploy uses Traefik 
 | `mcp__plugin_dokploy-dev_dokploy__domain-update` | Update domain settings (v0.30.0+: `enabled`) | `domainId`, plus updatable fields |
 | `mcp__plugin_dokploy-dev_dokploy__domain-toggleEnable` | **Flip** a domain's `enabled` flag (v0.30.0+): the route leaves Traefik but certificate, path and middleware settings stay. Applications change instantly; compose domains are labels and only change on the next deploy | `domainId` |
 | `mcp__plugin_dokploy-dev_dokploy__domain-delete` | Delete a domain | `domainId` |
-| `mcp__plugin_dokploy-dev_dokploy__domain-validateDomain` | Check DNS resolution for a domain | `domain` (required — the hostname string, NOT domainId), `serverId` (optional — validate against that remote server's IPs instead of the Dokploy host; `serverIp` was replaced by `serverId` in v0.30) |
-| `mcp__plugin_dokploy-dev_dokploy__domain-generateDomain` | Auto-generate a subdomain | `appName` (required), `serverId` |
-| `mcp__plugin_dokploy-dev_dokploy__domain-canGenerateTraefikMeDomains` | Check if .traefik.me domains are available | None |
+| `mcp__plugin_dokploy-dev_dokploy__domain-validateDomain` | Check DNS resolution for a domain | `domain` (required — the hostname string, NOT domainId), `serverId` (optional — validate against that remote server's IPs instead of the Dokploy host; `serverIp` was replaced by `serverId` in v0.30). On 0.31.5+ a domain that resolves to another IP still returns `isValid: true`, with `ipMismatch: true` and a warning in `error` |
+| `mcp__plugin_dokploy-dev_dokploy__domain-generateDomain` | Auto-generate an `sslip.io` subdomain | `appName` (required), `serverId` |
+| `mcp__plugin_dokploy-dev_dokploy__domain-canGenerateTraefikMeDomains` | Despite the legacy name, returns the IP that generated domains point to | `serverId` (required; empty string = the Dokploy host) |
 
 ### `domain-create` parameters
 
@@ -216,8 +218,8 @@ Domains map hostnames to applications or compose services. Dokploy uses Traefik 
 
 ### Domain usage notes
 
-- Always call `domain-validateDomain` after creating a domain to confirm DNS is pointing to the server.
-- `domain-generateDomain` creates a `.traefik.me` wildcard subdomain that resolves to the server's IP. Useful for development/testing without DNS setup.
+- Always call `domain-validateDomain` after creating a domain to confirm DNS is pointing to the server — check `ipMismatch`, not only `isValid`.
+- `domain-generateDomain` returns a host name under `sslip.io` that resolves to the server's IP. Useful for development/testing without DNS setup.
 - To enable HTTPS with Let's Encrypt, set `https: true` and `certificateType: "letsencrypt"`. The domain must have valid DNS pointing to the server for certificate issuance to succeed.
 - A single application can have multiple domains. Use this for aliases or www/non-www setups.
 - To list domains attached to a compose stack, use `domain-byComposeId` (the old `compose-fetchDomains` tool was removed — this is its direct replacement).
@@ -236,7 +238,7 @@ Docker Compose stacks deploy multi-container applications defined by a `docker-c
 | `mcp__plugin_dokploy-dev_dokploy__compose-one` | Get compose stack details | `composeId` |
 | `mcp__plugin_dokploy-dev_dokploy__compose-create` | Create a compose stack | `environmentId` (required), `name` (required), `appName`, `composeType`, `composeFile`, `serverId`, `sourceType` (`git` \| `github` \| `gitlab` \| `bitbucket` \| `gitea` \| `raw`) |
 | `mcp__plugin_dokploy-dev_dokploy__compose-update` | Update compose settings + source (see note below); per-service networks via `serviceNetworks` (see "Docker Networks") | `composeId`, updatable fields |
-| `mcp__plugin_dokploy-dev_dokploy__compose-delete` | Delete a compose stack | `composeId` |
+| `mcp__plugin_dokploy-dev_dokploy__compose-delete` | Delete a compose stack | `composeId`, `deleteVolumes` (the published MCP requires it; pass `false` unless the user confirmed that the stack's volumes and their data must go) |
 | `mcp__plugin_dokploy-dev_dokploy__compose-deploy` | Deploy the compose stack | `composeId`, optional `title`, `description`, `freshVolumes` (v0.30.5+, "Deploy with Fresh Volumes": runs `docker compose down --volumes` first — **permanently deletes the stack's volumes**; `docker-compose` type only, not swarm stacks; confirm and back up first) |
 | `mcp__plugin_dokploy-dev_dokploy__compose-redeploy` | Redeploy with current config | `composeId`, optional `title`, `description`, `freshVolumes` (same warning) |
 | `mcp__plugin_dokploy-dev_dokploy__compose-start` | Start compose services | `composeId` |
@@ -336,6 +338,7 @@ Replace `{type}` with `postgres`, `mysql`, `mariadb`, `mongo`, `redis`, or `libs
 
 ### Database usage notes
 
+- Default images when `dockerImage` is omitted: `postgres:18`, `mysql:8`, `mariadb:6`, `mongo:15`, `redis:8`. **Always pass `dockerImage` for MariaDB** (e.g. `mariadb:11`) — Docker Hub has no `mariadb:6`, so that default cannot be pulled. Passwords may not contain spaces or `$ ! ' " \ /`.
 - `{type}-create` requires `environmentId` and `name`, plus per-type required fields: postgres/mysql/mariadb → `databaseName`, `databaseUser`, `databasePassword` (mysql/mariadb also accept optional `databaseRootPassword`); mongo → `databaseUser`, `databasePassword`; redis → `databasePassword`; libsql → `databaseUser`, `databasePassword`, `sqldNode`, `enableNamespaces` (and more — see the full index).
 - After `{type}-create`, call `{type}-deploy` to start the container. Creation only registers the resource.
 - `{type}-saveExternalPort` exposes the database on the host network. Set `externalPort` to the desired port number. Set to `null` to remove external access. For LibSQL the tool is `libsql-saveExternalPorts` (plural) with `externalPort`, `externalGRPCPort`, and `externalAdminPort`.
@@ -391,7 +394,7 @@ Provider-agnostic LLM integration for log analysis and recommendations. The AI r
 |---|---|---|
 | `mcp__plugin_dokploy-dev_dokploy__ai-getEnabledProviders` | List enabled providers; empty means AI is not available | None |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getAll` | List all configured providers (enabled and disabled) | None |
-| `mcp__plugin_dokploy-dev_dokploy__ai-one` / `mcp__plugin_dokploy-dev_dokploy__ai-get` | Read one provider's config | `aiId` |
+| `mcp__plugin_dokploy-dev_dokploy__ai-one` | Read one provider's config (`apiKey` masked on 0.31+; `ai-get` was removed from the server) | `aiId` |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getModels` | List models a candidate endpoint advertises | `apiUrl`, `apiKey` (NOT aiId) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-create` | Add a provider | `name`, `apiKey`, `apiUrl`, `model`, `isEnabled` |
 | `mcp__plugin_dokploy-dev_dokploy__ai-update` | Update a provider's config | `aiId`, updatable fields |
@@ -399,11 +402,11 @@ Provider-agnostic LLM integration for log analysis and recommendations. The AI r
 | `mcp__plugin_dokploy-dev_dokploy__ai-testConnection` | Validate credentials and reachability | `apiUrl`, `apiKey`, `model` (tests a candidate payload BEFORE saving — does NOT take aiId) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getCustomProviders` | List org-defined custom provider presets (v0.29.13+) | None |
 | `mcp__plugin_dokploy-dev_dokploy__ai-saveCustomProviders` | Save org custom provider presets | `providers` (array, required) |
-| `mcp__plugin_dokploy-dev_dokploy__ai-deploy` | Deploy the AI orchestrator side-service (admin-only) | none / admin params |
+| `mcp__plugin_dokploy-dev_dokploy__ai-deploy` | Create a Compose service from an `ai-suggest` result (does not start it) | `environmentId`, `id`, `name`, `description`, `dockerCompose`, `envVariables` (all required) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-analyzeLogs` | **Headline:** AI-summarise log text you fetched | `aiId` (enabled provider), `logs` (the log text from a `*-readLogs` call), `context` (`"build"` for `deployment-readLogs`, `"runtime"` for app/compose/db logs) — NOT `deploymentId` |
-| `mcp__plugin_dokploy-dev_dokploy__ai-suggest` | Ask the LLM for next-step recommendations | `aiId` (required), `input` (required — the question/state text), `serverId` (optional) |
+| `mcp__plugin_dokploy-dev_dokploy__ai-suggest` | Generate up to 3 Docker Compose deployment suggestions for an app or need (not a diagnosis tool) | `aiId` (required), `input` (required — what you want to deploy), `serverId` (optional) |
 
-`apiUrl` is OpenAI-compatible. Common providers: OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Groq (`https://api.groq.com/openai/v1`), Gemini (`https://generativelanguage.googleapis.com/v1beta/openai`), Ollama (`http://host:11434/v1`). See the `ai-assist` skill for the full setup workflow.
+`apiUrl` is OpenAI-compatible unless the provider has a native integration. Common providers: OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Groq (`https://api.groq.com/openai/v1`), Gemini (`https://generativelanguage.googleapis.com/v1beta/openai`), Anthropic (`https://api.anthropic.com/v1`), Ollama (`http://host:11434`, no `/v1`). See the `ai-assist` skill for the full setup workflow.
 
 ---
 
@@ -667,7 +670,7 @@ Execute these tools in sequence:
    → Returns: { applicationId: "def456" }
 
 3. mcp__plugin_dokploy-dev_dokploy__application-saveGithubProvider
-   → { applicationId: "def456", repository: "my-repo", branch: "main", owner: "my-org" }
+   → { applicationId: "def456", repository: "my-repo", branch: "main", owner: "my-org", githubId: "<githubId>", buildPath: "/" }
 
 4. mcp__plugin_dokploy-dev_dokploy__application-saveBuildType
    → { applicationId: "def456", buildType: "dockerfile", dockerfile: "Dockerfile", dockerContextPath: ".", dockerBuildStage: "", herokuVersion: "", railpackVersion: "" }
@@ -718,7 +721,7 @@ The database is now accessible at `server-ip:5432`. Use the connection string: `
    → { domain: "api.example.com" }        # the hostname string (optionally serverId) — NOT the domainId
 ```
 
-If validation fails, the DNS A record for `api.example.com` is not pointing to the server's IP. Fix DNS and re-validate.
+`isValid: false` means the name does not resolve. `ipMismatch: true` (0.31.5+) means it resolves to another IP: expected behind a load balancer or NAT, otherwise fix the A record and re-validate.
 
 ### 4. Deploy a Docker Compose stack
 
@@ -791,7 +794,7 @@ The `read-logs` skill and `/dokploy-dev:compose-logs <name>` command run this lo
 
 - Always call `domain-validateDomain` after creating a domain. Do not assume DNS is configured.
 - For HTTPS, ensure DNS is pointing to the server before creating the domain with `certificateType: "letsencrypt"`. Let's Encrypt validation will fail otherwise.
-- Use `domain-generateDomain` for quick testing without DNS setup. These `.traefik.me` domains resolve to the server IP automatically.
+- Use `domain-generateDomain` for quick testing without DNS setup. These `sslip.io` host names resolve to the server IP automatically.
 
 ### Database operations
 

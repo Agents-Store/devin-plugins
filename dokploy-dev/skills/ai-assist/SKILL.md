@@ -1,11 +1,11 @@
 ---
 name: ai-assist
-description: "This skill should be used when the user wants AI-powered deployment debugging on Dokploy — wiring up an LLM provider (OpenAI, Anthropic, Gemini, Ollama, OpenRouter, etc.), summarising build logs with AI, or asking Dokploy for a next-step suggestion. Triggers: \"analyze my failed deploy with AI\", \"ai analyze logs dokploy\", \"set up dokploy ai\", \"configure ai provider in dokploy\", \"why is dokploy not suggesting fixes\", \"dokploy ai-analyzeLogs\", \"dokploy ai-suggest\"."
+description: "Dokploy's built-in AI features - wiring an LLM provider into the Dokploy server (OpenAI, Anthropic, Gemini, Ollama, OpenRouter), having ai-analyzeLogs explain a failed build or runtime log, or getting Docker Compose suggestions from ai-suggest for something to deploy. Use when the user wants to set up, test or use Dokploy AI, or its AI analysis is not working. Not for only reading logs (read-logs), the full failed-deploy walkthrough (debug-deploy) or checking the MCP connection (setup)."
 ---
 
 # Dokploy AI Assistant Integration
 
-Dokploy v0.29 introduced an **AI router** that lets the server call out to an LLM provider to (a) analyse a failed deployment's build log and (b) suggest next steps. The `ai-*` MCP tools are how plugins drive that integration.
+Dokploy v0.29 introduced an **AI router** that lets the server call out to an LLM provider to (a) analyse build or runtime log text and (b) generate Docker Compose suggestions for something you want to deploy. The `ai-*` MCP tools are how plugins drive that integration.
 
 This skill teaches: which providers Dokploy supports, how to wire one up, how to invoke the two flagship endpoints (`analyzeLogs` and `suggest`), and what to do when AI is **not** configured.
 
@@ -20,16 +20,16 @@ This skill teaches: which providers Dokploy supports, how to wire one up, how to
 | `mcp__plugin_dokploy-dev_dokploy__ai-getEnabledProviders` | List provider integrations that are *both* configured and enabled. If empty, no AI is available |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getModels` | List models a candidate endpoint advertises. Takes `{ apiUrl, apiKey }` (NOT `aiId`) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getAll` | List all configured providers (enabled or not) |
-| `mcp__plugin_dokploy-dev_dokploy__ai-get` / `mcp__plugin_dokploy-dev_dokploy__ai-one` | Read one provider's config |
+| `mcp__plugin_dokploy-dev_dokploy__ai-one` | Read one provider's config (Dokploy 0.31+ returns `apiKey` as `********`). The published MCP also lists `ai-get`, but 0.31 servers removed that endpoint — use `ai-one` |
 | `mcp__plugin_dokploy-dev_dokploy__ai-create` | Add a new provider (API key + model + endpoint) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-update` | Update an existing provider's config |
 | `mcp__plugin_dokploy-dev_dokploy__ai-delete` | Remove a provider |
 | `mcp__plugin_dokploy-dev_dokploy__ai-testConnection` | Validate a candidate payload BEFORE saving. Takes `{ apiUrl, apiKey, model }` (NOT `aiId`) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-getCustomProviders` | List org-defined custom provider presets (v0.29.13+) |
 | `mcp__plugin_dokploy-dev_dokploy__ai-saveCustomProviders` | Save org custom provider presets: `{ providers }` |
-| `mcp__plugin_dokploy-dev_dokploy__ai-deploy` | (Dokploy admin) deploy the AI orchestrator side-service |
+| `mcp__plugin_dokploy-dev_dokploy__ai-deploy` | Create a Compose service from one `ai-suggest` result: `{ environmentId, id, name, description, dockerCompose, envVariables, serverId?, domains?, configFiles? }` (`envVariables` is one string). It does not start the stack |
 | `mcp__plugin_dokploy-dev_dokploy__ai-analyzeLogs` | **Headline feature:** summarise log **text you pass in** with the configured LLM, return root-cause + suggested fix. Signature: `{ aiId, logs, context: "build"\|"runtime" }` — NOT `{ deploymentId }` |
-| `mcp__plugin_dokploy-dev_dokploy__ai-suggest` | Ask the LLM for next-step recommendations. Signature: `{ aiId, input, serverId? }` — `input` is the question/state text |
+| `mcp__plugin_dokploy-dev_dokploy__ai-suggest` | Generate up to 3 deployment suggestions (Docker Compose, env values, domains) for an app or need described in `input`. Signature: `{ aiId, input, serverId? }`. It does not diagnose an existing deployment |
 
 ---
 
@@ -52,26 +52,26 @@ Cross-check with `ai-getAll` if the enabled list is empty — there may be provi
 
 ## Step 2 — Configure a provider (only if none enabled)
 
-Dokploy's AI router is provider-agnostic — anything that speaks the OpenAI chat-completions API works. Common choices:
+Dokploy picks a client from the `apiUrl` (native ones for OpenAI, Azure, Anthropic, Mistral, Ollama and others); any other URL is treated as OpenAI-compatible. Common choices:
 
 | Provider | `apiUrl` value | Notes |
 |---|---|---|
 | OpenAI | `https://api.openai.com/v1` | Use models like `gpt-4o-mini` for cost/speed |
-| Anthropic (via proxy) | `https://api.anthropic.com/v1` | Many users front Claude with an OpenAI-compatible proxy |
+| Anthropic | `https://api.anthropic.com/v1` | Supported natively, no proxy needed |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | OpenAI-compatible endpoint exposed by Google |
 | OpenRouter | `https://openrouter.ai/api/v1` | Single key, many models — convenient for mixing |
 | Groq | `https://api.groq.com/openai/v1` | Cheap & fast for log triage |
-| Ollama (self-hosted) | `http://<host>:11434/v1` | No API key required; model must be pulled on the server |
+| Ollama (self-hosted) | `http://<host>:11434` (no `/v1`) | No API key required; model must be pulled on the Ollama host |
 | Self-hosted (vLLM, LM Studio, etc.) | provider-specific | Same shape — OpenAI-compatible |
 
 ### Test, then create the provider
 
-`ai-testConnection` and `ai-getModels` take the **candidate payload** (`apiUrl` + `apiKey`), not an `aiId` — so test BEFORE saving:
+Through the published MCP, `ai-testConnection` and `ai-getModels` take the **candidate payload** (`apiUrl` + `apiKey`), not an `aiId` — so test BEFORE saving:
 
 ```
 1. mcp__plugin_dokploy-dev_dokploy__ai-testConnection
    → { apiUrl: "https://api.openai.com/v1", apiKey: "<secret>", model: "gpt-4o-mini" }
-   → returns { ok: true/false, error?: string }
+   → returns { success: true, message }; a failed test is a 400 error with the provider's message
 
 2. mcp__plugin_dokploy-dev_dokploy__ai-create        # only after the test passes
    → {
@@ -88,13 +88,15 @@ Dokploy's AI router is provider-agnostic — anything that speaks the OpenAI cha
    → returns the endpoint's model list; useful if you want to switch the chosen model
 ```
 
-If `testConnection` returns `ok: false`, do not move on. Common causes:
+If `testConnection` returns an error, do not move on. Common causes:
 
-- Wrong `apiUrl` (forgot `/v1`, used the wrong path).
+- Wrong `apiUrl` (missing `/v1` on an OpenAI-compatible endpoint, or `/v1` added to an Ollama one).
 - Invalid / expired API key.
 - Self-hosted endpoint not reachable from the Dokploy server's network namespace.
 
-Disable rather than delete a misconfigured provider with `ai-update` `{ aiId, isEnabled: false }` — that way audit history is preserved.
+Disable rather than delete a misconfigured provider with `ai-update` `{ aiId, isEnabled: false }` — the configuration stays for a later fix.
+
+On Dokploy 0.31.3+, changing a provider's `apiUrl` with `ai-update` also requires sending the API key again; without it the call fails with a 400.
 
 ---
 
@@ -128,22 +130,24 @@ You control how much log goes to the LLM via the `tail` parameter when you fetch
 
 ---
 
-## Step 4 — Open-ended suggestions
+## Step 4 — Compose suggestions (`ai-suggest`)
 
-When there's no specific failure but you want guidance ("what should I tighten on this app before going to production?"):
+`ai-suggest` answers "what should I deploy, and with which Compose file?". It is **not** an advisor for an existing app: it cannot review a health check, Traefik labels or a failed run (use Step 3 for failures).
 
 ```
-mcp__plugin_dokploy-dev_dokploy__ai-suggest
-  → { aiId: "<enabled provider>", input: "<the question / state description text>", serverId?: "<optional>" }
-  → returns suggestions
+1. mcp__plugin_dokploy-dev_dokploy__ai-suggest
+     → { aiId: "<enabled provider>", input: "<the app or need, e.g. 'Ghost blog with MariaDB'>", serverId?: "<optional>" }
+     → returns up to 3 suggestions: { id, name, shortDescription, description, dockerCompose, envVariables, domains, configFiles }
+
+2. Show them to the user and review the chosen one: images and tags, volumes, exposed ports, example passwords.
+
+3. After the user confirms:
+   mcp__plugin_dokploy-dev_dokploy__ai-deploy
+     → { environmentId, id, name, description, dockerCompose, envVariables: "KEY=VALUE\nKEY2=VALUE2", domains?, configFiles? }
+     → creates the Compose service; find it with compose-search, then start it with compose-deploy
 ```
 
-`ai-suggest` differs from `ai-analyzeLogs` in that `input` is a free-form question or state description you compose (there is no `applicationId`/`prompt` form) — describe the app's config, env, and recent history in the `input` text. Use it for:
-
-- "Is my health-check configured correctly?"
-- "Should I switch this from Nixpacks to Dockerfile?"
-- "Recommend env vars I might be missing for Next.js production."
-- "Anything dangerous about my Traefik labels?"
+The Compose file and values are LLM output: replace the generated passwords before deploying.
 
 ---
 
@@ -163,8 +167,8 @@ Do not block on AI. The plugin must remain useful without it.
 
 - **Provider sends build logs externally** — build logs can contain env var values from `RUN echo $SECRET >> build.log`-style mistakes. Audit before sending sensitive logs to a third-party LLM.
 - **Self-hosted Ollama / vLLM** is the most privacy-preserving option for regulated workloads.
-- **API keys live in Dokploy** — `ai-getAll` returns them masked. Rotate via `ai-update` if you suspect leakage.
-- **Audit log** — every `ai-analyzeLogs` / `ai-suggest` call is recorded in `auditLog-all`. Useful for cost attribution.
+- **API keys live in Dokploy** — on 0.31+, `ai-getAll` leaves the key out and `ai-one` returns `********`. Rotate with `ai-update` if you suspect leakage.
+- **No per-call record** — do not rely on `auditLog-all` to track `ai-analyzeLogs` / `ai-suggest` usage or cost; check the provider's own usage page.
 
 ---
 

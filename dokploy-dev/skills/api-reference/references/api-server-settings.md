@@ -41,7 +41,8 @@ Manage remote servers connected to Dokploy for multi-server deployments.
   "port": "number (default: 22)",
   "username": "string (default: root)",
   "sshKeyId": "string (required — SSH key for connection)",
-  "description": "string",
+  "description": "string | null (required)",
+  "serverType": "deploy | build (required)",
   "enableDockerCleanup": "boolean (v0.30+, default true; also on server.update)"
 }
 ```
@@ -171,7 +172,7 @@ Database backup management and manual backup triggers.
 **backup.manualBackupPostgres**
 ```json
 {
-  "postgresId": "string (required)"
+  "backupId": "string (required — the configured backup, not the database id)"
 }
 ```
 
@@ -304,33 +305,47 @@ User management, API keys, permissions, and metrics.
 ```json
 {
   "name": "string (required — descriptive label)",
-  "expiresAt": "string (optional — ISO date)"
+  "metadata": { "organizationId": "string (required)" },
+  "expiresIn": "number (optional — lifetime in seconds)"
 }
 ```
 
-**user.assignPermissions**
+**user.assignPermissions** — every field below is required; the call replaces the member's whole permission set
 ```json
 {
-  "userId": "string (required)",
-  "projectId": "string (required)",
-  "permissions": ["create", "deploy", "delete", "update"]
+  "id": "string (the member's userId)",
+  "accessedProjects": [], "accessedEnvironments": [], "accessedServices": [],
+  "accessedGitProviders": [], "accessedServers": [],
+  "canCreateProjects": false, "canCreateServices": false, "canCreateEnvironments": false,
+  "canDeleteProjects": false, "canDeleteServices": false, "canDeleteEnvironments": false,
+  "canAccessToDocker": false, "canAccessToTraefikFiles": false, "canAccessToAPI": false,
+  "canAccessToSSHKeys": false, "canAccessToGitProviders": false
 }
 ```
 
-**user.sendInvitation**
+**organization.inviteMember** — creates the invitation
 ```json
 {
   "email": "string (required)",
-  "role": "admin | user"
+  "role": "admin | member | <custom role name> (required)"
 }
 ```
 
-**user.update**
+**user.sendInvitation** — sends an existing invitation through a notification provider
 ```json
 {
-  "userId": "string (required)",
+  "invitationId": "string (required)",
+  "notificationId": "string (required)"
+}
+```
+
+**user.update** — updates the calling user's own profile (no `userId`, no `role`)
+```json
+{
+  "firstName": "string",
+  "lastName": "string",
   "email": "string",
-  "password": "string",
-  "role": "string"
+  "currentPassword": "string (with a new password)",
+  "password": "string"
 }
 ```

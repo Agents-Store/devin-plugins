@@ -196,7 +196,7 @@ Confirm the container is healthy:
 
 ```
 mcp__plugin_dokploy-dev_dokploy__docker-getContainersByAppLabel
-   → { appName: "marketing-site" }
+   → { appName: "marketing-site", type: "standalone" }
    → State should be "running", Health "healthy"
 ```
 

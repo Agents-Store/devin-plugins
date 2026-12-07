@@ -80,7 +80,7 @@ Report the specific error message from the MCP call to help diagnose.
 Check the CLI is installed, then make a real call (there is NO `dokploy verify` command in the auto-generated 0.30.x CLI):
 
 ```bash
-dokploy --version        # versions in lockstep with Dokploy, e.g. 0.30.7
+dokploy --version        # e.g. 0.30.7 — can lag behind the server version
 dokploy project all      # real API call — succeeds only when auth works
 ```
 
@@ -155,6 +155,7 @@ Report: "API access verified. Dokploy server is healthy."
 | `403` | Token lacks required permissions | Check token scope — it must have admin access |
 | `404` | Wrong URL path | `dokploy_url` must be the base URL **without** `/api` (e.g. `https://dokploy.example.com`). Append `/api/<endpoint>` in curl calls |
 | `000` or connection refused | Server unreachable | Check URL, DNS, firewall rules, and that Dokploy is running |
+| `429` | API key rate limit exceeded (0.31) | Wait for the `Retry-After` seconds, then retry |
 | `502` / `503` | Server is starting or overloaded | Wait 30 seconds and retry |
 
 ### Additional API verification (optional)
@@ -199,14 +200,14 @@ If any step fails, provide the specific fix instructions from the relevant secti
 | API connection refused | `curl` returns 000 or "connection refused" | Wrong URL, server down, or firewall blocking the port |
 | Self-signed cert errors | `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | Set `NODE_TLS_REJECT_UNAUTHORIZED=0` for dev environments |
 | MCP tools exist but return errors | Tool calls return API errors | `dokploy_url` is the **base URL without `/api`** for MCP, REST, and CLI. MCP server and REST endpoints live at `/api/…` under that base |
-| Wrong port | Connection refused on default port | Dokploy defaults to port 3000; verify the actual port in your deployment |
+| Wrong port | Connection refused on default port | Dokploy defaults to port 3000; verify the actual port. On 0.31+ an admin can close the panel port — then use the panel's domain |
 
 ---
 
 ## What This Skill Does NOT Cover
 
 - **Application deployment workflows** — See the `mcp-patterns` skill for MCP tool sequences to deploy apps, provision databases, and manage domains.
-- **API endpoint details** — See the `api-reference` skill for the REST API surface (604 endpoints across 57 routers, Dokploy v0.30.7) with parameters and response schemas.
+- **API endpoint details** — See the `api-reference` skill for the REST API surface (index of the 604 endpoints in Dokploy v0.30.7, with notes on 0.31) with parameters and response schemas.
 - **Reading logs / debugging deploys** — See the `read-logs` and `debug-deploy` skills (and `/dokploy-dev:logs`, `/dokploy-dev:compose-logs`, `/dokploy-dev:debug`).
 - **CLI command recipes** — See the `cli-recipes` skill for common CLI workflows like deploying from a local directory, managing Docker Compose stacks, and backup operations.
 - **Troubleshooting deployment issues** — See the `troubleshoot` skill for diagnosing failed deployments, container crashes, and Traefik routing problems.

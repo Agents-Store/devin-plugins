@@ -9,7 +9,7 @@ This is the **canonical workflow** when a Dokploy deployment fails, gets stuck, 
 
 Companion command: **`/dokploy-dev:debug [applicationId|composeId]`** runs this entire chain.
 
-> **Reading logs (Dokploy v0.29.0+; current v0.30.7, stable latest v0.30.8):** Runtime **and** build logs are available directly over the REST API / MCP — no SSH or Beszel needed (the old [issue #3719](https://github.com/Dokploy/dokploy/issues/3719) gap is closed). There are two distinct artifacts: the **build log** (`deployment-readLogs { deploymentId, tail }`) explains why an image failed to build; the **runtime log** (`application-readLogs` / per-container `compose-readLogs` / `{db}-readLogs`, all with `tail`/`since`/`search`) explains why a running container is crashing. For a multi-container Compose stack you must enumerate the containers and read **each** one — see the [`read-logs`](../read-logs/SKILL.md) skill, which this workflow uses for every log read below.
+> **Reading logs (Dokploy v0.29.0+):** Runtime **and** build logs are available directly over the REST API / MCP — no SSH or Beszel needed (the old [issue #3719](https://github.com/Dokploy/dokploy/issues/3719) gap is closed). There are two distinct artifacts: the **build log** (`deployment-readLogs { deploymentId, tail }`) explains why an image failed to build; the **runtime log** (`application-readLogs` / per-container `compose-readLogs` / `{db}-readLogs`, all with `tail`/`since`/`search`) explains why a running container is crashing. For a multi-container Compose stack you must enumerate the containers and read **each** one — see the [`read-logs`](../read-logs/SKILL.md) skill, which this workflow uses for every log read below.
 
 ---
 
@@ -199,7 +199,7 @@ mcp__plugin_dokploy-dev_dokploy__ai-analyzeLogs
     }
 ```
 
-The response includes a natural-language root-cause summary and suggested remediation. For broader recommendations (e.g. "given this app, what should I check next?"), use `ai-suggest`. See the [`ai-assist`](../ai-assist/SKILL.md) skill for full setup and provider configuration.
+The response includes a natural-language root-cause summary and suggested remediation. (`ai-suggest` is not a follow-up tool: it generates Compose files for new deployments.) See the [`ai-assist`](../ai-assist/SKILL.md) skill for full setup and provider configuration.
 
 > If `ai-getEnabledProviders` returns an empty list, AI is not configured — either wire it up via `ai-create` + `ai-testConnection`, or do the analysis manually using the patterns in Step 2's table.
 

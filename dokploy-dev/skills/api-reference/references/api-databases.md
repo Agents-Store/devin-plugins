@@ -6,7 +6,7 @@
 - [Key parameters](#key-parameters)
 - [Full endpoint count](#full-endpoint-count)
 
-Dokploy supports 5 managed database types. Each has an identical set of 14 endpoints following the same pattern.
+Dokploy supports 6 managed database types. The five below share one endpoint pattern; LibSQL (`libsql`) differs (no `search` / `changePassword`, port tool `saveExternalPorts`, default image `ghcr.io/tursodatabase/libsql-server:v0.24.32`).
 
 ## Common endpoint pattern
 
@@ -33,11 +33,11 @@ All database types share the same operations. Replace `{db}` with the database p
 
 | Prefix | Database | Default image |
 |--------|----------|---------------|
-| `postgres` | PostgreSQL | `postgres:15` |
+| `postgres` | PostgreSQL | `postgres:18` |
 | `mysql` | MySQL | `mysql:8` |
-| `mariadb` | MariaDB | `mariadb:11` |
-| `mongo` | MongoDB | `mongo:6` |
-| `redis` | Redis | `redis:7` |
+| `mariadb` | MariaDB | `mariadb:6` — not on Docker Hub, always pass `dockerImage` (e.g. `mariadb:11`) |
+| `mongo` | MongoDB | `mongo:15` |
+| `redis` | Redis | `redis:8` |
 
 ### Endpoint examples by type
 
@@ -58,7 +58,7 @@ POST /redis.saveExternalPort
   "name": "string (required)",
   "environmentId": "string (required — resources live under a project environment)",
   "databasePassword": "string (REQUIRED for all types)",
-  "dockerImage": "string (default: type-specific, e.g. postgres:15)",
+  "dockerImage": "string (default: type-specific, e.g. postgres:18)",
   "description": "string",
   "serverId": "string (optional — target server)"
 }
@@ -138,4 +138,4 @@ Uses the type-specific ID parameter:
 
 ## Full endpoint count
 
-5 database types x 14 endpoints each = **70 endpoints total**
+The table above lists the core operations only; every database operation is in [api-full-index-resources.md](api-full-index-resources.md).
