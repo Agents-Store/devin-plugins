@@ -5,7 +5,7 @@ description: This skill should be used when the user asks to "install Infisical 
 
 # Infisical CLI Setup & Verification
 
-Install the Infisical CLI, authenticate it, and confirm it can reach a project. This is the first thing to do before any `infisical run`, `secrets`, `export`, or `scan` work.
+Install the Infisical CLI, authenticate it, and confirm it can reach a project. This is the first thing to do before any `infisical secrets-manager` (`run`, `secrets`, `export`) or `infisical scan` work.
 
 ## 1. Install the CLI
 
@@ -65,9 +65,9 @@ export INFISICAL_DOMAIN="https://your-instance.example.com"   # self-hosted
 export INFISICAL_DOMAIN="https://eu.infisical.com"            # EU Cloud
 ```
 
-The instance is chosen in this order: `--domain` flag, then `INFISICAL_DOMAIN`, then `domain` in `.infisical.json`, then US Cloud. `--domain` is a global flag, so `infisical login --domain=https://eu.infisical.com` works as well.
+The instance is chosen in this order: `--domain` flag, then `INFISICAL_DOMAIN`, then the domain in the project config file, then US Cloud. `--domain` is a global flag, so `infisical login --domain=https://eu.infisical.com` works as well.
 
-To pin the instance for one repository instead, put it in `.infisical.json` (`"domain": "https://your-instance.example.com"`, must start with `https://` or `http://`). Only do this for an instance you trust: the file is committed, and the CLI sends every request and credential to the host it names (it prints a warning naming the host each time).
+To pin the instance for one repository instead, put it in the project config file — `general.domain` in `.infisical.yaml`, or `"domain"` in a legacy `.infisical.json` (must start with `https://` or `http://`). Only do this for an instance you trust: the file is committed, and the CLI sends every request and credential to the host it names (it prints a warning naming the host each time).
 
 After a user login, commands go to the instance of the logged-in profile, and a `--domain` / `INFISICAL_DOMAIN` that names a **different** instance makes the command fail — use a second profile instead (step 3).
 
@@ -108,32 +108,36 @@ infisical login --save-as work-eu --domain=https://eu.infisical.com   # another 
 eval "$(infisical profile pin client-b)"                # this terminal only
 infisical profile bind client-b ~/work/client-b         # every command under that directory
 infisical profile use client-b                          # default for the machine
-infisical secrets --profile client-b --env=dev          # one command only (or --org <org>)
+infisical secrets-manager secrets get --profile client-b --env=dev   # one command only (or --org <org>)
 ```
 
 A command uses the first that is set: `--profile`, then `INFISICAL_PROFILE` (what `pin` sets), then a bound directory, then the default profile. In CI set `INFISICAL_PROFILE` or pass `--profile`. `infisical logout` ends a session but keeps the profile; `infisical profile delete <name>` removes it.
 
 ## 4. Link a project
 
-Run this in the project root to write `.infisical.json` (safe to commit — it holds no secrets, only the workspace ID and environment mapping):
+Run this in the project root to write `.infisical.yaml` (safe to commit — it holds no secrets, only the project ID and optional defaults):
 
 ```bash
 cd /path/to/project
 infisical init
 ```
 
+CLI versions older than 0.43.145 read only `.infisical.json`, so upgrade every machine and CI image before committing the YAML file. An existing `.infisical.json` keeps working; do not re-run `init` just to convert it. File format and defaults: see the `cli-recipes` skill.
+
 ## 5. Verify it works
 
 Run a read against the linked project. A clean list confirms the CLI is installed, authenticated, and scoped correctly:
 
 ```bash
-infisical secrets --env=dev
+infisical secrets-manager secrets get --env=dev
 ```
+
+`secrets-manager` commands need CLI >= 0.45.2; on an older binary use the legacy `infisical secrets --env=dev`.
 
 Then confirm injection works end-to-end:
 
 ```bash
-infisical run --env=dev -- printenv | grep -i <a-known-secret-key>
+infisical secrets-manager run --env=dev -- printenv | grep -i <a-known-secret-key>
 ```
 
 Check the current session and credential store at any time:
@@ -147,7 +151,7 @@ infisical vault            # active credential backend
 ## What This Skill Does NOT Cover
 
 - Machine-identity / OIDC / cloud-native auth for pipelines — see the `ci-cd-auth` skill
-- Day-to-day `run` / `secrets` / `export` workflows — see the `cli-recipes` skill
+- Day-to-day `secrets-manager` (`run` / `secrets` / `export`) workflows — see the `cli-recipes` skill
 - Secret scanning and pre-commit hooks — see the `secret-scanning` skill
 - The full command and flag list — see the `cli-reference` skill
 - Diagnosing errors — see the `troubleshoot` skill

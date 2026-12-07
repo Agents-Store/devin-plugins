@@ -18,15 +18,16 @@ export INFISICAL_TOKEN=$(infisical login \
   --client-secret="$INFISICAL_CLIENT_SECRET" \
   --silent --plain)
 
-infisical run --projectId="$PROJECT_ID" --env=prod -- npm run build
+infisical secrets-manager run --projectId="$PROJECT_ID" --env=prod -- npm run build
 ```
 
+- `secrets-manager` commands need CLI >= 0.45.2. An image pinned to an older CLI uses the legacy `infisical run`, which newer releases still accept.
 - `--plain` prints only the JWT; `--silent` suppresses update notices — together they make the output safe to capture.
 - Credentials can also come from `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID` / `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET`.
 - Once `INFISICAL_TOKEN` is set, every subsequent command auto-detects it.
 - A machine-identity login creates no login profile; the token is all there is. For EU Cloud, a dedicated or a self-hosted instance, set `INFISICAL_DOMAIN` (or pass `--domain` on `login`) so the token is requested from the right instance.
 - To scope the session to a sub-organization the identity can reach, add `--organization-slug=<slug>`; without it the session uses the organization the identity was created in.
-- With machine-identity auth there is no `.infisical.json`, so pass `--projectId` explicitly.
+- With machine-identity auth `run`, `export` and `secrets` do not read the project from `.infisical.yaml` / `.infisical.json`, so pass `--projectId` or set `INFISICAL_PROJECT_ID`.
 - In production, also set `export INFISICAL_DISABLE_UPDATE_CHECK=true`.
 
 ## Native cloud / platform auth (no stored secret)
@@ -66,11 +67,11 @@ infisical token renew "$INFISICAL_TOKEN"
 
 ## Docker
 
-Install the CLI in the image (see the `setup` skill), then make `infisical run` the entrypoint so the container fetches secrets at startup:
+Install the CLI in the image (see the `setup` skill), then make `infisical secrets-manager run` the entrypoint so the container fetches secrets at startup:
 
 ```dockerfile
 # Recommended: machine identity at runtime
-CMD ["infisical", "run", "--projectId", "your-project-id", "--", "npm", "run", "start"]
+CMD ["infisical", "secrets-manager", "run", "--projectId", "your-project-id", "--", "npm", "run", "start"]
 ```
 
 Pass the token in at `docker run` time:
@@ -89,7 +90,7 @@ export INFISICAL_TOKEN=$(infisical login --method=universal-auth \
   --client-id="$INFISICAL_CLIENT_ID" \
   --client-secret="$INFISICAL_CLIENT_SECRET" --plain --silent)
 # INFISICAL_DOMAIN (set on the container for EU / self-hosted) is read by both commands
-exec infisical run --projectId "$PROJECT_ID" --env "$APP_ENV" -- node server.js
+exec infisical secrets-manager run --projectId "$PROJECT_ID" --env "$APP_ENV" -- node server.js
 ```
 
 In Docker Compose, set `env_file` or `environment: [INFISICAL_TOKEN]` on the service and use the same `CMD`.
@@ -107,7 +108,7 @@ In Docker Compose, set `env_file` or `environment: [INFISICAL_TOKEN]` on the ser
   run: |
     export INFISICAL_TOKEN=$(infisical login --method=universal-auth \
       --client-id="$INFISICAL_CLIENT_ID" --client-secret="$INFISICAL_CLIENT_SECRET" --silent --plain)
-    infisical run --projectId="$PROJECT_ID" --env=prod -- npm run build
+    infisical secrets-manager run --projectId="$PROJECT_ID" --env=prod -- npm run build
 ```
 
 ## Bootstrap a fresh self-hosted instance
@@ -123,12 +124,14 @@ infisical bootstrap \
   --ignore-if-bootstrapped
 ```
 
+If the instance sets `INSTANCE_SETUP_TOKEN`, pass the same value with `--setup-token` or export that variable (CLI >= 0.45.15).
+
 The command prints JSON that includes the instance-admin machine identity's token (`.identity.credentials.token`) — treat it like root credentials. For Kubernetes, add `--output=k8-secret` with `--k8-secret-name` / `--k8-secret-namespace` to write the result to a Kubernetes Secret instead (it must run inside a pod whose service account can get/create/update Secrets in that namespace).
 
 ## Infisical Agent (secrets as files, no `run`)
 
-When an application should read secrets from files that stay fresh — or cannot be wrapped by `infisical run` — run the Infisical Agent next to it: `infisical agent --config agent-config.yaml`. It authenticates as a machine identity and renders secrets through Go templates into files (the config can also be passed as base64 in `INFISICAL_AGENT_CONFIG_BASE64`). The agent takes its instance from `infisical.address` in the config, not from `--domain`. For certificates there is `infisical cert-manager agent --config certificate-agent-config.yaml`. Flag details are in the `cli-reference` skill.
+When an application should read secrets from files that stay fresh — or cannot be wrapped by `infisical secrets-manager run` — run the Infisical Agent next to it: `infisical agent --config agent-config.yaml`. It authenticates as a machine identity and renders secrets through Go templates into files (the config can also be passed as base64 in `INFISICAL_AGENT_CONFIG_BASE64`). The agent takes its instance from `infisical.address` in the config, not from `--domain`. For certificates there is `infisical cert-manager agent --config certificate-agent-config.yaml`. Flag details are in the `cli-reference` skill.
 
 ## Self-hosted note
 
-Set `INFISICAL_DOMAIN` once (or pass `--domain`, a global flag that `login` honors, or set `domain` in `.infisical.json`). `infisical token renew` does not use a login profile, so for any instance other than US Cloud pass `--domain` or set `INFISICAL_DOMAIN` there too. A `--domain` / `INFISICAL_DOMAIN` that names a different instance than the profile you are logged in to makes the command fail (see the `troubleshoot` skill).
+Set `INFISICAL_DOMAIN` once (or pass `--domain`, a global flag that `login` honors, or set the domain in the project config file: `general.domain` in `.infisical.yaml`). `infisical token renew` does not use a login profile, so for any instance other than US Cloud pass `--domain` or set `INFISICAL_DOMAIN` there too. A `--domain` / `INFISICAL_DOMAIN` that names a different instance than the profile you are logged in to makes the command fail (see the `troubleshoot` skill).
