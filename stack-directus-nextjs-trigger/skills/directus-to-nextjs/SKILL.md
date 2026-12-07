@@ -30,7 +30,9 @@ Passing `cache` to `rest()` does not compile (TS2353): `RestConfig` has no `cach
 2. **One module holds the reads** (`lib/content.ts`), so tags live next to the queries and pages stay free of cache details.
 3. **A Flow expires the tag** when an editor changes content (`deployment`), and **a task expires it** when the task changes content: it calls the same `/api/revalidate` route (`background-tasks`).
 
-Previous caching model (default, `cacheComponents` off): the SDK forwards `fetch` options per request. `requestTagged` is in `directus-dev` → `sdk-patterns` → `references/ssr-client.md`:
+Two models exist, and `create-next-app` 16.4 and later turns Cache Components on for new apps, so check `next.config.ts` first (`init-project`, "Pick the caching model").
+
+Previous caching model (`cacheComponents` off): the SDK forwards `fetch` options per request. `requestTagged` is in `directus-dev` → `sdk-patterns` → `references/ssr-client.md`:
 
 ```typescript
 // lib/content.ts
@@ -204,7 +206,7 @@ Both modes use `next/image` as usual (`<Image src={directusAsset(post.featured_i
 
 ## Types
 
-`types/directus.ts` mirrors the Directus schema, in this order of work: change the schema (Studio or the Directus MCP `collections` and `fields` tools), then the interface, then the pages that use it.
+`types/directus.ts` mirrors the Directus schema, in this order of work: change the schema (Studio, or the Directus MCP `collections` and `fields` tools, which are admin only: a narrow-policy token is refused), then the interface, then the pages that use it.
 
 - Read the schema with the MCP `schema` tool before writing an interface. Do not guess field names.
 - Relations are unions (`author: string | Author`), and a many-to-many junction collection is part of `Schema`. The patterns are in `directus-dev` → `sdk-patterns` → `references/content-queries.md`.

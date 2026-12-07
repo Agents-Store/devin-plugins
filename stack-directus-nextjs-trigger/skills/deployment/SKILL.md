@@ -30,7 +30,7 @@ Two environment files, because the services read them differently:
 | `.env.local` (from `templates/.env.example`) | Next.js | Directus, auth, revalidation and Trigger.dev SDK variables. Next.js expands `${VAR}` in it, which is how `DIRECTUS_URL=${NEXT_PUBLIC_DIRECTUS_URL}` works |
 | `.env.trigger.local` (from `templates/.env.trigger.example`) | `trigger dev` | The variables the **tasks** read, with literal values |
 
-The Trigger.dev CLI loads `.env`, `.env.local` and the other dotenv files of the project into the dev run, but it does **not** expand `${VAR}`. Checked with the dotenv loader of `trigger.dev` 4.7.2 (`resolveDotEnvVars`, run against an aliased `.env.local`): a task that read `DIRECTUS_URL` from it would get the literal text `${NEXT_PUBLIC_DIRECTUS_URL}`, and every call would fail with `Failed to parse URL`. `--env-file` makes the CLI read that one file only. The name `.env.trigger.local` matches the `.env*.local` and `.env*` ignore patterns of a Next.js project, so the task token stays out of git.
+The Trigger.dev CLI loads `.env`, `.env.local` and the other dotenv files of the project into the dev run, but it does **not** expand `${VAR}`. Checked with the dotenv loader of `trigger.dev` 4.9.3 (`resolveDotEnvVars`, run against an aliased `.env.local`): a task that read `DIRECTUS_URL` from it would get the literal text `${NEXT_PUBLIC_DIRECTUS_URL}`, and every call would fail with `Failed to parse URL`. `--env-file` makes the CLI read that one file only. The name `.env.trigger.local` matches the `.env*.local` and `.env*` ignore patterns of a Next.js project, so the task token stays out of git.
 
 In `dev` the tasks run locally, so a task can call `http://localhost:3000/api/revalidate`. A Directus Flow cannot: its `request` operation runs inside the Directus container, where `localhost` is the container (`directus-dev` → `flow-automation` → `references/notify-external-app.md`). A schedule fires in `dev` only while the dev server runs.
 
@@ -80,7 +80,7 @@ Hosting platforms that rebuild on a deploy hook can use that hook as the Flow's 
 | **Next.js host** (build and runtime) | `NEXT_PUBLIC_DIRECTUS_URL`, `DIRECTUS_ADMIN_TOKEN`, the aliases `DIRECTUS_URL`, `DIRECTUS_TOKEN`, `NEXT_PUBLIC_CMS_URL` (a platform may not expand `${...}` the way `.env.local` does: give each name its value), the auth secrets, `REVALIDATION_SECRET`, `DIRECTUS_WEBHOOK_SECRET`, `TRIGGER_API_URL`, `TRIGGER_SECRET_KEY` (the key of the environment you run in), `NEXT_PUBLIC_TRIGGER_API_URL` |
 | **Directus container** | `REVALIDATION_SECRET`, `DIRECTUS_WEBHOOK_SECRET`, and `FLOWS_ENV_ALLOW_LIST=REVALIDATION_SECRET,DIRECTUS_WEBHOOK_SECRET` |
 | **Trigger.dev environment**, one set per environment (dev, staging, prod) | `DIRECTUS_URL`, `DIRECTUS_TOKEN` (the **task** user's token), every third-party key a task uses, and `NEXT_PUBLIC_SITE_URL` with `REVALIDATION_SECRET` for a task that calls `/api/revalidate` itself |
-| **CI that deploys tasks** | `TRIGGER_ACCESS_TOKEN`, `TRIGGER_API_URL`, and the registry login of a self-hosted instance (`trigger-dev` → `deployment`) |
+| **CI that deploys tasks** | `TRIGGER_ACCESS_TOKEN` (an environment API key with "Deploy only" access, one per environment, not a person's Personal Access Token; check that your server version offers it), `TRIGGER_API_URL`, and the registry login of a self-hosted instance (`trigger-dev` → `deployment`, `references/ci-cd-patterns.md`) |
 
 A task runs on the Trigger.dev workers, not on the Next.js host, and sees none of the host's variables. How to set them per environment (dashboard, `trigger env set`, the `syncEnvVars` build extension) is in `trigger-dev` → `deployment` ("Self-Hosted Runtime Environment Variables"). A missing one shows up as `Failed to parse URL from undefined/...` inside the run; the task-side client in `directus-to-trigger` checks them up front and names the missing variable.
 
@@ -100,7 +100,7 @@ Tasks deploy **separately** from the Next.js app, with the CLI, to the environme
 
 Directus:
 
-- [ ] Image tag pinned to an exact 12.x version, not `latest`; `PUBLIC_URL` is the address editors open
+- [ ] Image tag pinned to an exact 12.x version (current 12.7.0; releases before 12.5.0 have published security advisories), not `latest`; `PUBLIC_URL` is the address editors open
 - [ ] SSL in front of it. `IP_TRUST_PROXY` set when Directus sits behind a reverse proxy (default `false`)
 - [ ] Persistent PostgreSQL with backups, and file storage that survives the container (volume or S3-compatible), backed up too
 - [ ] The token in `DIRECTUS_ADMIN_TOKEN` belongs to a dedicated user with a narrow policy, not an administrator; the tasks use a different user's token
@@ -111,7 +111,7 @@ Directus:
 
 Next.js:
 
-- [ ] `next@^16.3.8`, Node 22 or later, `proxy.ts` (the middleware file is deprecated in Next.js 16)
+- [ ] `next@^16.4.5` or later (earlier versions have security advisories), Node 22 or later, `proxy.ts` (the middleware file is deprecated in Next.js 16)
 - [ ] All variables set in the hosting platform (table above), including `TRIGGER_API_URL`: without it the SDK sends the key to Trigger.dev Cloud
 - [ ] `images.remotePatterns` names the production Directus host with `pathname: '/assets/**'` (or `localPatterns` for the proxy route), and `dangerouslyAllowLocalIP` is off in production
 - [ ] No token in any URL a browser sees (images, links, query strings); no `TRIGGER_SECRET_KEY` in client code
@@ -121,8 +121,9 @@ Next.js:
 
 Trigger.dev:
 
+- [ ] Server 4.9.0 or later (earlier releases have published security advisories). Read the release notes before an upgrade (4.8.2 retired the legacy `clickhouse` event store) and redeploy the tasks after it
 - [ ] Server, SDK, CLI and react-hooks on one version; `trigger.dev` pinned in `devDependencies`
-- [ ] Tasks deployed to the production environment, by CI with a secret `TRIGGER_ACCESS_TOKEN`, at least one test run per task afterwards
+- [ ] Tasks deployed to the production environment, by CI whose secret `TRIGGER_ACCESS_TOKEN` is an environment API key of that environment, at least one test run per task afterwards
 - [ ] Task environment variables set for production (table above), with the task user's own Directus token
 - [ ] Declarative schedules that must not run in dev or staging carry `environments`; the `window` is chosen on purpose (`trigger-dev` → `scheduled-tasks`)
 - [ ] Alerts for failed runs are configured in the project

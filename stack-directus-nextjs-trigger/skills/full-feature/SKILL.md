@@ -52,7 +52,7 @@ If any "Yes" applies, do step 5. Otherwise skip it.
 
 | Step | Where | What |
 |------|-------|------|
-| Data Model | Directus Studio or MCP tools | Create the collection, add fields, give the server token's policy read; give the task user's policy only the result fields |
+| Data Model | Directus Studio, or MCP `collections` and `fields` (admin only) | Create the collection, add fields, give the server token's policy read; give the task user's policy only the result fields |
 | TypeScript | `types/directus.ts` | Add the interface, update `Schema` (tasks import the same file) |
 | Reads | `lib/content/{collection}.ts` | `requestTagged(readItems(...), [collection], seconds)` inside `cache()` |
 | Pages | `app/{route}/page.tsx`, `app/{route}/[slug]/page.tsx` | Server Components calling the read functions, plus `generateStaticParams` and `generateMetadata` |

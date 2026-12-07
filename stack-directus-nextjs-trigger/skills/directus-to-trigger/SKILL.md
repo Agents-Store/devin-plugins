@@ -20,7 +20,7 @@ Each arrow has its own authentication and failure story, so each is checked sepa
 
 ## 1. The Flow
 
-Create it through the Directus MCP `flows` and `operations` tools, or in Settings → Flows. The settings are in `directus-dev` → `flow-automation` → `references/send-items-to-a-worker.md`; what this stack fixes:
+Create it in Settings → Flows, or through the Directus MCP `flows` and `operations` tools. Those two are admin only: the stack's narrow-policy token gets `You must be an admin to access this tool`, so use an administrator token for them on a local instance only. The settings are in `directus-dev` → `flow-automation` → `references/send-items-to-a-worker.md`; what this stack fixes:
 
 | Setting | Value |
 |---------|-------|

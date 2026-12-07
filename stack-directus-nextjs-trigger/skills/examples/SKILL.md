@@ -7,6 +7,8 @@ description: End-to-end scenario walkthroughs for the Directus + Next.js + Trigg
 
 Complete walkthroughs for building common application types with this stack. Each scenario shows the flow from the Directus data model through Next.js rendering, and where it applies through Trigger.dev work and back to Directus. They use the rules of `directus-to-nextjs` (tagged reads, no token in asset URLs), `directus-to-trigger` and `background-tasks`, and the pipelines of `deployment`.
 
+The scenario code is written for the previous caching model (`cacheComponents` off). New apps from `create-next-app` 16.4 and later have it on: read `init-project`, "Pick the caching model", before copying pages.
+
 ## Available Scenarios
 
 | Scenario | Description | Key Patterns |

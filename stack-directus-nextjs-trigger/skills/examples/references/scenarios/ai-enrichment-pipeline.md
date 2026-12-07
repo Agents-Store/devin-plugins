@@ -12,6 +12,8 @@ editor creates an article or edits its body
   -> the revalidation Flow expires the `articles` tag -> the next visitor sees the summary
 ```
 
+The page is written for the previous caching model. With `cacheComponents: true` (the `create-next-app` 16.4+ setup) it fails `next build` until the read is a `'use cache'` function and the page has `generateStaticParams` (at least one slug) or awaits `params` inside `<Suspense>`: see `init-project`, "Pick the caching model".
+
 ## Directus Collection: `articles`
 
 | Field | Type | Notes |
@@ -56,7 +58,7 @@ export interface Schema {
 
 ## The Directus Flow
 
-Settings → Flows, or the MCP `flows` and `operations` tools. The settings are explained in `directus-dev` → `flow-automation` → `references/send-items-to-a-worker.md`:
+Settings → Flows, or the MCP `flows` and `operations` tools (admin only: not with the stack's narrow-policy token). The settings are explained in `directus-dev` → `flow-automation` → `references/send-items-to-a-worker.md`:
 
 - **Trigger:** event hook, type **action**, scope `items.create` and `items.update`, collection `articles`
 - **Condition operation** (filter rules): `{ "$trigger": { "payload": { "body": { "_nnull": true } } } }`. It passes for a new article and for an edit of `body`, and it fails for the task's own write-back, which never contains `body`

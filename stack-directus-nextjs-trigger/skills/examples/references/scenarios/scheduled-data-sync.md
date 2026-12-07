@@ -11,6 +11,8 @@ Trigger.dev fires the schedule at 02:00 UTC
   -> /rates shows the new numbers on the next request
 ```
 
+The dashboard is written for the previous caching model. With `cacheComponents: true` (the `create-next-app` 16.4+ setup) `/rates` fails `next build` until the read is a `'use cache'` function with `cacheTag('exchange_rates')`: see `init-project`, "Pick the caching model".
+
 ## Directus Collection: `exchange_rates`
 
 | Field | Type | Notes |
