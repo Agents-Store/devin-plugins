@@ -137,6 +137,8 @@ mcp__n8n-native-mcp__get_node_types(nodeIds: [
 
 Include the discriminators from `search_nodes`; without them you get the base type, which lacks operation-specific parameters. The result also carries `@builderHint` annotations and `@searchListMethod` / `@loadOptionsMethod` markers (see `explore_node_resources`).
 
+From n8n 3.4.4, a request without `version` (and a `search_nodes` result) gives the node's **default** version, the one a new node gets in the editor, which can be older than the newest one. Write that version in the code; pass `version` only when you need a newer opt-in version.
+
 #### `validate_node_config`
 
 Validate one or several node configurations in isolation, before you assemble the workflow. Read-only, needs no existing workflow, up to 50 nodes per call.

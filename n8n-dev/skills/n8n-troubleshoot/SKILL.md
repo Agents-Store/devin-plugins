@@ -269,6 +269,7 @@ mcp__n8n-mcp-external__n8n_executions({action: "get", id: "exec-id", mode: "erro
 | "Invalid expression" | Syntax error inside `{{ }}` | Check brackets, quotes, variable names. Validate with expression tester. |
 | "Credential not found" | Missing or wrong credential ID | List credentials first with API or MCP tool. Use the correct ID. |
 | "Connection refused" | n8n instance not reachable | Check `N8N_API_URL`, firewall, container status, DNS |
+| "Cannot delete a published workflow" (409) | n8n refuses to delete a workflow while it is published | Unpublish first (`n8n_update_partial_workflow` with `deactivateWorkflow`, or `POST /workflows/{id}/unpublish`), then delete — confirm with the user, unpublishing takes it offline |
 | "Duplicate node name" | Two nodes have the same name | Rename one of the duplicate nodes — names must be unique |
 | "Unknown node type" | Community node not installed | Install the package via n8n Settings → Community Nodes |
 | "Workflow data too large" | Workflow JSON exceeds size limit | Remove unnecessary data, simplify large expressions, reduce node count |
@@ -283,7 +284,7 @@ n8n 3.0 removed legacy nodes and changed several defaults. Before the upgrade, *
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| A published workflow does not activate, or fails with an unknown node | It uses a node removed in 3.0 (Function, Function Item, Item Lists, Cron, Interval, HTML Extract, Read/Write Binary File, Workflow Trigger, legacy OpenAI, Execute Sub-workflow Local File or URL source and others) | Replace it: Code, Split Out / Aggregate / Sort / Limit, Schedule Trigger, HTML, Read/Write Files from Disk, n8n Trigger. The migration report names each replacement |
+| A published workflow does not activate, or fails with an unknown node | It uses a node removed in 3.0 (Function, Function Item, Item Lists, Cron, Interval, HTML Extract, Read/Write Binary File, Workflow Trigger, legacy OpenAI, Execute Sub-workflow Local File or URL source and others) | Replace it: Code, Split Out / Aggregate / Sort / Limit, Schedule Trigger, HTML, Read/Write Files from Disk, n8n Trigger. The migration report names each replacement. With n8n-mcp 2.106.0+, `validate_workflow` and `n8n_validate_workflow` report such a node as `NODE_REMOVED` with its replacement; `n8n_autofix_workflow` does not swap it |
 | Code node task fails after about a minute | The default `N8N_RUNNERS_TASK_TIMEOUT` dropped from 300 to 60 seconds | Set `N8N_RUNNERS_TASK_TIMEOUT` explicitly for longer tasks |
 | Community node no longer loads or installs | `N8N_UNVERIFIED_PACKAGES_ENABLED` now defaults to `false` | Use a verified community node, or set the variable to `true` |
 | Slack Trigger workflow stops receiving events | The Slack API credential now requires the signing secret | Paste the app's Signing Secret into the credential, then publish the workflow again |

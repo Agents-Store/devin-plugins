@@ -24,7 +24,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 - Repository: https://github.com/czlonkowski/n8n-mcp
 
 **Key capabilities:**
-- Search and inspect ~840 built-in nodes plus verified and unverified community nodes (do not hard-code the count)
+- Search and inspect ~800 built-in nodes plus verified and unverified community nodes (do not hard-code the count)
 - Validate node configurations against schemas
 - Create, read, update, delete workflows (JSON-based)
 - Deploy from the community template library
@@ -36,6 +36,8 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 - Manage n8n Agents (`n8n_manage_agents`, Preview)
 
 > `npx n8n-mcp` always pulls the latest release. For a reproducible setup pin it: `npx n8n-mcp@<version>` (find the current one with `npm view n8n-mcp version`).
+>
+> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them.
 
 ### Native MCP (`n8n-native-mcp`)
 

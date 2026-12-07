@@ -38,8 +38,9 @@ search_nodes({query: "agent"})
 search_nodes({query: "openai chat"})
 // → nodes-langchain.lmChatOpenAi
 
-search_nodes({query: "http request tool"})
-// → nodes-langchain.toolHttpRequest
+search_nodes({query: "http request"})
+// → nodes-base.httpRequest — as an agent tool its workflow type is n8n-nodes-base.httpRequestTool
+//   (the legacy toolHttpRequest node was removed in n8n 3.0)
 
 search_nodes({query: "calculator"})
 // → nodes-langchain.toolCalculator
@@ -109,18 +110,18 @@ n8n_create_workflow({
     {
       id: "http-tool-1",
       name: "Web Search Tool",
-      type: "@n8n/n8n-nodes-langchain.toolHttpRequest",
-      typeVersion: 1.1,
+      type: "n8n-nodes-base.httpRequestTool",
+      typeVersion: 4.5,
       position: [650, 100],
       parameters: {
-        name: "web_search",
-        description: "Search the web for current information",
+        toolDescription: "Search the web for current information",
         method: "GET",
-        url: "https://api.example.com/search?q={query}",
-        placeholderDefinitions: {
-          values: [{
-            name: "query",
-            description: "Search query"
+        url: "https://api.example.com/search",
+        sendQuery: true,
+        queryParameters: {
+          parameters: [{
+            name: "q",
+            value: "={{ $fromAI('query', 'Search query') }}"
           }]
         }
       }
