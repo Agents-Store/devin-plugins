@@ -84,6 +84,15 @@ Same applies to every plugin that augments context: `ConversationFlavor`, `Hydra
 type MyContext = HydrateFlavor<ConversationFlavor<Context & SessionFlavor<MyData>>>;
 ```
 
+## TypeScript: 'grammy/types' has no exported member 'UserFromGetMe'
+
+**Cause**: grammY 1.48 (Bot API 10.5) replaced the `UserFromGetMe` type with `BotFullInfo`.
+
+**Fix**:
+
+- In your code, import `type { BotFullInfo } from "grammy/types"` instead. `username` is optional on it.
+- If the error points into `node_modules/@grammyjs/` (`conversations` 2.1.1, `runner` 2.0.3 and `chat-members` 1.2.0 still name the old type), set `"skipLibCheck": true` in `tsconfig.json` until those plugins publish an update.
+
 ## conversation.wait never resolves
 
 Checklist:

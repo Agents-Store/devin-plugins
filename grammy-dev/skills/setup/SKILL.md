@@ -9,10 +9,10 @@ Bootstrap a grammY Telegram bot from zero. Five steps: install runtime, get a bo
 
 ## 1. Pick a runtime
 
-grammY runs on **Node.js**, **Deno** and **Bun**. For new projects use a supported release: **Node.js 22 LTS or 24 LTS** (Node 18 and 20 are end-of-life), **Deno 2.x**, or a current **Bun 1.x**. Pick one:
+grammY runs on **Node.js**, **Deno** and **Bun**. For new projects use a supported release: **Node.js 24 or 26 LTS** (22 is maintained until April 2027; Node 18 and 20 are end-of-life), a current **Bun 1.x**, or **Deno 2.x**. Pick one:
 
 - **Node.js + TypeScript** — most common, biggest ecosystem.
-- **Deno** — `npm:` imports, no `node_modules`, native TypeScript.
+- **Deno** — `npm:` imports, no `node_modules`, native TypeScript. Deno announced on 2026-10-09 that its team is joining Cloudflare: the runtime gets bug-fix and security releases for one more year and then Deno stops developing it, so prefer Node.js or Bun for a new long-lived bot.
 - **Bun** — Node-compatible, faster cold start.
 
 ## 2. Get a bot token
@@ -107,7 +107,7 @@ npm install
 npm run dev
 ```
 
-The script creates `package.json` (grammY `^1.46.0`, Node 22+), `tsconfig.json`, `src/bot.ts`, `.env.example`, and `.gitignore`. The scaffold reads `.env` through Node's `--env-file` flag, so it needs no `dotenv` dependency.
+The script creates `package.json` (grammY `^1.48.0`, Node 22+), `tsconfig.json`, `src/bot.ts`, `.env.example`, and `.gitignore`. The scaffold reads `.env` through Node's `--env-file` flag, so it needs no `dotenv` dependency.
 
 ## What this skill does NOT cover
 

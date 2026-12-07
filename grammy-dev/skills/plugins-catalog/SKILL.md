@@ -20,7 +20,7 @@ import { somePlugin } from "@grammyjs/<plugin-name>";
 bot.use(somePlugin(options));
 ```
 
-Plugins track the core package through `peerDependencies`: `@grammyjs/menu` 1.5 needs `grammy ^1.46.0` and `@grammyjs/commands` 1.4 needs `^1.45.1`. Keep `grammy` at `^1.46.0` (Bot API 10.3) — a project pinned to an older 1.4x release gets peer-dependency conflicts when it installs the current plugin versions.
+Plugins track the core package through `peerDependencies`: `@grammyjs/menu` 1.5 needs `grammy ^1.46.0` and `@grammyjs/commands` 1.4 needs `^1.45.1`. Keep `grammy` at `^1.48.0` (Bot API 10.5) — a project pinned below 1.46 gets peer-dependency conflicts when it installs the current plugin versions.
 
 A few plugins are transformers (modify outgoing API calls) instead of middleware — install them differently:
 
@@ -37,7 +37,7 @@ bot.api.config.use(someTransformer(options));
 | Built-in `session` | Per-chat persistent data | See dedicated `sessions` skill |
 | `@grammyjs/menu` | Stateful inline menus with submenus | Replaces hand-rolled `editMessageReplyMarkup` |
 | `@grammyjs/router` | Route updates by string key from session | Useful for multi-step wizards without conversations |
-| `@grammyjs/stateless-question` | One-off question/answer without sessions | Stateless via callback data |
+| `@grammyjs/stateless-question` | One-off question/answer without sessions | Stateless: an invisible marker in a force-reply question, matched when the user replies |
 
 ### Menu plugin
 
@@ -78,7 +78,7 @@ bot.use(router);
 | `@grammyjs/hydrate` | `ctx.message.delete()`, `msg.editText()`, `msg.forward()` — methods on returned message objects |
 | `@grammyjs/parse-mode` | `fmt` tagged templates and `FormattedString` — build text plus `entities`, no escaping needed (≥ 2.0) |
 | `@grammyjs/files` | `file.download()`, `file.getUrl()` on the result of `ctx.getFile()` (needs `hydrateFiles` + `FileFlavor`) |
-| `@grammyjs/emoji` | Type-safe emoji literals: `${emoji.fire} hot` |
+| `@grammyjs/emoji` | Type-safe emoji by name: `emoji("fire")`, or ``ctx.emoji`${"fire"} hot` `` after `bot.use(emojiParser())` (with `EmojiFlavor`) |
 
 ### Hydrate
 

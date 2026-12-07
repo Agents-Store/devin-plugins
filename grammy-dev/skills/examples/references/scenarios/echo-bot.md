@@ -27,7 +27,7 @@ echo-bot/
     "start": "node --env-file=.env --import tsx src/bot.ts"
   },
   "dependencies": {
-    "grammy": "^1.46.0"
+    "grammy": "^1.48.0"
   },
   "devDependencies": {
     "tsx": "^4.19.0",

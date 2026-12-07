@@ -153,11 +153,11 @@ Set the env vars with `wrangler secret put BOT_TOKEN` and `wrangler secret put B
 
 ```typescript
 import { Bot, webhookCallback } from "npm:grammy";
-import type { UserFromGetMe } from "npm:grammy/types";
+import type { BotFullInfo } from "npm:grammy/types";
 
 interface Env { BOT_TOKEN: string }
 
-let botInfo: UserFromGetMe | undefined;
+let botInfo: BotFullInfo | undefined;
 
 export default {
   async fetch(request: Request, env: Env) {
@@ -200,6 +200,8 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<your-app>.vercel
 
 ## Recipe: Deno Deploy
 
+**Deno Deploy is shutting down.** The announcement of 2026-10-09 (the Deno team joins Cloudflare) gives the service six more months, so expect it to stop around April 2027. Do not start a new bot there; move an existing one to Cloudflare Workers, Supabase or a VPS and call `setWebhook` with the new URL. The code below is for bots that are still running on it.
+
 ```typescript
 // main.ts
 import { Bot, webhookCallback } from "npm:grammy";
@@ -222,17 +224,19 @@ import { Bot, webhookCallback } from "npm:grammy";
 const bot = new Bot(Deno.env.get("BOT_TOKEN")!);
 bot.command("start", (ctx) => ctx.reply("Hi from Supabase"));
 
-Deno.serve(webhookCallback(bot, "std/http"));
+Deno.serve(webhookCallback(bot, "std/http", {
+  secretToken: Deno.env.get("WEBHOOK_SECRET"),
+}));
 ```
 
-Deploy with `supabase functions deploy bot --no-verify-jwt`, then point Telegram to `https://<project-ref>.functions.supabase.co/bot`.
+Deploy with `supabase functions deploy bot --no-verify-jwt`, then point Telegram to `https://<project-ref>.supabase.co/functions/v1/bot`. `--no-verify-jwt` leaves the endpoint open to anyone, so set a `WEBHOOK_SECRET` secret and pass the same value as `secret_token` to `setWebhook`.
 
 ## Recipe: Fly.io (Docker + long polling or webhooks)
 
 A `Dockerfile` for a polling bot:
 
 ```dockerfile
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
@@ -240,7 +244,7 @@ COPY . .
 CMD ["node", "src/bot.js"]
 ```
 
-Node 18 and 20 are end-of-life — use `node:22-alpine` or `node:24-alpine`. Then `fly launch`. Fly auto-scales horizontally — switch to webhooks once you have more than one machine.
+Node 18 and 20 are end-of-life — use `node:24-alpine` or `node:26-alpine` (22 is maintained until April 2027). Then `fly launch`. Fly auto-scales horizontally — switch to webhooks once you have more than one machine.
 
 ## Recipe: Heroku (Express + webhooks)
 
@@ -289,7 +293,7 @@ export const telegram = onRequest(webhookCallback(bot, "express"));
 | Lowest cost, single-region, instant cold starts | Cloudflare Workers |
 | Always-on, paid plan, autoscaling | Fly.io |
 | Already on Vercel for the rest of your stack | Vercel |
-| Native Deno, Web standard APIs | Deno Deploy or Supabase |
+| Native Deno, Web standard APIs | Supabase Edge Functions (Deno Deploy is closing) |
 | Self-hosted, full control | VPS + Docker + nginx |
 | Mobile / startup, free tier ok | Cloudflare Workers (free 100k req/day) |
 

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Curated reference of the most-used Bot API methods as called via `bot.api.*` / `ctx.api.*`. For exhaustive low-traffic methods, open `references/advanced-api.md`.
 
-All methods return Promises. Signatures show the grammY shape: required Bot API parameters are positional, in the order of the Bot API docs, and the trailing `other` object holds the optional ones. Verified against grammY 1.46 / `@grammyjs/types` 5.0 (Bot API 10.3). The types package took two major bumps with Bot API 10.x (4.0 on 2026-07-15, 5.0 on 2026-08-25); code that imports from `grammy/types` may need adjustments after upgrading.
+All methods return Promises. Signatures show the grammY shape: required Bot API parameters are positional, in the order of the Bot API docs, and the trailing `other` object holds the optional ones. Verified against grammY 1.48 / `@grammyjs/types` 5.2 (Bot API 10.5). Code that imports from `grammy/types` may need adjustments after upgrading: 4.0 and 5.0 were major bumps, and the later minor releases also break types. 5.1 (Bot API 10.4) renamed `StoryAreaPosition` to `AreaPosition`; 5.2 (Bot API 10.5) replaced `UserFromGetMe` with `BotFullInfo` and changed the expandable block quotation of rich messages from `text` to `blocks`.
 
 ## Messages
 
@@ -195,19 +195,21 @@ bot.api.editMessageChecklist(businessConnectionId, chatId, messageId, checklist,
 
 `richMessage` is an `InputRichMessage`: `{ markdown }`, `{ html }` or `{ blocks: [...] }`, plus an optional `media` list that the `tg://photo?id=` style links in markdown/html point to. 10.2 added the block types, 10.3 added buttons inside blocks, document blocks and expandable quotes. Both draft methods take `can_stop` / `keep_on_stop` (10.3): the user gets a stop button and the bot receives a `stopped_message_generation` update. Do not hand-roll the draft loop — `@grammyjs/stream` wraps it (see `plugins-catalog`).
 
-### Ephemeral messages (10.2, reshaped in 10.3)
+### Ephemeral messages (10.2, reshaped in 10.3, extended in 10.4)
 
-Messages — and commands — visible only to one user and the bot, mostly for group chats. Since 10.3 every send method takes one `ephemeral_message_parameters` object; the 10.2 pair `receiver_user_id` + `callback_query_id` at the top level no longer exists, so code copied from the 10.2 announcement fails type-checking on 1.46:
+Messages — and commands — visible only to one user and the bot, mostly for group chats. Since 10.3 every send method takes one `ephemeral_message_parameters` object; the 10.2 pair `receiver_user_id` + `callback_query_id` at the top level no longer exists, so code copied from the 10.2 announcement fails type-checking on 1.46 and newer:
 
 ```typescript
 await ctx.reply("Only you can see this", {
   ephemeral_message_parameters: {
-    receiver_user_id: ctx.from!.id,
+    receiver_user_id: ctx.from!.id,               // optional for a callback reply since 10.4
     callback_query_id: ctx.callbackQuery?.id,   // optional: answer a button press
     replace_callback_query_message: false,        // true: show it in place of the original message
   },
 });
 ```
+
+Since Bot API 10.4 a reply to a button press needs only `callback_query_id`: leave `receiver_user_id` out and the message goes to the user who pressed the button (any chat except channel direct messages; still call `answerCallbackQuery`). On grammY 1.47+ `ctx.reply` and the media, location, venue, contact and sticker `ctx.replyWith*` sends handle this form.
 
 ```typescript
 bot.api.editEphemeralMessageText(chatId, receiverUserId, ephemeralMessageId, textOrRichMessage, other?);

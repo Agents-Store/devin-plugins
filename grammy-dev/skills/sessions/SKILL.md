@@ -5,7 +5,7 @@ description: This skill should be used when the user asks about "grammY session"
 
 # grammY — Sessions
 
-The `session` middleware attaches a `ctx.session` object to every chat. Modify it freely in your handlers — grammY persists it after each update. Choose an in-memory store for development, a real database for production, or grammY's free hosted storage for hobby bots.
+The `session` middleware attaches a `ctx.session` object to every chat. Modify it freely in your handlers — grammY persists it after each update. Choose an in-memory store for development and a real database (or, for a small bot, files on disk) for production.
 
 ## Type the session shape
 
@@ -44,24 +44,26 @@ bot.on("message", (ctx) => {
 
 `MemorySessionStorage` is the default — data is lost on process restart. **Never use in production.**
 
-## Free hosted storage (zero-config production)
+## Free hosted storage is offline
 
-For hobby bots without infrastructure, use grammY's free key-value storage (rate-limited, intended for small bots):
+Do not use `@grammyjs/storage-free` (`freeStorage`) at the moment. Its hosted backend stopped answering in September 2026 and the maintainers have to move it to another provider; the npm package still installs, but every read and write fails (`ENOTFOUND` or an invalid JSON response on login). Track https://github.com/grammyjs/storages/issues/297 before relying on it again.
+
+For a hobby bot on one machine with a persistent disk, store sessions in files:
 
 ```bash
-npm install @grammyjs/storage-free
+npm install @grammyjs/storage-file
 ```
 
 ```typescript
-import { freeStorage } from "@grammyjs/storage-free";
+import { FileAdapter } from "@grammyjs/storage-file";
 
 bot.use(session({
   initial: (): SessionData => ({ counter: 0, language: "en", state: "idle" }),
-  storage: freeStorage<SessionData>(bot.token),
+  storage: new FileAdapter<SessionData>({ dirName: "sessions" }),
 }));
 ```
 
-Free storage is keyed by your bot token — different bots get isolated namespaces automatically.
+Serverless and edge platforms have no persistent disk — use one of the database adapters below.
 
 ## External storages
 
@@ -102,16 +104,21 @@ bot.use(session({
 ### MongoDB example
 
 ```typescript
-import { MongoDBAdapter } from "@grammyjs/storage-mongodb";
+import { type ISession, MongoDBAdapter } from "@grammyjs/storage-mongodb";
 import { MongoClient } from "mongodb";
 
 const client = new MongoClient(process.env.MONGO_URI!);
 await client.connect();
-const collection = client.db("mybot").collection<{ key: string; value: SessionData }>("sessions");
+const collection = client.db("mybot").collection<ISession>("sessions");
+
+// The adapter's published types carry their own copy of the driver types, so tsc needs a cast
+type AdapterCollection = ConstructorParameters<typeof MongoDBAdapter>[0]["collection"];
 
 bot.use(session({
   initial: () => ({ counter: 0 } as SessionData),
-  storage: new MongoDBAdapter({ collection }),
+  storage: new MongoDBAdapter<SessionData>({
+    collection: collection as unknown as AdapterCollection,
+  }),
 }));
 ```
 

@@ -102,5 +102,5 @@ Talk to the bot in Telegram — first message has a ~200 ms cold-start latency, 
 | `Error: process is not defined` | You used `process.env`; on Workers use `env.BOT_TOKEN` instead |
 | First message takes 3 s | You forgot `BOT_INFO` — every cold start does `getMe()` |
 | `Error: Cannot find module 'node:crypto'` | A dependency uses Node built-ins; use `nodejs_compat` in wrangler.toml or switch the dep |
-| `Worker exceeded CPU time` | Handler used >50 ms CPU (free tier); paid plan raises this to 30 s |
+| `Worker exceeded CPU time` | Handler used more than 10 ms of CPU on the free plan; the paid plan allows 30 s by default and up to 5 min. Waiting on network calls does not count |
 | Sessions don't persist | Workers have no per-worker memory across requests — use Cloudflare KV / Durable Objects / D1 with the `@grammyjs/storage-cloudflare` adapter |
