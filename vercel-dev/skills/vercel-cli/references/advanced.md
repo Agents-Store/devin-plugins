@@ -35,15 +35,15 @@ DELETE requests prompt for confirmation; in non-interactive/agent mode they are 
 
 ## `vercel traces` — Captured Request Traces
 
-Fetch traces captured for a Vercel project. `get` is the default subcommand.
+Fetch traces captured for a Vercel project. `inspect` is the default subcommand (older CLIs call it `get`).
 
 ```bash
-vercel traces get req_1234567890                                   # markdown summary
-vercel traces req_1234567890                                       # equivalent (get is default)
-vercel traces get req_1234567890 --json                            # raw trace JSON to stdout
-vercel traces get req_1234567890 --scope my-team --project my-app  # specific team/project
-vercel traces get req_1234567890 --open                            # open in Vercel Dashboard
-vercel traces get req_1234567890 --open --view gantt               # specific dashboard view (timeline, tree, gantt)
+vercel traces inspect req_1234567890                               # markdown summary
+vercel traces req_1234567890                                       # equivalent (inspect is default)
+vercel traces inspect req_1234567890 --json                            # raw trace JSON to stdout
+vercel traces inspect req_1234567890 --scope my-team --project my-app  # specific team/project
+vercel traces inspect req_1234567890 --open                            # open in Vercel Dashboard
+vercel traces inspect req_1234567890 --open --view waterfall           # specific dashboard view (timeline, tree, waterfall)
 ```
 
 `--view` is only valid alongside `--open`.

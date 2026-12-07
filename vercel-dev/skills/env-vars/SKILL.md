@@ -75,7 +75,7 @@ Vercel and Next.js load environment variables in a specific order. Later files o
 1. `.env` (lowest priority)
 2. `.env.[environment]` (development, production, or test)
 3. `.env.local` (skipped in test environment)
-4. `.env.[environment].local` (highest priority, skipped in test)
+4. `.env.[environment].local` (highest priority)
 
 ### Critical Rules
 
@@ -114,6 +114,8 @@ Every variable has a type:
 | **Config** | Readable by members with access | Non-sensitive values you need to read later |
 
 Deployments receive both types at build time and runtime. Secret and Config replaced the Sensitive toggle; existing Sensitive variables are Secrets.
+
+The commands below pass the environment as a positional argument. Vercel CLI 64.6+ still accepts that with a deprecation warning; the current form is `--environment <name>` (and `--git-branch <name>`).
 
 ```bash
 # Interactive — prompts for value, environments, and type
@@ -161,6 +163,8 @@ vercel env rm MY_SECRET production
 # Remove from all environments
 vercel env rm MY_SECRET
 ```
+
+Removal needs a person's approval: an agent cannot give it with `--yes`. After the user approves, run it with `--confirm-name MY_SECRET`.
 
 ## Bootstrap Flow (Fresh Clone / New Machine)
 
@@ -263,9 +267,9 @@ vercel env add DATABASE_URL preview --git-branch=staging < ./staging-database-ur
 
 ## Gotchas
 
-### `vercel env pull` Overwrites Custom Variables
+### `vercel env pull` Merges Into an Existing File
 
-`vercel env pull .env.local` **replaces the entire file** — any manually added variables (custom secrets, local overrides, debug flags) are lost. Always back up or re-add custom vars after pulling:
+`vercel env pull .env.local` updates the file instead of replacing it: pulled values win, and keys defined only locally are kept and reported. Older CLI versions replaced the whole file, so back up local values before pulling with one:
 
 ```bash
 # Save custom vars before pulling

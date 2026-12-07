@@ -69,7 +69,7 @@ Help the user create a backend by choosing an architecture before reaching for i
 | An existing Dockerfile, custom runtime, or system dependencies | **[Container images](https://vercel.com/docs/functions/container-images)** on Vercel Functions, optionally composed with Services |
 | Durable multi-step work with retries, sleeps, or external events | **[Vercel Workflows](https://vercel.com/docs/workflows)** |
 | Background jobs, buffering, fan-out, or direct message routing | **[Vercel Queues](https://vercel.com/docs/queues)** |
-| Scheduled HTTP work | **[Vercel Cron Jobs](https://vercel.com/docs/cron-jobs)**; use Workflow when the job itself must be durable |
+| Scheduled HTTP work | **[Vercel Cron Jobs](https://vercel.com/docs/cron-jobs)** (legacy, to be migrated to Vercel Schedules); use Workflow when the job itself must be durable |
 | Postgres, Redis, NoSQL, vector, or other application data | **[Storage integrations from the Vercel Marketplace](https://vercel.com/marketplace/category/storage)** |
 | Files and user uploads | **[Vercel Blob](https://vercel.com/docs/vercel-blob)** |
 | Global, read-heavy configuration | **[Global Config](https://vercel.com/docs/global-config)** |

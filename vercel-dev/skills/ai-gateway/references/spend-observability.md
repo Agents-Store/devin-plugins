@@ -20,7 +20,7 @@ A budget caps AI Gateway spend at one of four scopes:
 | Scope | Meters |
 | --- | --- |
 | Team | Every request across the team |
-| Project | Requests authenticated by that project's OIDC tokens |
+| Project | Requests authenticated by that project's OIDC tokens or by API keys scoped to it |
 | API key | Requests using that one key |
 | User | Requests using keys attributed to that member |
 
@@ -41,19 +41,19 @@ Each of project, API key, and user scopes can have one default that covers every
 
 Custom budgets can email on 50%, 75%, or 100% of the limit, at most once per period per threshold. Recipients depend on scope: team and project budgets email team owners and members with the Billing role, an API key budget emails the key's creator, and a user budget emails that member. Alerts are informational; a threshold below 100% never blocks requests.
 
-Default budgets do not send spend alerts; set a custom budget on a resource to get alerts for it.
+Spend alerts are off by default; a default budget can carry them too.
 
-BYOK spend is metered separately and does not count toward any budget.
+BYOK spend is metered separately and does not count toward any budget, except the fee for BYOK without fallback.
 
 ### CLI and API
 
-The Vercel CLI manages budgets per scope. `set` creates or updates, `list` shows every scope's limit and spend, `inspect` shows one scope, and `remove` lifts a cap (falling back to the scope's default when one exists). Defaults get their own `defaults` subcommand:
+The Vercel CLI manages budgets per scope. `set` creates or updates, `list` shows every scope's limit and spend, `inspect` shows one scope, and `remove` lifts a cap (falling back to the scope's default when one exists). Defaults use the `--default` flag:
 
 ```bash
-vercel ai-gateway budgets set team --limit 500 --refresh-period monthly
-vercel ai-gateway budgets set project my-project --limit 200
-vercel ai-gateway budgets set api-key my-key --limit 50
-vercel ai-gateway budgets defaults set api-key --limit 50 --refresh-period monthly
+vercel ai-gateway budgets set team --amount 500 --refresh-period monthly
+vercel ai-gateway budgets set project my-project --amount 200
+vercel ai-gateway budgets set api-key my-key --amount 50
+vercel ai-gateway budgets set api-key --default --amount 50 --refresh-period monthly
 vercel ai-gateway budgets inspect team
 vercel ai-gateway budgets list
 ```
@@ -66,11 +66,11 @@ Docs: <https://vercel.com/docs/ai-gateway/observability-and-spend/budgets> and <
 
 ## Request authentication
 
-Team budgets count every request. Project budgets apply only to OIDC-authenticated requests from that project's deployments. API key and user budgets apply to key usage. BYOK requests are metered but never counted against a limit. Read the budgets page before changing attribution or defaults; metering is not retroactive for a re-created budget.
+Team budgets count every request. Project budgets apply to OIDC-authenticated requests from that project's deployments and to API keys scoped to the project; an unscoped key does not count. BYOK requests are metered but never counted against a limit. Read the budgets page before changing attribution or defaults; metering is not retroactive for a re-created budget.
 
 ### Spend attribution and permissions
 
-Each API key is attributed to the team or to the member who created it. Only member-attributed keys count toward a user budget; OIDC tokens, personal access tokens, and app tokens never do. Attribution is editable: <https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys#spend-attribution>
+Each API key is attributed to the team or to the member who created it. Member-attributed keys, personal access tokens and app tokens issued to a user through Sign in with Vercel count toward that user's budget; OIDC tokens and app tokens acting as the app never do. Attribution is editable: <https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys#spend-attribution>
 
 Every team role except Contributor can view budgets. An Owner can grant a member the AI Gateway Budget Manager permission, which covers budget writes at every scope except API key budgets, which follow key-editing permission.
 

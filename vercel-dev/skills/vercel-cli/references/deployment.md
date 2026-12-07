@@ -45,13 +45,13 @@ reuse an existing result. For forced deploys, build cache is not retained unless
 Use this when you need a fresh preview build from the current local checkout:
 
 ```bash
-vercel deploy . --target preview --force
+vercel deploy . --environment preview --force
 ```
 
 For large repositories, retry with an archive if the CLI reports too many files:
 
 ```bash
-vercel deploy . --target preview --force --archive=tgz
+vercel deploy . --environment preview --force --archive=tgz
 ```
 
 `vercel redeploy <url>` rebuilds an existing deployment, but it does not support
@@ -90,9 +90,9 @@ vercel promote $URL                  # promote to production
 ### Rolling Release
 
 ```bash
-vercel rr configure --enable --advancement-type=automatic --stage=10,5m --stage=50,10m
-vercel rr start --dpl=<deployment-url> --yes
-vercel rr fetch
+vercel rolling-release update --enable --advancement-type=automatic --stage=10,5m --stage=50,10m
+vercel rolling-release start --deployment=<deployment-url> --yes
+vercel rolling-release inspect
 ```
 
 See `references/project-infra.md` for approve, abort, and complete commands.

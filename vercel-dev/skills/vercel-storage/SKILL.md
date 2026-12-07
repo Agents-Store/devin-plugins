@@ -398,7 +398,7 @@ Install via Vercel Marketplace: `vercel integration add supabase`
 
 ### Prisma ORM (Marketplace Native)
 
-Type-safe ORM with auto-generated client, migrations, and Prisma Accelerate for connection pooling.
+Type-safe ORM with auto-generated client, and migrations. Prisma Accelerate was retired on December 1, 2026 for databases outside Prisma Postgres, so use your database provider's pooled connection string.
 
 ```bash
 npm install prisma @prisma/client
@@ -472,7 +472,7 @@ const turso = createClient({
 const result = await turso.execute('SELECT * FROM users')
 ```
 
-Install via Vercel Marketplace: `vercel integration add turso`
+Install via Vercel Marketplace: `vercel integration add tursocloud`
 
 ## Storage Decision Matrix
 
@@ -500,7 +500,7 @@ Install via Vercel Marketplace: `vercel integration add turso`
 
 ```
 
-**Drop-in replacement**: For minimal migration effort, use `@neondatabase/vercel-postgres-compat` which provides API-compatible wrappers for `@vercel/postgres` imports.
+**No drop-in package**: rewrite `@vercel/postgres` queries for `@neondatabase/serverless`.
 
 ### From @vercel/kv → Upstash Redis
 ```diff

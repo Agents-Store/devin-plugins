@@ -152,7 +152,7 @@ validate:
     skipIfFileContains: 'use workflow|use step|from\s+[''""](workflow)[''""]'
   -
     pattern: 'from\s+[''"](express)[''""]|require\s*\(\s*[''"](express)[''""\)]'
-    message: 'Express.js detected in a Vercel project. Vercel Functions use the Web Request/Response API — Express middleware, req/res, and app.listen() do not work in serverless.'
+    message: 'Express.js detected in a Vercel project. Express runs on Vercel with zero configuration (default export or app.listen()), but express.static() is ignored: serve static files from public/. Web Request/Response handlers are the alternative.'
     severity: recommended
     upgradeToSkill: vercel-functions
     upgradeWhy: 'Replace Express with Next.js route handlers (export async function GET/POST) or Vercel Functions using the Web Request/Response API.'
@@ -300,7 +300,7 @@ There is no rollback story to plan for: Node.js is a superset of what the functi
 ### Node.js (the default)
 - Full Node.js runtime, all npm packages available
 - Default for Next.js route handlers, Server Actions, Server Components, and any file in `/api`
-- **Node.js 24 LTS is GA** for builds and functions (V8 13.6, global `URLPattern`, Undici v7, npm v11). **Node.js 20 is deprecated on October 1, 2026** — move off `nodejs20.x`
+- **Node.js 26 is the default** for builds and functions of new projects; 24 and 22 are also available. 20 and 18 are not — move off `nodejs20.x`
 - Duration: 300s default on every plan; 800s max on Pro/Enterprise; 1800s with the extended-duration beta
 
 ### Bun
@@ -476,9 +476,9 @@ To change the project-wide default: Settings → Functions → **Function Max Du
 Pro and Enterprise teams can run individual functions for up to **1800s**. Requirements, all of which are load-bearing:
 
 - **Per-function configuration only.** Durations above 800s must be set in code or in `vercel.json` for that function. **Project-level defaults above 800s are not supported** during the beta — raising the dashboard default will not get you to 1800s.
-- **Supported runtimes only**: `nodejs20.x`, `nodejs22.x`, `nodejs24.x`, Bun `1.x` and `1.4.x`, `python3.12`, `python3.13`, `python3.14`.
+- **Supported runtimes only**: `nodejs22.x`, `nodejs24.x`, `nodejs26.x`, Bun `1.x` and `1.4.x`, `python3.12`, `python3.13`, `python3.14`.
 - **Fluid Compute must be enabled** (default for new projects).
-- **Secure Compute and Static IPs do not support durations above 800s** during the beta. If the project uses either, you are capped at 800s.
+- **Secure Compute and Static IPs are supported**; BYOC is not.
 
 ```ts
 // app/api/long-task/route.ts
@@ -545,7 +545,7 @@ vercel env add VERCEL_SUPPORT_LARGE_FUNCTIONS   # value: 1  (use 0 to disable)
 The environment variable always takes precedence over the project default, in both directions.
 
 - **Only functions that exceed the standard limit use the large-function path** — everything under 250 MB keeps the normal, faster path, so enabling it is not a global performance trade.
-- **Not supported with Secure Compute or Static IPs.**
+- **Works with Secure Compute and Static IPs.**
 
 ### Shrinking a bundle first
 
@@ -613,7 +613,7 @@ Deploy with `vercel deploy` or a Git push. During the build, the image is built 
 - **`SIGTERM` with a 30-second grace period** on scale-down (regular functions get 500 ms). Use it to drain.
 - **Logs are not per-request.** `stdout`/`stderr` are broadcast to all inflight requests of the instance, so correlate with your own request IDs.
 - **Same Function limits and Active CPU pricing** apply for size, memory, and duration.
-- **Secure Compute and Static IPs are not supported** with custom container images. If you need either, deploy that part without a container.
+- **Secure Compute and Static IPs are supported** with custom container images.
 - **Local dev**: `vercel dev` runs the image and requires the `docker` CLI plus a running daemon.
 
 ### Multiple services in one project
@@ -641,7 +641,7 @@ Services are internal by default — without a top-level rewrite, nothing is pub
 vercel vcr login docker              # authenticate Docker with a short-lived OIDC token
 vercel vcr image ls my-app           # list images
 vercel vcr image inspect my-app <id>
-vercel vcr image rm my-app <id>
+vercel vcr image delete my-app <id>
 ```
 
 Registry limits: 2 GB per compressed layer, 15 GB total image size, 4 MB manifest, 1 MB config blob. Layers must be gzip or zstd compressed — uncompressed OCI layers are rejected. Repositories per project: 10 (Hobby) / 1,000 (Pro) / 5,000 (Enterprise). Storage is billed at $0.10 per GB.
@@ -663,7 +663,7 @@ If your framework is already auto-detected and you have no system-library needs,
 | Memory / CPU | 2 GB / 1 vCPU, not configurable | Standard or Performance (4 GB / 2 vCPU) | Standard or Performance |
 | Bundle size | 250 MB (500 MB Python), 5 GB with large functions beta | same | same |
 | Concurrency | auto-scales to 30,000 | 30,000 | 100,000+ |
-| Regions | single region | up to 3 | all |
+| Regions | single region | up to 5 | all |
 | Edge code size (gzipped) | 1 MB | 2 MB | 4 MB |
 | VCR repos per project | 10 | 1,000 | 5,000 |
 | Request/response body | 4.5 MB | 4.5 MB | 4.5 MB |
@@ -707,7 +707,7 @@ For AI streaming, use the AI SDK's `toUIMessageStreamResponse()` (for chat UIs w
 
 Vercel Functions can hold open bidirectional WebSocket connections — use them for realtime features like interactive AI streaming, chat, and collaborative apps. There is **no separate WebSocket-server product and no third-party service (Pusher, Ably, etc.) required** — it runs on Vercel Functions directly. Requires **Fluid Compute**, which is the default for new projects.
 
-**How it works**: a WebSocket starts as an HTTP `GET` with an `Upgrade` header, so it passes through the same Routing Middleware, rewrites, Firewall rules, and rate limits as any other request. After the upgrade, the connection is pinned to a single function instance for its lifetime; Fluid Compute lets one instance serve many concurrent connections. Active CPU pricing means you're billed while processing messages, not for idle open connections — the same limits and pricing as other Function invocations apply.
+**How it works**: a WebSocket starts as an HTTP `GET` with an `Upgrade` header, so it passes through the same Routing Middleware, rewrites, Firewall rules, and rate limits as any other request. After the upgrade, the connection is pinned to a single function instance for its lifetime; Fluid Compute lets one instance serve many concurrent connections. Active CPU is billed only while code runs, but provisioned memory is billed for as long as a connection keeps the instance open — the same limits and pricing as other Function invocations apply.
 
 ### `ws` (no extra config)
 
@@ -762,14 +762,14 @@ Express, Hono, and Nitro (including Nuxt, via native WebSocket support) serve We
 
 ### Next.js
 
-Next.js doesn't expose an API for handling WebSocket upgrades. Use `experimental_upgradeWebSocket()` from `@vercel/functions` inside a route handler:
+Next.js doesn't expose an API for handling WebSocket upgrades. Use `upgradeWebSocket()` from `@vercel/functions` (3.10.0+) inside a route handler:
 
 ```ts
 // app/api/ws/route.ts
-import { experimental_upgradeWebSocket, type WebSocketData } from '@vercel/functions'
+import { upgradeWebSocket, type WebSocketData } from '@vercel/functions'
 
 export async function GET() {
-  return experimental_upgradeWebSocket((ws) => {
+  return upgradeWebSocket((ws) => {
     ws.on('message', (data: WebSocketData) => ws.send(data))
   })
 }
@@ -800,7 +800,7 @@ connect()
 
 ## Cron Jobs
 
-Schedule function invocations via `vercel.json`:
+Cron Jobs are a legacy feature that Vercel will migrate to [Vercel Schedules](https://vercel.com/docs/schedules) (public beta). Existing `crons` entries keep working:
 
 ```json filename="vercel.json"
 {
@@ -889,8 +889,8 @@ What you **cannot** put here:
 │  ├─ 300–800s → Pro/Enterprise: set `maxDuration` in code or vercel.json
 │  ├─ 800–1800s → Pro/Enterprise extended-duration beta (30 min)
 │  │   ├─ Must be set PER FUNCTION — project defaults above 800s are ignored
-│  │   ├─ Runtimes: nodejs20/22/24.x, Bun 1.x/1.4.x, python3.12/3.13/3.14
-│  │   └─ Blocked if the project uses Secure Compute or Static IPs
+│  │   ├─ Runtimes: nodejs22/24/26.x, Bun 1.x/1.4.x, python3.12/3.13/3.14
+│  │   └─ Not available with BYOC (Secure Compute and Static IPs work)
 │  └─ > 30 min, or must survive crashes/deploys → Vercel Workflow
 ├─ On Hobby? → 300s is both default AND max; no extension exists, upgrade to Pro
 ├─ Client disconnected before the function finished?

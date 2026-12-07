@@ -78,7 +78,7 @@ Lists persistent WAF actions (challenge/deny against a client IP) from the last 
 
 [Custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules) let you define precise traffic policies based on request attributes. Use them to block abusive traffic, rate limit APIs, challenge suspicious requests, redirect legacy paths, or log traffic for monitoring.
 
-Rule changes are staged as drafts — run `vercel firewall publish --yes` to make them live.
+Rule changes are staged as drafts — run `vercel firewall publish` to make them live (see [Agent Usage](#agent-usage) for approval).
 
 ### Viewing rules
 
@@ -107,7 +107,7 @@ vercel firewall rules add "Block bots" \
   --action deny --yes
 
 # JSON — full rule payload, works in scripts and agents
-vercel firewall rules add --json '{"name":"Block bots","conditionGroup":[{"conditions":[{"type":"user_agent","op":"sub","value":"crawler"}]}],"action":{"mitigate":{"action":"deny"}}}' --yes
+vercel firewall rules add --data '{"name":"Block bots","conditionGroup":[{"conditions":[{"type":"user_agent","op":"sub","value":"crawler"}]}],"action":{"mitigate":{"action":"deny"}}}' --yes
 ```
 
 ### Multiple conditions (AND) and OR groups
@@ -130,13 +130,13 @@ vercel firewall rules add "Block methods" \
 ### Editing rules
 
 ```bash
-vercel firewall rules edit "My Rule"                                    # interactive editor
-vercel firewall rules edit "My Rule" --ai "change action to challenge"  # AI (interactive only)
-vercel firewall rules edit "My Rule" --action challenge --yes           # change action
-vercel firewall rules edit "My Rule" --name "New Name" --yes            # rename
-vercel firewall rules edit "My Rule" --enabled --yes                    # enable
-vercel firewall rules edit "My Rule" --disabled --yes                   # disable
-vercel firewall rules edit "My Rule" --condition '{"type":"path","op":"pre","value":"/new"}' --yes  # replace conditions
+vercel firewall rules update "My Rule"                                  # interactive editor
+vercel firewall rules update "My Rule" --ai "change action to challenge"  # AI (interactive only)
+vercel firewall rules update "My Rule" --action challenge --yes           # change action
+vercel firewall rules update "My Rule" --name "New Name" --yes            # rename
+vercel firewall rules update "My Rule" --enable --yes                    # enable
+vercel firewall rules update "My Rule" --no-enable --yes                   # disable
+vercel firewall rules update "My Rule" --condition '{"type":"path","op":"pre","value":"/new"}' --yes  # replace conditions
 ```
 
 ### Managing rules
@@ -144,13 +144,13 @@ vercel firewall rules edit "My Rule" --condition '{"type":"path","op":"pre","val
 ```bash
 vercel firewall rules enable "My Rule"                # enable a disabled rule
 vercel firewall rules disable "My Rule"               # disable without removing
-vercel firewall rules remove "My Rule" --yes          # delete (aliases: rm, delete)
-vercel firewall rules reorder "My Rule" --first --yes # move to highest priority
-vercel firewall rules reorder "My Rule" --last --yes  # move to lowest priority
-vercel firewall rules reorder "My Rule" --position 3 --yes  # move to position (1-based)
+vercel firewall rules remove "My Rule"                # delete (needs approval)
+vercel firewall rules move "My Rule" --first          # move to highest priority
+vercel firewall rules move "My Rule" --last           # move to lowest priority
+vercel firewall rules move "My Rule" --position 3     # move to position (1-based)
 ```
 
-Rules are evaluated in priority order (top to bottom). Use `reorder` to control which rules are checked first.
+Rules are evaluated in priority order (top to bottom). Use `move` to control which rules are checked first.
 
 ### Conditions
 
@@ -243,7 +243,7 @@ vercel firewall rules add "Rate limit API" \
 
 - `--rate-limit-window` — time window in seconds (10–3600)
 - `--rate-limit-requests` — max requests per window (1–10,000,000)
-- `--rate-limit-keys` — what to count by: `ip` (default), `ja4`. `header:<name>` is Enterprise only (repeatable)
+- `--rate-limit-keys` — what to count by: `ip` (default), `ja4`. `header:<name>` needs Enterprise, or Pro with a Priority project (repeatable)
 - `--rate-limit-algo` — algorithm: `fixed_window` (default), `token_bucket` (Enterprise only)
 - `--rate-limit-action` — what happens when a client exceeds the limit: `rate_limit` returns 429 (default), `deny` returns 403, `challenge` shows verification page, `log` logs without blocking
 
@@ -304,17 +304,17 @@ For `--json` mode, the full rule structure:
 
 [IP blocking](https://vercel.com/docs/vercel-firewall/vercel-waf/ip-blocking) lets you block specific IP addresses or CIDR ranges from accessing your project entirely. Use for known malicious IPs, abuse sources, or to restrict access to specific networks.
 
-IP block changes are staged as drafts — run `vercel firewall publish --yes` to make them live.
+IP block changes are staged as drafts — run `vercel firewall publish` to make them live (see [Agent Usage](#agent-usage) for approval).
 
 ```bash
 vercel firewall ip-blocks list                                          # list all blocked IPs
 vercel firewall ip-blocks list --json                                   # JSON output
-vercel firewall ip-blocks block 1.2.3.4 --yes                          # block an IP on all hosts
-vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com --yes  # block CIDR on specific host
-vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123" --yes  # block with a note
-vercel firewall ip-blocks unblock 1.2.3.4 --yes                        # unblock by IP
-vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com --yes # unblock scoped to hostname (when same IP blocked on multiple hosts)
-vercel firewall ip-blocks unblock ip_abc123 --yes                      # unblock by rule ID
+vercel firewall ip-blocks block 1.2.3.4                                # block an IP on all hosts
+vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com        # block CIDR on specific host
+vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123"        # block with a note
+vercel firewall ip-blocks unblock 1.2.3.4                              # unblock by IP
+vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com       # unblock scoped to hostname (when same IP blocked on multiple hosts)
+vercel firewall ip-blocks unblock ip_abc123                            # unblock by rule ID
 ```
 
 ## System Bypass
@@ -364,20 +364,20 @@ Rule and IP block changes are staged as drafts. Use `diff` to review, then `publ
 
 ```bash
 vercel firewall diff                                  # review staged changes
-vercel firewall publish --yes                         # push all draft changes to production
+vercel firewall publish                               # push drafts to production (needs approval)
 vercel firewall discard --yes                         # throw away all draft changes
 ```
 
 ## Agent Usage
 
-- **Pass `--yes`** for commands that prompt for confirmation (rule/IP block mutations, publish, discard)
-- **Publish after staging rules/IP blocks**: `vercel firewall publish --yes`
+- **Pass `--yes`** where help lists it as consent (`rules add`, `rules update`, `discard`)
+- **`publish`, `rules remove`, `rules move`, `ip-blocks block` and `unblock` need a person's approval.** An agent cannot approve them with `--yes`. Show the user the change, and only after they approve it, run the command with `--confirm-name <name>`: the project name for `publish` (team name with `--team-level`), the rule ID for rules, the IP or CIDR for IP blocks. For `publish`, an agent also passes `--effects-digest <digest>` taken from the preview
 - **Use `--json` for structured output**: `vercel firewall rules list --json`, `vercel firewall alerts list --json`, `vercel firewall persistent-actions list --json`
 - Project must be linked first (`vercel link`)
 
 ## Anti-Patterns
 
-- **Forgetting `--yes`** — non-interactive commands fail without it
-- **Not publishing** — rule and IP block changes stay as drafts until `vercel firewall publish --yes`
-- **Using `--ai` for custom rules in scripts/agents** — blocked; use `--json` or `--condition` flags instead
+- **Approving on the user's behalf** — never add `--confirm-name` before the user has seen the change and agreed
+- **Not publishing** — rule and IP block changes stay as drafts until `vercel firewall publish`
+- **Using `--ai` for custom rules in scripts/agents** — blocked; use `--data` or `--condition` flags instead
 - **Broad deny rules** — a deny rule with a loose condition (e.g., path starts with `/`) will block all traffic. Review with `vercel firewall rules inspect` before publishing

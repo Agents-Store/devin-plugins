@@ -4,7 +4,7 @@
 
 ```bash
 vercel project ls                    # list projects
-vercel project ls --filter my-app    # substring search by name
+vercel project ls --query my-app     # substring search by name
 vercel project add my-project        # create project
 vercel project inspect my-app        # inspect project
 vercel project rm my-app             # remove project
@@ -15,7 +15,7 @@ vercel project rm my-app             # remove project
 ```bash
 vercel list                          # list deployments
 vercel list --status READY           # filter by status
-vercel list -m gitBranch=main        # filter by metadata
+vercel list --meta gitBranch=main        # filter by metadata
 vercel inspect <url>                 # deployment details
 vercel remove <name|id>              # remove deployments
 vercel remove my-app --safe          # skip aliased deployments

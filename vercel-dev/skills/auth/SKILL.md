@@ -79,6 +79,7 @@ retrieval:
     - Microsoft Entra ID
     - Vercel KMS
     - signToken
+    - signJWT
   examples:
     - add login to my app
     - protect this route with auth
@@ -192,11 +193,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider>
-      <html lang="en">
-        <body>{children}</body>
-      </html>
-    </ClerkProvider>
+    <html lang="en">
+      <body>
+        <ClerkProvider>{children}</ClerkProvider>
+      </body>
+    </html>
   );
 }
 ```
@@ -348,8 +349,8 @@ Required environment variables:
 
 ```env
 AUTH0_SECRET=<random-secret>
-AUTH0_BASE_URL=http://localhost:3000
-AUTH0_ISSUER_BASE_URL=https://your-tenant.auth0.com
+APP_BASE_URL=http://localhost:3000
+AUTH0_DOMAIN=your-tenant.auth0.com
 AUTH0_CLIENT_ID=<client-id>
 AUTH0_CLIENT_SECRET=<client-secret>
 ```
@@ -402,7 +403,7 @@ Passport protects whole deployments behind your own OIDC identity provider (Okta
 
 ### Vercel KMS (managed signing keys)
 
-KMS signs JWTs and messages with keys that never leave Vercel. Create an issuer in the team's Key Management settings, install `@vercel/kms`, and call `signToken({ issuerId, claims, ttl })` inside a route handler or Server Component; the function's OIDC token authorizes the request automatically. Relying parties verify against the published JWKS at `https://kms.vercel.com/<issuerId>/jwks.json`. Use it instead of storing private signing keys in environment variables. Docs: https://vercel.com/docs/kms
+KMS signs JWTs and messages with keys that never leave Vercel. Create an issuer in the team's Key Management settings, install `@vercel/kms`, and call `signJWT({ issuerId, claims, ttl })` (it returns `{ token, keyId, ... }`; `signToken` is deprecated) inside a route handler or Server Component; the function's OIDC token authorizes the request automatically. Relying parties verify against the published JWKS at `https://kms.vercel.com/<issuerId>/jwks.json`. Use it instead of storing private signing keys in environment variables. Docs: https://vercel.com/docs/kms
 
 ## Decision Matrix
 
@@ -426,7 +427,7 @@ Clerk provides an upgrade CLI that scans your codebase and applies codemods: `np
 - **`ClerkProvider` must be inside `<body>`, not wrapping `<html>`** — the CLI handles this automatically
 - **`@clerk/types` removed** — import types from the SDK's own `/types` entry point, or `@clerk/shared/types` for framework-agnostic code
 - **Redirect props renamed** — `afterSignInUrl`/`afterSignUpUrl`/`redirectUrl` → `fallbackRedirectUrl`/`signUpFallbackRedirectUrl`/`forceRedirectUrl`
-- **Minimum Next.js version: 15.2.3** — Next.js 13 and 14 are no longer supported
+- **Minimum Next.js version: 15.2.8** (16.0.10 on Next.js 16) — Next.js 13 and 14 are no longer supported
 - **Satellite domains** — apps no longer auto-redirect on first visit; set `satelliteAutoSync: true` in middleware and `ClerkProvider` to restore Core 2 behavior
 - **`getToken()` throws `ClerkOfflineError` when offline** — previously returned `null`; still returns `null` when signed out
 

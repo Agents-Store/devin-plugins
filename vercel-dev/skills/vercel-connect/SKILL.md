@@ -167,7 +167,7 @@ vercel connect attach <connector>
 vercel connect token <connector> --subject app
 ```
 
-The CLI also supports `detach`, `update`, `remove`, and `open`. Run `vercel connect <command> --help` before using optional installation, scope, trigger, branch, or custom-environment flags.
+The CLI also supports `detach`, `update`, `delete`, and `open`. Run `vercel connect <command> --help` before using optional installation, scope, trigger, branch, or custom-environment flags.
 
 Use current-project behavior from a Vercel-linked project directory. Creating a connector and attaching it are distinct operations. Connector creation or token authorization may open a browser. Show the returned URL and wait for the person to finish the provider flow. `--yes` permits automatic browser opening; it does not force reauthorization.
 
@@ -372,12 +372,12 @@ genericOAuth({
 
 #### Auth.js: `@vercel/connect/authjs`
 
-Optional peer dependency: `@auth/core`. Use the connector as an `OAuth2Config` provider. Connector UIDs can contain a `/` (e.g. `linear/myagent`), and Auth.js additionally requires an `id`:
+Optional peer dependency: `@auth/core`. Use the connector as an `OAuth2Config` provider. Connector UIDs can contain a `/` (e.g. `linear/myagent`), and Auth.js additionally requires an `id` and a `name`:
 
 ```typescript
 import { connect } from "@vercel/connect/authjs";
 
-const providers = [connect({ id: "linear", connector: "linear/myagent" })];
+const providers = [connect({ id: "linear", name: "Linear", connector: "linear/myagent" })];
 ```
 
 ## Project links, installations, and environments

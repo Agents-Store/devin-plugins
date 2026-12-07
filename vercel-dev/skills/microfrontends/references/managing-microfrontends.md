@@ -25,13 +25,13 @@ If you omit `--group`, the command is interactive and lets you select a group. I
 vercel microfrontends inspect-group
 
 # JSON output for scripting/agents
-vercel mf inspect-group --group="My Group" --format=json
+vercel microfrontends inspect-group --group="My Group" --format=json
 
 # With a custom config filename
-vercel mf inspect-group --group="My Group" --config-file-name=microfrontends.jsonc --format=json
+vercel microfrontends inspect-group --group="My Group" --config-file-name=microfrontends.jsonc --format=json
 ```
 
-> **Tip for agents:** After the user creates a group, run `vercel mf inspect-group --group="<name>" --format=json` to get the project metadata needed to automate the remaining setup (generating `microfrontends.json`, installing `@vercel/microfrontends`, and adding framework integrations).
+> **Tip for agents:** After the user creates a group, run `vercel microfrontends inspect-group --group="<name>" --format=json` to get the project metadata needed to automate the remaining setup (generating `microfrontends.json`, installing `@vercel/microfrontends`, and adding framework integrations).
 
 ## Adding Microfrontends
 
@@ -40,7 +40,7 @@ vercel mf inspect-group --group="My Group" --config-file-name=microfrontends.jso
 ```bash
 vercel microfrontends add-to-group
 # or with flags:
-vercel mf add-to-group --group="My Group" --default-route=/docs
+vercel microfrontends add-to-group --group="My Group" --default-route=/docs
 ```
 
 **Dashboard:** Settings → Microfrontends → find the group → **Add to Group**.
@@ -55,7 +55,7 @@ Changes take effect on the next deployment.
 vercel microfrontends remove-from-group
 ```
 
-After removal, update `microfrontends.json` in the default app to remove the project's entry — the CLI will warn you if it's still referenced but won't block the removal.
+After removal, update `microfrontends.json` in the default app to remove the project's entry — if it is still referenced, the CLI asks for an extra confirmation.
 
 **Dashboard:**
 1. Remove the microfrontend from `microfrontends.json` in the default app
@@ -73,7 +73,7 @@ This action is not reversible. You can delete a group even with projects still i
 ```bash
 vercel microfrontends delete-group
 # or pre-select the group with a flag:
-vercel mf delete-group --group="My Group"
+vercel microfrontends delete-group --group="My Group"
 ```
 
 **Dashboard:** remove all projects from the group first — the option to delete the group then becomes available in **Settings** → **Microfrontends**.

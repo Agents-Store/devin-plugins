@@ -15,7 +15,7 @@ For metadata-oriented investigations, start with:
 ```bash
 # Run from a linked project directory
 vercel env ls --format json
-vercel env ls production --format json
+vercel env ls --environment production --json
 ```
 
 If CLI output does not include required metadata, use `vercel api` after checking available endpoints with `vercel api list`. Do not invent unsupported `env ls` scope/project flags; link or switch scope first when the command requires project context.
@@ -23,15 +23,15 @@ If CLI output does not include required metadata, use `vercel api` after checkin
 ## Managing Env Vars
 
 ```bash
-vercel env add API_KEY production                              # interactive prompt for value
-vercel env add API_KEY production --value "secret" --yes       # non-interactive
-echo "secret" | vercel env add TOKEN production --yes          # pipe value from stdin
-vercel env ls                                                  # list all
-vercel env update API_KEY production --value "new-secret" --yes  # non-interactive update
-vercel env rm API_KEY preview --yes                            # remove from preview
+vercel env add API_KEY --environment production                              # interactive prompt for value
+vercel env add API_KEY --environment production --value "secret" --yes       # non-interactive
+echo "secret" | vercel env add TOKEN --environment production --yes          # pipe value from stdin
+vercel env ls                                                                # list all
+vercel env update API_KEY --environment production --value "new-secret" --yes  # non-interactive update
+vercel env rm API_KEY --environment preview                                  # remove from preview (needs approval)
 ```
 
-Note: `environment` is a **positional argument**, not a flag.
+Pass the environment with `--environment` (Vercel CLI 64.6+) and a Preview branch with `--git-branch`; the bare positional form is deprecated. An agent cannot approve `env rm` with `--yes`: after the user approves, pass `--confirm-name <variable-name>`.
 
 In non-interactive / agent mode, `env add` and `env update` require the value via `--value` or stdin. Without one of these, the command exits with an `action_required` payload asking you to re-run with `--value <value> --yes`.
 

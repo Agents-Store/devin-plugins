@@ -15,9 +15,9 @@ vcr.vercel.com/<team-slug>/<project-slug>/<repository>@sha256:<digest>
 vercel vcr ls                                   # list repositories in the linked project (alias: list)
 vercel vcr ls --project my-app --format json    # list for a specific project as JSON
 vercel vcr inspect my-repository                # show one repository (alias: get)
-vercel vcr add my-repository                    # create a repository (alias: create)
-vercel vcr rm my-repository                     # delete a repository (aliases: remove, delete)
-vercel vcr rm my-repository --yes               # delete without the confirmation prompt
+vercel vcr create my-repository                 # create a repository
+vercel vcr delete my-repository                 # delete a repository
+vercel vcr delete my-repository --yes           # skip the prompt, only after the user approved
 ```
 
 ## Tags
@@ -34,8 +34,8 @@ vercel vcr tag inspect my-app latest                     # show one tag (alias: 
 vercel vcr image ls my-app                          # list images in a repository (alias: images; ls alias: list)
 vercel vcr image ls my-app --untagged --format json # only images with no tags, as JSON
 vercel vcr image inspect my-app img_abc123          # show one image incl. layer history (alias: get)
-vercel vcr image rm my-app img_abc123               # delete an image (aliases: remove, delete)
-vercel vcr image rm my-app img_abc123 --yes         # delete without the confirmation prompt
+vercel vcr image delete my-app img_abc123           # delete an image
+vercel vcr image delete my-app img_abc123 --confirm-name img_abc123   # only after the user approved
 ```
 
 ## Login
@@ -73,6 +73,6 @@ docker pull vcr.vercel.com/team-slug/project-slug/my-repo:latest
 ## JSON and Non-Interactive Behavior
 
 - Every subcommand supports `--format json` (`--format`/`--json` are validated together; conflicting values error).
-- Destructive commands (`vcr rm`, `vcr image rm`) confirm interactively; pass `--yes` to skip.
+- Destructive commands (`vcr delete`, `vcr image delete`) confirm interactively. After the user approves, pass `--yes` to `vcr delete` and `--confirm-name <image-id>` to `vcr image delete` (an agent cannot approve it with `--yes`).
 - Errors are emitted as structured agent/JSON payloads (`{"status":"error","reason":"…","message":"…"}`) with a suggested `next` command, e.g. `MISSING_ARGUMENTS`, `INVALID_ARGUMENTS`, `ENGINE_NOT_FOUND`, `NOT_AUTHORIZED`.
-- List commands paginate with `--limit` and `--cursor` (`-c`); pass the returned cursor to fetch the next page.
+- List commands paginate with `--limit` and `--next`; pass the returned cursor to fetch the next page.

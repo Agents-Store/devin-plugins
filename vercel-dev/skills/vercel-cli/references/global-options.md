@@ -11,12 +11,12 @@ Key flags available on every `vercel` command:
 - `--api URL` — override the API base URL (defaults to the public Vercel API)
 - `--non-interactive` — suppress interactive prompts (auto-set when an agent is detected and stdin is not a TTY)
 
-`--yes` / `-y` is **not** a global flag. It is declared per command on the subset that confirm mutations (`env rm`, `domains rm`, `blob delete-store`, `routes delete`, etc.). Always check the command's help to see whether `--yes` is accepted.
+`--yes` / `-y` is **not** a global flag. It is declared per command on the subset that confirm mutations. Destructive commands such as `env remove`, `domains remove`, `blob delete`, `project delete` and `routes remove` do not accept an agent's `--yes`: they take `--confirm-name <name>`, added only after the user has approved that exact action. Always check the command's help first.
 
 `--non-interactive` is auto-set only when an agent is detected and stdin is not a TTY. Plain CI without agent detection does **not** get this default; pass `--non-interactive` explicitly when scripting. Use `--non-interactive=false` to override the agent default.
 
-Even with `--non-interactive`, commands that perform a confirmed mutation still require `--yes` separately.
+Even with `--non-interactive`, commands that perform a confirmed mutation still require consent separately (`--yes`, or `--confirm-name` where help lists it).
 
-For machine-readable output, prefer `--format json` where a command documents it; the boolean `--json` is deprecated on commands that also support `--format`.
+For machine-readable output, prefer `--json`; `--format json` is the older spelling and still works on commands that had it.
 
 Prefer `VERCEL_TOKEN` env var over `--token` to avoid leaking secrets in shell history.

@@ -81,7 +81,7 @@ vercel firewall diff                      # show unpublished draft changes
 vercel firewall diff --json
 ```
 
-`rules` and `ip-blocks` changes are **staged** as drafts — run `vercel firewall publish --yes` to make them live. `system-bypass`, `attack-mode`, and `system-mitigations` take effect **immediately**.
+`rules` and `ip-blocks` changes are **staged** as drafts — run `vercel firewall publish` to make them live (an agent needs the user's approval, see Best practices). `system-bypass`, `attack-mode`, and `system-mitigations` take effect **immediately**.
 
 ## Custom rules
 
@@ -112,7 +112,7 @@ vercel firewall rules add "Block crawlers" \
   --action deny --yes
 
 # JSON — works in scripts and agents
-vercel firewall rules add --json '{"name":"Block crawlers","conditionGroup":[{"conditions":[{"type":"user_agent","op":"sub","value":"crawler"}]}],"action":{"mitigate":{"action":"deny"}}}' --yes
+vercel firewall rules add --data '{"name":"Block crawlers","conditionGroup":[{"conditions":[{"type":"user_agent","op":"sub","value":"crawler"}]}],"action":{"mitigate":{"action":"deny"}}}' --yes
 ```
 
 ### Multiple conditions (AND) and OR groups
@@ -135,22 +135,22 @@ vercel firewall rules add "Block dangerous methods" \
 ### Edit and manage
 
 ```bash
-vercel firewall rules edit "My Rule" --action challenge --yes      # change action
-vercel firewall rules edit "My Rule" --name "New Name" --yes       # rename
-vercel firewall rules edit "My Rule" --enabled --yes               # enable
-vercel firewall rules edit "My Rule" --disabled --yes              # disable
-vercel firewall rules edit "My Rule" \
+vercel firewall rules update "My Rule" --action challenge --yes      # change action
+vercel firewall rules update "My Rule" --name "New Name" --yes       # rename
+vercel firewall rules update "My Rule" --enable --yes              # enable
+vercel firewall rules update "My Rule" --no-enable --yes             # disable
+vercel firewall rules update "My Rule" \
   --condition '{"type":"path","op":"pre","value":"/new"}' --yes    # replace conditions
 
 vercel firewall rules enable  "My Rule"
 vercel firewall rules disable "My Rule"
-vercel firewall rules remove  "My Rule" --yes                      # aliases: rm, delete
-vercel firewall rules reorder "My Rule" --first  --yes             # move to highest priority
-vercel firewall rules reorder "My Rule" --last   --yes
-vercel firewall rules reorder "My Rule" --position 3 --yes         # 1-based
+vercel firewall rules remove  "My Rule"                            # needs approval
+vercel firewall rules move    "My Rule" --first                    # move to highest priority
+vercel firewall rules move    "My Rule" --last
+vercel firewall rules move    "My Rule" --position 3               # 1-based
 ```
 
-Rules are evaluated in priority order (top to bottom). Reorder to control which rule matches first.
+Rules are evaluated in priority order (top to bottom). Use `move` to control which rule matches first.
 
 NOTE: When using `edit` with `--condition`, it will overwrite all conditions listed in the rule. Make sure to specify all conditions when editing a rule.
 
@@ -208,7 +208,7 @@ vercel firewall rules add "Rate limit API" \
 
 - `--rate-limit-window` — seconds, 10–3600 (over 600 Enterprise only)
 - `--rate-limit-requests` — max per window, 1–10,000,000
-- `--rate-limit-keys` — count by `ip` (default) or `ja4`. `header:<name>` Enterprise only. Repeatable.
+- `--rate-limit-keys` — count by `ip` (default) or `ja4`. `header:<name>` needs Enterprise, or Pro with a Priority project. Repeatable.
 - `--rate-limit-algo` — `fixed_window` (default), `token_bucket` (Enterprise only)
 - `--rate-limit-action` — when limit exceeded: `rate_limit` returns 429 (default), `deny` 403, `challenge`, `log`
 - Counters are **per region** — N regions can collectively exceed your configured limit by ~N×.
@@ -226,12 +226,12 @@ For more sophisticated counting (custom buckets, hashing identifiers from header
 ```bash
 vercel firewall ip-blocks list
 vercel firewall ip-blocks list --json
-vercel firewall ip-blocks block 1.2.3.4 --yes
-vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com --yes   # scoped to a host
-vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123" --yes
-vercel firewall ip-blocks unblock 1.2.3.4 --yes
-vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com --yes     # disambiguate when blocked on multiple hosts
-vercel firewall ip-blocks unblock ip_abc123 --yes                          # by rule ID
+vercel firewall ip-blocks block 1.2.3.4
+vercel firewall ip-blocks block 10.0.0.0/24 --hostname example.com         # scoped to a host
+vercel firewall ip-blocks block 1.2.3.4 --notes "Abuse report #123"
+vercel firewall ip-blocks unblock 1.2.3.4
+vercel firewall ip-blocks unblock 1.2.3.4 --hostname example.com           # disambiguate when blocked on multiple hosts
+vercel firewall ip-blocks unblock ip_abc123                                # by rule ID
 ```
 
 ## System bypass
@@ -275,7 +275,7 @@ vercel firewall system-mitigations resume --yes
 
 ```bash
 vercel firewall diff                      # review staged changes
-vercel firewall publish --yes             # push drafts to production
+vercel firewall publish                   # push drafts to production (needs approval)
 vercel firewall discard --yes             # throw away drafts
 ```
 
@@ -306,7 +306,7 @@ Also available: `vercel firewall status` (config in evaluation order), `vercel f
 
 The firewall sits in front of every request. A misconfigured rule can block real users, kill SEO crawlers, or break checkout. Treat changes like a production database migration: stage, review, and let the user pull the trigger.
 
-- **Roll new rules out in stages, not in one shot.** A new rule's blast radius is unpredictable until real traffic hits it. Walk every meaningful rule through the stages below, asking the user to `vercel firewall publish --yes` between each. Don't skip stages even if a rule "obviously" matches only attackers — common JA4s and user agents collide with real users far more often than they look like they will.
+- **Roll new rules out in stages, not in one shot.** A new rule's blast radius is unpredictable until real traffic hits it. Walk every meaningful rule through the stages below, asking the user to `vercel firewall publish` between each. Don't skip stages even if a rule "obviously" matches only attackers — common JA4s and user agents collide with real users far more often than they look like they will.
   1. **Log everywhere.** Add the rule with `--action log` so it records hits to the Firewall dashboard but blocks nothing.
 
      ```bash
@@ -326,7 +326,7 @@ The firewall sits in front of every request. A misconfigured rule can block real
   3. **Block in preview first.** Edit the rule to `deny` (or `challenge`) and add an `environment = preview` condition so production stays in log mode. This lets the user hit a preview deployment and confirm the block fires correctly without exposing real users:
 
      ```bash
-     vercel firewall rules edit "Block exploit probes" \
+     vercel firewall rules update "Block exploit probes" \
        --action deny \
        --condition '{"type":"path","op":"inc","value":["/wp-admin","/.env","/.git/config","/phpmyadmin"]}' \
        --condition '{"type":"environment","op":"eq","value":"preview"}' \
@@ -335,16 +335,16 @@ The firewall sits in front of every request. A misconfigured rule can block real
 
      Have the user publish, then test the affected paths in a preview URL. Re-check the dashboard URL filtered by rule ID to see the blocks land.
 
-  4. **Block in production.** Once the user is satisfied with the production log data, edit to `deny` / `challenge` and have them publish. Keep the dashboard URL handy for the first 24h in case you need to roll back with `--action log` or `rules disable`.
+  4. **Block in production.** Once the user is satisfied with the production log data, update to `deny` / `challenge` and have them publish. Keep the dashboard URL handy for the first 24h in case you need to roll back with `--action log` or `rules disable`.
 
-- **Stage drafts; let the user publish.** Mutating commands (`rules add/edit/enable/disable/remove/reorder`, `ip-blocks block/unblock`) only stage. Run `vercel firewall diff` to show what will change, then **ask the user to run `vercel firewall publish --yes` themselves** — don't push to production on their behalf. Use `discard --yes` only if the user asks to abandon staged changes.
+- **Stage drafts; let the user publish.** Mutating commands (`rules add/update/enable/disable/remove/move`, `ip-blocks block/unblock`) only stage. Run `vercel firewall diff` to show what will change, then **ask the user to run `vercel firewall publish` themselves** — don't push to production on their behalf. An agent cannot approve `publish`, `rules remove`, `rules move` or `ip-blocks block/unblock` with `--yes`: they take `--confirm-name <name>` (and `publish` also `--effects-digest <digest>` from its preview), which you add only after the user has seen the change and explicitly approved it. Use `discard --yes` only if the user asks to abandon staged changes.
 
 - **Don't run commands the CLI blocks for agents.** Surface what the user needs to do instead:
-  - `vercel firewall rules add --ai "..."` and `vercel firewall rules add` (wizard) — TTY-only. Use `--condition` flags or `--json`.
+  - `vercel firewall rules add --ai "..."` and `vercel firewall rules add` (wizard) — TTY-only. Use `--condition` flags or `--data`.
   - `vercel firewall attack-mode enable` — requires explicit interactive confirmation; have the user run it.
   - `vercel firewall system-mitigations pause` — pauses platform DDoS protection across the project; have the user run it and resume ASAP.
 
-- **Inspect before recommending publish.** A `deny` with a loose condition (e.g., `path` starts with `/`) blocks the entire site. Always `vercel firewall rules inspect "Name" --expand` and `vercel firewall diff` before handing the publish step to the user.
+- **Inspect before recommending publish.** A `deny` with a loose condition (e.g., `path` starts with `/`) blocks the entire site. Always `vercel firewall rules inspect "Name"` and `vercel firewall diff` before handing the publish step to the user.
 
 - **Tune rate limits gently.** Start with a generous `--rate-limit-requests` (5–10× the expected legitimate rate) and `--rate-limit-action log`. After the user reviews dashboard data, tighten the limit and switch the action to `rate_limit`, `challenge`, or `deny`.
 

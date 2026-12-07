@@ -18,8 +18,8 @@ Use `--branch <branch>` or `--all-branches` to set branch scope explicitly. Othe
 ## Reply and update threads
 
 ```bash
-vercel comments reply <thread> -m 'Fixed in **main**.'
-vercel comments resolve <thread> -m 'Fixed in the latest deployment.'
+vercel comments reply <thread> --message 'Fixed in **main**.'
+vercel comments resolve <thread> --message 'Fixed in the latest deployment.'
 vercel comments resolve <thread-1> <thread-2> --yes
 vercel comments reopen <thread> --yes
 ```
@@ -33,7 +33,7 @@ vercel comments reopen <thread> --yes
 Inspect a thread to find its message IDs before editing or deleting a message.
 
 ```bash
-vercel comments edit <thread> <message-id> -m 'Updated wording'
+vercel comments update <thread> <message-id> --message 'Updated wording'
 vercel comments delete <thread> <message-id> --yes
 ```
 

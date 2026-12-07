@@ -127,8 +127,8 @@ vercel inspect <deployment-url>
 vercel ls
 
 # View logs for a deployment
-vercel logs <deployment-url>
-vercel logs <deployment-url> --follow
+vercel logs --deployment <url>
+vercel logs requests --since 1h
 ```
 
 ## CI/CD Integration
@@ -296,7 +296,7 @@ For production deploys, also include:
 
 ```
 ### Post-Deploy Observability
-- **Error scan**: <N errors found / clean> (scanned via vercel logs --level error --since 1h)
+- **Error scan**: <N errors found / clean> (via vercel logs --query level:error --since 1h)
 - **Drains**: <N configured / none>
 - **Monitoring**: <active / gaps identified>
 ```
@@ -310,7 +310,7 @@ Based on the deployment outcome:
 - **Build error** → "Check the build logs above. Common fixes: verify `build` script in package.json, check for missing env vars with `/env list`, ensure dependencies are installed."
 - **Missing env vars** → "Run `/env pull` to sync environment variables locally, or `/env list` to review what's configured on Vercel."
 - **Monorepo issues** → "Set the Root Directory in Project Settings to the app's folder; `vercel.json` has no `rootDirectory` key."
-- **Post-deploy errors detected** → "Review errors above. Check `vercel logs <url> --level error` for details. If drains are configured, correlate with external monitoring."
+- **Post-deploy errors detected** → "Review errors above. Check `vercel logs --query level:error`. If drains are configured, correlate with external monitoring."
 - **No monitoring configured** → "Set up drains or install an error tracking integration before the next production deploy. Run `/status` for a full observability diagnostic."
 
 ## Official Documentation

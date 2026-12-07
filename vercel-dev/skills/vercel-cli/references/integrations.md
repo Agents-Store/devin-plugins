@@ -33,7 +33,7 @@ vercel integration categories --json                   # machine-readable
 # Step 2: filter discover by category
 vercel integration discover --category storage
 vercel integration discover --category monitoring
-vercel integration discover -c ai                      # shorthand
+vercel integration discover --category ai             # by category
 vercel integration discover <query> --category <slug>  # combine substring + filter
 
 # Specific integration by name (substring across slug/name/description)
@@ -59,7 +59,7 @@ vercel integration accept-terms neon --format=json
 
 ## Listing Installations
 
-`installations` lists every marketplace integration installation on the team (account scope). Useful for finding installation/configuration IDs needed by `update` and `add --installation-id`.
+`installations` lists every marketplace integration installation on the team (account scope). Useful for finding installation/configuration IDs needed by `update` and `add --installation`.
 
 ```bash
 vercel integration installations                          # all installations on the team
@@ -95,15 +95,14 @@ Defaults to all environments (production, preview, development).
 Some integrations require configuration during provisioning (e.g., region, database version):
 
 ```bash
-vercel integration add <slug> -m region=us-east-1
-vercel integration add <slug> -m region=us-east-1 -m version=16
+vercel integration add <slug> --meta region=us-east-1
+vercel integration add <slug> --meta region=us-east-1 --meta version=16
 ```
 
 ### Plans
 
 ```bash
-vercel integration add <slug> --plan <plan-id>         # specific billing plan
-vercel integration add <slug> -p <plan-id>             # shorthand
+vercel integration add <slug> --billing-plan <plan-id>   # specific billing plan
 ```
 
 ### Other Flags
@@ -112,7 +111,7 @@ vercel integration add <slug> -p <plan-id>             # shorthand
 vercel integration add <slug> --no-connect             # skip connecting to project (also skips env pull)
 vercel integration add <slug> --no-env-pull            # skip env pull only
 vercel integration add <slug> --prefix NEON2_          # prefix env var names (e.g., NEON2_DATABASE_URL)
-vercel integration add <slug> --installation-id <id>   # use specific installation (multi-installation)
+vercel integration add <slug> --installation <id>      # use specific installation (multi-installation)
 vercel integration add <slug> --format=json            # output as JSON
 ```
 
@@ -123,7 +122,7 @@ Alias: `vercel integration ls`
 ```bash
 vercel integration list                                # resources for linked project
 vercel integration list --all                          # all resources across the team
-vercel integration list -i <slug>                      # filter by integration
+vercel integration list --integration <slug>                      # filter by integration
 vercel integration list <project>                      # resources for a specific project
 vercel integration list --format=json                  # as JSON
 ```
@@ -192,14 +191,14 @@ This runs automatically after `vercel integration add` (unless `--no-env-pull`).
 ```bash
 vercel integration update <integration> --projects all                                  # grant all team projects access
 vercel integration update neon --projects prj_abc --projects prj_def                    # limit to specific projects
-vercel integration update acme --plan pro                                               # change billing plan
-vercel integration update neon --installation-id icfg_xxx --projects all                # select an installation when several exist
-vercel integration update acme --plan pro --authorization-id auth_xxx                   # provide billing authorization
+vercel integration update acme --billing-plan pro                                       # change billing plan
+vercel integration update neon --installation icfg_xxx --projects all                # select an installation when several exist
+vercel integration update acme --billing-plan pro --authorization auth_xxx                   # provide billing authorization
 vercel integration update neon --projects all --format=json                             # JSON output
 vercel integration update neon --projects all --non-interactive                         # JSON-on-stdout success/error
 ```
 
-Use `vercel integration installations` to find the right `--installation-id` when multiple marketplace installations exist for the same integration.
+Use `vercel integration installations` to find the right `--installation` value when multiple marketplace installations exist for the same integration.
 
 ## Removing Resources
 
@@ -223,7 +222,7 @@ vercel integration remove <slug> --yes                 # skip confirmation
 ### Cleanup Workflow
 
 ```bash
-vercel integration list --all -i <slug>                # find all resources
+vercel integration list --all --integration <slug>                # find all resources
 vercel ir remove <resource-1> --disconnect-all --yes   # delete each resource
 vercel ir remove <resource-2> --disconnect-all --yes
 vercel integration remove <slug> --yes                 # then uninstall

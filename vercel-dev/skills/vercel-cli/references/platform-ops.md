@@ -1,6 +1,6 @@
 # Platform Operations
 
-Use these commands for account, billing, alerting, and CLI-level operations. Prefer `--format json` where supported for automation.
+Use these commands for account, billing, alerting, and CLI-level operations. Prefer `--json` where supported for automation.
 
 ## Alerts
 
@@ -11,15 +11,14 @@ vercel alerts --type usage_anomaly --type error_anomaly
 vercel alerts inspect <group-id> --format json
 ```
 
-Alert rules live under `vercel alerts rules`; inspect `vercel alerts rules --help` before creating or changing rules.
+Alert rules live under `vercel monitors` (formerly `vercel alerts rules`); inspect `vercel monitors --help` before creating or changing rules.
 
-## Usage, Contracts, and Purchases
+## Usage and Purchases
 
 ```bash
-vercel usage --help
-vercel usage --from 2026-05-01 --to 2026-05-08 --breakdown daily
-vercel usage --group-by project --format json
-vercel contract
+vercel billing usage --help
+vercel billing usage --since 2026-11-01 --until 2026-11-30
+vercel billing usage --since 7d --json
 vercel buy --help
 ```
 
@@ -28,9 +27,9 @@ Billing and purchase commands can change paid account state. Get explicit user c
 ## Tokens
 
 ```bash
-vercel tokens ls --format json
-vercel tokens add "CI deploy" --format json
-vercel tokens rm <token-id>
+vercel tokens list --json
+vercel tokens create "CI deploy" --json
+vercel tokens revoke <token-id>
 ```
 
 Prefer `VERCEL_TOKEN` for automation. Do not print token values unless the user explicitly needs them and understands the exposure.

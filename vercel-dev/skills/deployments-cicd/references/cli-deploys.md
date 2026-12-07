@@ -60,24 +60,24 @@ const nextConfig: NextConfig = {
 
 **Symptom:** Build fails with `TypeError: Invalid URL` or similar — env vars like `NEXT_PUBLIC_*` are `undefined` during build.
 
-**Root cause:** The Preview environment has no value for them. Vercel CLI 62.2.0 takes `vercel env add name [environment] [--git-branch <NAME>] [--value <VALUE>] [--yes]`, so a Git branch is not required (read from `vercel env add --help`, not re-run on a project without Git integration). If `vercel env add ... preview` still fails on your CLI, use the `-b`/`-e` fallback below.
+**Root cause:** The Preview environment has no value for them. Vercel CLI 68.6.0 takes `vercel env add <name> --environment <env> [--git-branch <BRANCH>] [--value <VALUE>] [--yes]`, so a Git branch is not required (read from the `vercel env add` help, not re-run on a project without Git integration). The positional environment of older versions is deprecated. If `vercel env add ... --environment preview` still fails on your CLI, use the `--build-env`/`--env` fallback below.
 
 **Fix:** Add the variables to Preview non-interactively:
 ```bash
-vercel env add NEXT_PUBLIC_DIRECTUS_URL preview --value "$NEXT_PUBLIC_DIRECTUS_URL" --yes
+vercel env add NEXT_PUBLIC_DIRECTUS_URL --environment preview --value "$NEXT_PUBLIC_DIRECTUS_URL" --yes
 ```
 `--value` is visible in the process list and shell history; for secrets pipe the value on stdin instead of passing `--value`.
 
 **Fallback (nothing stored):** Pass env vars directly during deploy:
 ```bash
 source .env.local && vercel deploy \
-  -b NEXT_PUBLIC_DIRECTUS_URL="$NEXT_PUBLIC_DIRECTUS_URL" \
-  -b DIRECTUS_ADMIN_TOKEN="$DIRECTUS_ADMIN_TOKEN" \
-  -e NEXT_PUBLIC_DIRECTUS_URL="$NEXT_PUBLIC_DIRECTUS_URL" \
-  -e DIRECTUS_ADMIN_TOKEN="$DIRECTUS_ADMIN_TOKEN"
+  --build-env NEXT_PUBLIC_DIRECTUS_URL="$NEXT_PUBLIC_DIRECTUS_URL" \
+  --build-env DIRECTUS_ADMIN_TOKEN="$DIRECTUS_ADMIN_TOKEN" \
+  --env NEXT_PUBLIC_DIRECTUS_URL="$NEXT_PUBLIC_DIRECTUS_URL" \
+  --env DIRECTUS_ADMIN_TOKEN="$DIRECTUS_ADMIN_TOKEN"
 ```
 
-Use `-b` for build-time vars and `-e` for runtime vars. `NEXT_PUBLIC_*` vars need both.
+Use `--build-env` for build-time vars and `--env` for runtime vars (the short forms `-b` and `-e` are deprecated; `-e` now means `--environment` elsewhere). `NEXT_PUBLIC_*` vars need both.
 
 ## Deploy Hooks (CMS / External Trigger Rebuilds)
 

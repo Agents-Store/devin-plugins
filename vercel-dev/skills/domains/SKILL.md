@@ -110,9 +110,9 @@ Use existing authorization for the exact domain, term, price, and renewal prefer
 | Register a domain | `vercel domains buy example.com` |
 | Transfer from another registrar | `vercel domains transfer-in example.com` |
 | Renew registration | `vercel domains renew example.com` |
-| Enable or disable automatic renewal | `vercel domains auto-renew example.com on` / `off` |
+| Enable or disable automatic renewal | `vercel domains auto-renew enable example.com` / `disable` |
 
-Purchase, transfer, and renewal flows may require interactive input. JSON output does not bypass renewal's charge confirmation. For an authorized noninteractive operation, use the Registrar API with the required payload instead of inventing CLI flags. Moving between Vercel teams uses `domains move`, not `transfer-in`.
+Purchase, transfer, and renewal flows may require interactive input. JSON output does not bypass the charge confirmation. `buy` and `renew` also run without a terminal (CLI 63.1+): without `--amount` they charge nothing and return the price, the paying team and the exact command; run that command only after the user approves the price. Moving between Vercel teams uses `domains move`, not `transfer-in`.
 
 ## Registrar API
 

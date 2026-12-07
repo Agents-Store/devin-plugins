@@ -10,7 +10,7 @@ vercel blob get <url-or-pathname> --access public                      # downloa
 vercel blob get <url-or-pathname> --access private --output ./out.bin  # save to file
 vercel blob list                                                       # list blobs
 vercel blob list --prefix images/                                      # filter by prefix
-vercel blob del <url-or-pathname>                                      # delete
+vercel blob delete <url-or-pathname>                                   # delete (needs approval)
 vercel blob copy <from-url> <to-pathname> --access public              # copy
 ```
 
@@ -21,14 +21,14 @@ vercel blob copy <from-url> <to-pathname> --access public              # copy
 `vercel blob` reads credentials from **local sources only**. It does not look up the linked project's connected store at runtime — even in a linked project, running a `blob` command without local credentials fails with `No Vercel Blob credentials found`. Resolution order (`getBlobRWToken` in `util/blob/token.ts`):
 
 1. `--rw-token <token>` flag — read/write token.
-2. `--oidc-token <token>` + `--store-id <id>` flags — must be passed together; `--store-id` accepts the ID with or without the `store_` prefix.
+2. `--oidc-token <token>` + `--store <id>` flags — must be passed together; `--store` accepts the ID with or without the `store_` prefix.
 3. `BLOB_READ_WRITE_TOKEN` env var, **or** `VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID` env vars (process env).
 4. The same variables loaded from `.env.local` in the current working directory.
 5. Otherwise: error.
 
 ```bash
 vercel blob put ./image.png --access public --rw-token "$BLOB_READ_WRITE_TOKEN"
-vercel blob put ./image.png --access public --oidc-token "$VERCEL_OIDC_TOKEN" --store-id store_abc123
+vercel blob put ./image.png --access public --oidc-token "$VERCEL_OIDC_TOKEN" --store store_abc123
 ```
 
 To use a linked project's Blob store without an explicit token, link the project and pull the credentials into `.env.local` first:
@@ -50,7 +50,7 @@ Every `vercel blob` command needs credentials for **one specific store**. There 
 
 Resolution order (first match wins):
 
-1. **Explicit flags.** `--rw-token <token>`, or `--oidc-token <jwt> --store-id <store_…>`. The two OIDC flags must be passed **together** — passing only one is an error, not a fallback to the RW token.
+1. **Explicit flags.** `--rw-token <token>`, or `--oidc-token <jwt> --store <store_…>`. The two OIDC flags must be passed **together** — passing only one is an error, not a fallback to the RW token.
 2. **Environment** (`process.env`, then `.env.local`). In each source: if exactly one of `VERCEL_OIDC_TOKEN` / `BLOB_STORE_ID` is set it's a hard error (partial OIDC config is never silently downgraded); if both are set → OIDC; else if `BLOB_READ_WRITE_TOKEN` is set → RW token.
 3. **Linked project.** Run `vercel link` (or `vercel env pull`) in a folder linked to a project that has a Blob store connected, and the credentials are pulled into `.env.local` for you.
 
@@ -58,7 +58,7 @@ Resolution order (first match wins):
 # Non-interactive / CI — prefer the read-write token
 BLOB_READ_WRITE_TOKEN=vercel_blob_rw_… vercel blob list
 
-# OIDC — store id comes from BLOB_STORE_ID, no --store-id flag needed
+# OIDC — store id comes from BLOB_STORE_ID, no --store flag needed
 VERCEL_OIDC_TOKEN=… BLOB_STORE_ID=store_… vercel blob list
 ```
 
@@ -69,8 +69,8 @@ VERCEL_OIDC_TOKEN=… BLOB_STORE_ID=store_… vercel blob list
 ```bash
 vercel blob create-store my-store --access private                    # create a new store
 vercel blob get-store <store-id>                                      # show store details
-vercel blob delete-store <store-id> --yes                             # remove a store
-vercel blob empty-store --yes                                         # delete all blobs in the selected store
+vercel blob delete-store <store-id>                                   # remove a store (a person runs it)
+vercel blob empty-store                                               # delete all blobs in the selected store (needs approval)
 vercel blob list-stores --all --json                                  # list every team store as JSON
 vercel blob list-stores --no-projects                                 # hide the Projects column in table output
 ```
@@ -82,13 +82,15 @@ vercel blob list-stores --no-projects                                 # hide the
 In this mode a command never blocks on input. Anything it would otherwise prompt for becomes a fail-fast, structured JSON error on stdout (`{"status":"error","reason":"…","message":"…"}`, usually with a suggested `next` command) and a non-zero exit — it neither hangs nor silently guesses:
 
 - **`reason: "missing_arguments"`** — a required value that is normally prompted is absent. E.g. `create-store` without a name or `--access`, or `get-store` / `delete-store` without a store id. Pass the value as an argument/flag instead.
-- **`reason: "confirmation_required"`** — an action needs explicit consent: the destructive `delete-store` and `empty-store`, and `create-store` when it would link the new store to the current project. Pass `--yes` to confirm up front (or `--environment` to choose link targets for `create-store`).
+- **`reason: "confirmation_required"`** — an action needs explicit consent: `create-store` when it would link the new store to the current project. Pass `--yes` to confirm up front (or `--environment` to choose link targets for `create-store`).
 
-`--yes` and `--non-interactive` are **independent**: `--non-interactive` suppresses prompts but never implies consent, so the commands above still require `--yes`. `--yes` is declared per command (only the ones that confirm a mutation); `--non-interactive` is global. Read-only/idempotent commands (`list`, `get`, `list-stores`) just run — `list-stores` skips its interactive store picker rather than prompting — and `del` deletes immediately with no confirmation.
+`--yes` and `--non-interactive` are **independent**: `--non-interactive` suppresses prompts but never implies consent, so the commands above still require consent. `--yes` is declared per command (only the ones that confirm a mutation); `--non-interactive` is global. Read-only/idempotent commands (`list`, `get`, `list-stores`) just run — `list-stores` skips its interactive store picker rather than prompting.
+
+Destructive commands need a person's approval, and an agent cannot give it with `--yes`. `delete` and `empty-store` take `--confirm-name` (each blob as passed; the store ID): show the user what will be lost and add it only after they approve. `delete-store` has no confirmation flag: ask the user to run it in a terminal.
 
 ```bash
-# Agent / CI: supply every required value as a flag, and --yes for destructive ops
+# Agent / CI: supply every required value as a flag
 vercel blob create-store my-store --access private --yes   # --yes also links to the current project
-vercel blob delete-store <store-id> --yes
-vercel blob empty-store --yes
+# Only after the user approved this exact deletion
+vercel blob empty-store --confirm-name <store-id>
 ```

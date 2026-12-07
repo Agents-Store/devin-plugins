@@ -17,7 +17,7 @@ vercel flags evaluations <flag>   # evaluation metrics
 vercel flags set <flag>           # serve one variant (all kinds)
 vercel flags enable <flag>        # boolean shortcut for true
 vercel flags disable <flag>       # boolean shortcut for false
-vercel flags use-targeting <flag> # enable targeting for an environment
+vercel flags targeting enable <flag> # serve targets and rules again
 
 # Targeting
 vercel flags split <flag>         # weighted traffic split across variants
@@ -43,7 +43,7 @@ vercel flags open [flag]          # open the dashboard
 
 - Flags commands need a linked project. Confirm the target with `vercel project inspect --non-interactive` first (see `SKILL.md`).
 - Use `--json` where a subcommand offers it and parse only stdout.
-- Commands that ask for confirmation (`archive`, `unarchive`, `rm`, `sdk-keys rm`, and others that list `--yes` in `--help`) need `--yes` in non-interactive runs.
+- Commands that ask for confirmation need consent in non-interactive runs. `unarchive` and others that list `--yes` as consent take it. `archive`, `delete` (`rm`) and `sdk-keys revoke` cannot be approved by an agent with `--yes`: show the impact, and only after the user approves pass `--confirm-name` with the name that `--help` asks for.
 
 ## Flags SDK Skill
 

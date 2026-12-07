@@ -1,6 +1,6 @@
 # Experimental Services
 
-The [Experimental Services docs](https://vercel.com/docs/services/experimental) describe `experimentalServices` as the earlier configuration model: new projects use `services`, and `experimentalServices` remains available while you migrate. A project on it has an `experimentalServices` key in `vercel.json`, with entries that use `entrypoint` and `routePrefix`:
+The [Experimental Services docs](https://vercel.com/docs/services/experimental) describe `experimentalServices` as the earlier configuration model: new projects use `services`, and `experimentalServices` remains available only to older projects while they migrate: Vercel rejects it in projects created on or after July 6, 2026. A project on it has an `experimentalServices` key in `vercel.json`, with entries that use `entrypoint` and `routePrefix`:
 
 ```json filename="vercel.json"
 {

@@ -107,29 +107,29 @@ vercel routes add "Auth Required" \
 
 ```bash
 # AI — describe the changes
-vercel routes edit "My Route" --ai "Add CORS headers and change to 308 redirect"
+vercel routes update "My Route" --ai "Add CORS headers and change to 308 redirect"
 
 # Interactive — choose which fields to modify
-vercel routes edit "My Route"
+vercel routes update "My Route"
 
 # Change specific fields
-vercel routes edit "My Route" --dest "https://new-api.example.com/:path*" --yes
-vercel routes edit "My Route" --action redirect --dest "/new" --status 301 --yes
-vercel routes edit "My Route" --name "New Name" --yes
+vercel routes update "My Route" --dest "https://new-api.example.com/:path*" --yes
+vercel routes update "My Route" --action redirect --dest "/new" --status 301 --yes
+vercel routes update "My Route" --name "New Name" --yes
 ```
 
 ## Managing Routing Rules
 
-Use `vercel routes list` or `inspect` to find routing rule names and IDs.
+Use `vercel routes list` or `inspect` to find routing rule names and IDs. An agent cannot approve `routes remove` or `routes move` with `--yes`: after the user approves, pass `--confirm-name <route-id>`.
 
 ```bash
 vercel routes enable "My Route"           # enable a disabled routing rule
 vercel routes disable "My Route"          # disable without removing
-vercel routes delete "My Route"           # delete a routing rule
-vercel routes reorder "My Route" --position start           # move to top
-vercel routes reorder "My Route" --position end             # move to bottom
-vercel routes reorder "My Route" --position after:<id>      # move after another
-vercel routes reorder "My Route" --position before:<id>     # move before another
+vercel routes remove "My Route"           # delete a routing rule (needs approval)
+vercel routes move "My Route" --position start           # move to top
+vercel routes move "My Route" --position end             # move to bottom
+vercel routes move "My Route" --position after:<id>      # move after another
+vercel routes move "My Route" --position before:<id>     # move before another
 ```
 
 ## Publishing & Versioning

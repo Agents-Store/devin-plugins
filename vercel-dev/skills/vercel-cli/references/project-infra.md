@@ -26,8 +26,9 @@ vercel crons run /api/cron
 
 ```bash
 vercel deploy-hooks ls --format json
-vercel deploy-hooks create cms-rebuild --ref main
-vercel deploy-hooks rm <hook-id> --yes
+vercel deploy-hooks create cms-rebuild --git-branch main
+vercel deploy-hooks delete <hook-id>                            # needs approval
+vercel deploy-hooks delete <hook-id> --confirm-name <hook-id>   # only after the user approved
 ```
 
 Deploy hook URLs can trigger deployments. Treat them as secrets when presenting output.
@@ -42,16 +43,16 @@ vercel git disconnect --yes
 
 Verify the linked project and scope before changing Git connections.
 
-## Edge Config
+## Global Config (formerly Edge Config)
 
 ```bash
-vercel edge-config ls --format json
-vercel edge-config add flags --items '{"enabled":true}' --format json
-vercel edge-config get flags --format json
-vercel edge-config items flags --format json
-vercel edge-config update flags --patch '{"items":[{"operation":"upsert","key":"enabled","value":false}]}' --format json
-vercel edge-config tokens flags --add read-only --format json
-vercel edge-config rm flags --yes
+vercel global-config list --json
+vercel global-config create flags --items '{"enabled":true}' --json
+vercel global-config inspect flags --json
+vercel global-config items flags --json
+vercel global-config update flags --patch '{"items":[{"operation":"upsert","key":"enabled","value":false}]}' --json
+vercel global-config tokens flags --add read-only --json
+vercel global-config delete flags --yes    # only after the user approved
 ```
 
 Token values and config contents may be sensitive. Avoid broad dumps unless needed.
@@ -72,24 +73,24 @@ Routing and redirect changes have separate command groups. Route changes are sta
 ## Custom Environments
 
 ```bash
-vercel target ls --format json
+vercel environments list --json
 vercel buy addon customEnvironment 2 --project my-app --yes
 vercel buy addon customEnvironment 0 --project my-app --yes
 vercel pull --environment=<target>
-vercel --target=<target>
+vercel --environment=<target>
 ```
 
-`vercel target` lists custom environments for the linked project. `vercel buy addon customEnvironment` updates purchased custom environment capacity for a project via `POST /v1/projects/custom-environments/settings`. Quantity is in packs; each pack adds 5 environments. Use `--project` when the target project is not linked in the current directory. Set quantity to `0` to remove purchased capacity. Aliases include `custom-environment` and `custom-environments`. `deploy` and `build` accept `--target`; `pull` accepts `--environment` (not `--target`).
+`vercel environments` (formerly `vercel target`) lists custom environments for the linked project. `vercel buy addon customEnvironment` updates purchased custom environment capacity for a project via `POST /v1/projects/custom-environments/settings`. Quantity is in packs; each pack adds 5 environments. Use `--project` when the target project is not linked in the current directory. Set quantity to `0` to remove purchased capacity. Aliases include `custom-environment` and `custom-environments`. `deploy`, `build` and `pull` accept `--environment`.
 
 ## Rolling Releases
 
 ```bash
-vercel rr configure --enable --advancement-type=automatic --stage=10,5m --stage=50,10m
-vercel rr start --dpl=<deployment-url> --yes
-vercel rr fetch
-vercel rr approve --currentStageIndex=0 --dpl=<deployment-id>
-vercel rr abort --dpl=<deployment-id>
-vercel rr complete --dpl=<deployment-id>
+vercel rolling-release update --enable --advancement-type=automatic --stage=10,5m --stage=50,10m
+vercel rolling-release start --deployment=<deployment-url> --yes
+vercel rolling-release inspect
+vercel rolling-release approve --currentStageIndex=0 --deployment=<deployment-id>
+vercel rolling-release abort --deployment=<deployment-id>
+vercel rolling-release complete --deployment=<deployment-id>
 ```
 
-There is no `vercel rr status` command; use `vercel rr fetch` for current details.
+There is no `vercel rolling-release status` command; use `vercel rolling-release inspect` for current details.

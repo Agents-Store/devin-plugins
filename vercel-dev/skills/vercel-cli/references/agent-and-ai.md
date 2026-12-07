@@ -39,7 +39,7 @@ vercel skills --json
 
 ```bash
 vercel ai-gateway api-keys create
-vercel ai-gateway api-keys create --name my-key --budget 500 --refresh-period monthly
+vercel ai-gateway api-keys create --name my-key --amount 500 --refresh-period monthly
 vercel ai-gateway api-keys create --include-byok
 
 vercel ai-gateway rules ls
