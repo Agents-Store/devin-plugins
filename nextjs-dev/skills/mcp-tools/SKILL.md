@@ -5,7 +5,7 @@ description: Next.js DevTools MCP server tools and integration patterns. This sk
 
 # Next.js DevTools MCP
 
-`next-devtools-mcp` (current version 0.4.0) is Vercel's official MCP server for Next.js development. It is a **thin connector**: it discovers running Next.js 16+ dev servers and proxies their built-in MCP endpoint at `/_next/mcp`, plus provides two gateways — one to version-matched documentation, one to browser automation. As of 0.4.0 the server exposes exactly four tools: `nextjs_index`, `nextjs_call`, `nextjs_docs`, and `browser_eval`.
+`next-devtools-mcp` (current version 0.4.2) is Vercel's official MCP server for Next.js development. It is a **thin connector**: it discovers running Next.js 16+ dev servers and proxies their built-in MCP endpoint at `/_next/mcp`, plus provides two gateways — one to version-matched documentation, one to browser automation. As of 0.4.0 the server exposes exactly four tools: `nextjs_index`, `nextjs_call`, `nextjs_docs`, and `browser_eval`.
 
 ## Setup
 
@@ -76,7 +76,7 @@ Execute a specific tool on a running Next.js dev server.
 
 A **gateway** to version-accurate Next.js documentation. It no longer takes search/get parameters — instead it points the agent at the docs bundled with the installed Next.js version at `node_modules/next/dist/docs/`, which the agent then reads directly as files.
 
-Since Next.js 16.3, `next dev` also auto-writes a version-matched AGENTS.md block pointing at these bundled docs (see `/docs/app/guides/ai-agents`), so agents get correct documentation with zero setup.
+`next dev` also writes a version-matched AGENTS.md block pointing at these bundled docs (since 16.3; since 16.5 on every start, agent detected or not — see `/docs/app/guides/ai-agents`), so agents get correct documentation with zero setup.
 
 ### `browser_eval`
 
@@ -92,7 +92,7 @@ Use for:
 
 ## First-party Next.js Agent Skills (16.3)
 
-Next.js 16.3 retired the old knowledge-only skills (the bundled docs now do that job) and ships workflow skills (six as of 16.4), installed with `npx skills add vercel/next.js --skill <name>`:
+Next.js 16.3 retired the old knowledge-only skills (the bundled docs now do that job) and ships workflow skills (seven as of 16.5), installed with `npx skills add vercel/next.js --skill <name>`:
 
 | Skill | Use for |
 |-------|---------|
@@ -102,10 +102,11 @@ Next.js 16.3 retired the old knowledge-only skills (the bundled docs now do that
 | `next-partial-prefetching-adoption` | Enables Partial Prefetching and works through links until each reuses a shared loading shell |
 | `next-partial-prefetching-optimizer` | Takes a target navigation and works toward the UI you want ready before the click |
 | `next-bundle-optimizer` (16.4, experimental) | Uses the Turbopack bundle analyzer to find and reduce large client-side bundles |
+| `next-performance` (16.5) | Diagnoses whether a slowdown is in the App Router server request or in browser JavaScript before changing code |
 
-Other 16.3 agent affordances: any docs page is available as Markdown by appending `.md` to the URL (index at `/docs/llms.txt`, everything in `/docs/llms-full.txt`), and `agentRules: false` in `next.config.ts` stops `next dev` from maintaining the AGENTS.md block.
+Other 16.3 agent affordances: any docs page is available as Markdown by appending `.md` to the URL (index at `/docs/llms.txt`, everything in `/docs/llms-full.txt`), and `agentRules: false` in `next.config.ts` stops `next dev` from maintaining the docs block. The upgrade-reminder block is separate (`experimental.agentUpgrade: false`), and so is the opt-in feedback block.
 
-16.4 adds two **experimental** agent features (details in the `cli-recipes` skill): `next upgrade --agent` (policies `security`, `latest`, `experimental-future`) has a coding agent upgrade the app, with `experimental.agentUpgrade` setting the default policy and enabling upgrade reminders during `next dev` and `next build` (`false` disables them); `experimental.agentFeedback: true` lets a detected agent collect Next.js problems and open anonymized report drafts in your browser for review, sending nothing until you confirm, and only with Next.js Telemetry on and outside CI. Source: [Next.js 16.4](https://nextjs.org/blog/next-16-4), [Upgrade with a coding agent](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade).
+16.4 adds two **experimental** agent features (details in the `cli-recipes` skill): `next upgrade --agent` (policies `security`, `latest`, `experimental-future`) has a coding agent upgrade the app, with `experimental.agentUpgrade` setting the default policy and enabling upgrade reminders during `next dev` and `next build` (`false` disables them); `experimental.agentFeedback: true` lets coding agents collect Next.js problems and open anonymized report drafts in your browser for review, sending nothing until you confirm, and only with Next.js Telemetry on and outside CI. Source: [Next.js 16.4](https://nextjs.org/blog/next-16-4), [Upgrade with a coding agent](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade).
 
 ## Typical Workflow
 
@@ -131,4 +132,4 @@ The MCP server bridges the agent to three systems: the running Next.js app, the 
 
 ## Zero-Setup Docs Tip
 
-Since Next.js 16.3, running `next dev` automatically maintains an AGENTS.md block in your project that points coding agents at the version-matched docs in `node_modules/next/dist/docs/`. No manual CLAUDE.md instructions are needed — the framework keeps agents aligned with the exact installed version.
+Since Next.js 16.5, every `next dev` start maintains an AGENTS.md block in your project (16.3 introduced the block) that points coding agents at the version-matched docs in `node_modules/next/dist/docs/`. No manual CLAUDE.md instructions are needed — the framework keeps agents aligned with the exact installed version.

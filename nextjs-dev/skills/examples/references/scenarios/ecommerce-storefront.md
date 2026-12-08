@@ -322,7 +322,8 @@ export default async function ProductPage({
             alt={product.name}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
-            priority
+            loading="eager"
+            fetchPriority="high"
             className="object-cover rounded-lg"
           />
         </div>
@@ -419,7 +420,7 @@ export function CartContents() {
 
 1. **ISR** — Product catalog and detail pages revalidate every 60 seconds (previous model: `revalidate` without `cacheComponents`; with it, `'use cache'` + `cacheLife('minutes')`)
 2. **`generateStaticParams`** — Pre-render all product pages at build time
-3. **Image optimization** — `next/image` with `fill`, `sizes`, `priority` for LCP image
+3. **Image optimization** — `next/image` with `fill`, `sizes`, and `loading="eager"` + `fetchPriority="high"` for the LCP image
 4. **URL state** — Search and filter params in searchParams (shareable URLs)
 5. **Client state** — Cart managed with `useReducer` + Context (no server persistence needed for browsing)
 6. **Server/Client split** — Product grid and cards are Server Components; cart button and cart page are Client Components

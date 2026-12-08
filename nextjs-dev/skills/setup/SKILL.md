@@ -15,21 +15,22 @@ Confirm that a Next.js project is properly configured for modern App Router deve
 
 ## Step 1: Check Next.js Version
 
-Read `package.json` and locate the `next` dependency. The recommended range is `^16.4.5`:
+Read `package.json` and locate the `next` dependency. The recommended range is `^16.5.1`:
 
 ```json
 {
   "dependencies": {
-    "next": "^16.4.5"
+    "next": "^16.5.1"
   }
 }
 ```
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| 16.4.x, at 16.4.5 or later | Current (Active LTS) | Cache Components recommended and on by default in new apps, Turbopack default, `proxy.ts`, built-in MCP at `/_next/mcp` |
+| 16.5.x | Current (Active LTS) | Cache Components recommended and on by default in new apps, Turbopack default, `proxy.ts`, built-in MCP at `/_next/mcp` |
+| 16.4.x, at 16.4.5 or later | Move to 16.5 | Has the fixes published through November 2026, but the security release announced for 2026-12-15 names 16.5.x for its patches |
 | 16.x below 16.4.5 | Patch now | Missing security fixes: two critical RCEs (a `use cache` function returning typed arrays, SVG in Image Optimization) and a Server Actions DoS fixed in 16.4.1; seven medium issues in 16.4.5 (`use cache` leaks across tenants, users and root params, shell cache poisoning, SVG rejection bypass, cookie exposure in Edge routes). 16.3.x has had no patch since 16.3.8 |
-| 15.x | Maintenance LTS | Backport releases only; stay on 15.5.29 or later. `middleware.ts` era, no built-in MCP |
+| 15.x | Maintenance LTS | Backport releases only; security releases continue through 2027-01-31 ([support policy](https://nextjs.org/support-policy)), so plan the move to 16. Stay on 15.5.29 or later. `middleware.ts` era, no built-in MCP |
 | 14.x | Legacy | App Router GA, consider upgrading |
 | 13.x or below | Outdated | Upgrade required for modern patterns |
 
@@ -37,7 +38,7 @@ Verify the installed (not just the declared) version and the registry latest:
 
 ```bash
 npm ls next
-npm view next@latest version   # compare: installed must be >= 16.4.5 on the 16.4 line
+npm view next@latest version   # compare: be on the latest 16.5 patch; 16.x below 16.4.5 has known vulnerabilities
 ```
 
 Next.js ships a formal monthly security-release program (since 2026-07-13), so re-run this check each month instead of leaving an old range in place.

@@ -25,10 +25,10 @@ description: >
 ### Installation
 
 ```bash
-npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom @testing-library/jest-dom @types/node@24
 ```
 
-Vitest 5 requires Node.js >= 22.12 and Vite >= 6.4 (Node 20 is not supported). `vite` is now a peer dependency: npm, pnpm and Bun install it automatically, but with Yarn add it explicitly (`yarn add -D vite`). `clearMocks` now defaults to `true`, so recorded mock calls are cleared before every test — set `clearMocks: false` in the Vitest config only if a suite relies on history carrying over.
+Vitest 5 requires Node.js >= 22.12 and Vite >= 6.4 (Node 20 is not supported), and jsdom 31 needs 22.22.2+ or 24.15+. `create-next-app` writes `@types/node@^20`, which conflicts with Vitest 5's peer range — that is why the command installs `@types/node@24` (match your Node.js line). `vite` is now a peer dependency: npm, pnpm and Bun install it automatically, but with Yarn add it explicitly (`yarn add -D vite`). `clearMocks` now defaults to `true`, so recorded mock calls are cleared before every test — set `clearMocks: false` in the Vitest config only if a suite relies on history carrying over.
 
 ### Configuration
 
@@ -467,9 +467,9 @@ import { instant } from '@next/playwright'
 test('product page navigates instantly', async ({ page }) => {
   await page.goto('/')
   await instant(page, async () => {
-    await page.click('a[href="/products/1"]')
+    await page.locator('a[href="/products/1"]').filter({ visible: true }).click()
     await page.waitForURL((url) => url.pathname === '/products/1')  // wait for the destination before asserting
-    await expect(page.locator('h1')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()  // skips hidden, preserved routes
   })
 })
 
@@ -479,16 +479,23 @@ test('product page is instant on initial load', async ({ page, baseURL }) => {
     page,
     async () => {
       await page.goto('/products/1')
-      await expect(page.locator('h1')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     },
     { baseURL },
   )
 })
 ```
 
-The testing API is enabled automatically under `next dev`. To run these tests in CI against a production build (`next start`), set `experimental: { exposeTestingApiInProductionBuild: true }` next to `cacheComponents: true` in `next.config.ts`.
+The testing API is enabled automatically under `next dev`. To run these tests in CI against a production build (`next start`), enable it next to `cacheComponents: true` for the test server only, never on a user-facing deployment:
 
-See [/docs/app/guides/instant-navigation#prevent-regressions-with-e2e-tests](https://nextjs.org/docs/app/guides/instant-navigation#prevent-regressions-with-e2e-tests).
+```typescript
+// next.config.ts
+experimental: { exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1' }
+```
+
+Set `EXPOSE_TESTING_API=1` for both `next build` and `next start` (the server reads the config again at startup). With Cache Components, earlier pages stay hidden in the DOM after a client navigation, so use role locators or `.filter({ visible: true })`.
+
+See [Testing instant navigations](https://nextjs.org/docs/app/guides/testing/playwright).
 
 ## CI Integration & File Organization
 

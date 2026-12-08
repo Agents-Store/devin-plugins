@@ -43,7 +43,8 @@ export async function getProducts() {
 
 Rules:
 - Cached functions/components must be `async`.
-- **Cache keys** are derived from the serialized arguments/props plus the build ID and function identity. Same inputs → same cache entry.
+- **Cache keys** are made of the function identity, the serialized arguments/props and, since 16.5 in Turbopack production builds, a hash of the function's module and its imports, the Next.js version and the values of the environment variables that code reads. In development, in webpack builds, or when the cached code reads `process.env` dynamically (`process.env[name]`, passing `process.env` to a function), the build ID (or `deploymentId`) takes the place of the code and environment hashes.
+- **A deploy is no longer a cache flush** (16.5). With a durable cache handler, an entry is reused after a deploy while those inputs are unchanged. Data that changed in a database, CMS or file does not change the key, so invalidate it with `cacheTag()` + `revalidateTag()` / `updateTag()` or give it a `cacheLife()` you can live with. In-memory entries still do not outlive the deployment. Source: [Persistence across deploys](https://nextjs.org/docs/app/api-reference/directives/use-cache-remote).
 - `cookies()`, `headers()`, and `searchParams` cannot be read inside a cached scope — read them outside and pass values as arguments (`next-request-in-use-cache` error otherwise).
 - Non-serializable values (functions, JSX children) pass through the cache boundary without becoming part of the key.
 
@@ -52,7 +53,7 @@ Rules:
 | Directive | Storage | Use for |
 |-----------|---------|---------|
 | `'use cache'` | In-memory runtime cache (does not persist across serverless instances) | Default; most data |
-| `'use cache: remote'` | Platform cache handler (e.g. Redis/KV) | Data that must survive across serverless instances/deploy targets |
+| `'use cache: remote'` | Platform cache handler (e.g. Redis/KV) | Data that must survive across serverless instances and, with a durable handler, across deploys |
 | `'use cache: private'` | Browser only — never stored on the server | Rare; cache a function that reads `cookies()`/`headers()`. Cannot be part of the static shell; to ride in the App Shell its `stale` must be at least 5 minutes |
 
 ## cacheLife Profiles
@@ -230,12 +231,12 @@ Source: [ensureStatic](https://nextjs.org/docs/app/api-reference/file-convention
 
 ## Deferring Work Out of Prefetches: `navigation()` and `prefetch()` (16.4)
 
-With `cacheComponents` and `partialPrefetching`, a route loads in stages: a default `<Link>` loads the App Shell, `<Link prefetch={true}>` can add content that depends on the link's URL, and the navigation renders the rest. `await prefetch()` and `await navigation()` from `next/cache` keep the code below them out of an earlier stage, so expensive reusable work is not generated for every link. Unlike `connection()`, they do not make the work request-dependent, so a function called below them can still use `'use cache'` and keep its cache lifetime.
+With `cacheComponents` and `partialPrefetching`, a route loads in stages: a default `<Link>` loads the App Shell, `<Link prefetch={true}>` can add content that depends on the link's URL, `<Link prefetch="navigation">` (16.5) also loads what `navigation()` defers, and the navigation renders the rest. `await prefetch()` and `await navigation()` from `next/cache` keep the code below them out of an earlier stage, so expensive reusable work is not generated for every link. Unlike `connection()`, they do not make the work request-dependent, so a function called below them can still use `'use cache'` and keep its cache lifetime.
 
 | Call | Code below it stays out of | Runs on |
 |---|---|---|
 | `await prefetch()` | The App Shell | A per-link prefetch or the navigation |
-| `await navigation()` | The App Shell and per-link prefetches | The navigation only |
+| `await navigation()` | The App Shell and `prefetch={true}` per-link prefetches | The navigation, or earlier for a `<Link prefetch="navigation">` (16.5) |
 
 ```tsx
 import { Suspense } from 'react'
@@ -265,6 +266,7 @@ async function getComments(slug: string) {
 - Put the call in an async component wrapped in `<Suspense>`: the fallback ships in the earlier stage. Deferral covers that component and its subtree; siblings are unchanged.
 - Put `'use cache'` on a function called below the stage call. Awaiting either function inside `use cache`, `use cache: private`, `unstable_cache()`, `after()`, `generateStaticParams` or a Client Component throws, and so does calling them without `cacheComponents`.
 - Neither function affects the initial page load, and static prerenders still include the content.
+- `<Link prefetch="navigation">` (16.5) is for a link the user is likely to follow. If the deferred content reads request data such as cookies, each of these prefetches is a server render for one user and one link. Without `partialPrefetching` it behaves like `prefetch={true}`. Source: [Link `prefetch`](https://nextjs.org/docs/app/api-reference/components/link).
 - Without `partialPrefetching` a route has no App Shell, so `prefetch()` does nothing; `navigation()` still defers content for a default `<Link>`, but `<Link prefetch={true}>` then fetches the whole route.
 - Give `navigation()` content a `stale` time of 5 minutes or more so the client router reuses it after the first navigation; a shorter lifetime is fetched again on every navigation.
 - In a `page` or `layout` that also sets the `prefetch` segment config, import the function under another name (`import { prefetch as prefetchStage } from 'next/cache'`).

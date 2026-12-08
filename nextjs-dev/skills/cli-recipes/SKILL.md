@@ -5,7 +5,7 @@ description: Next.js 16 command-line recipes — create-next-app, next dev and n
 
 # Next.js CLI Recipes
 
-Command-line recipes for creating, developing, building, and deploying Next.js applications. Current as of Next.js 16.4; keep `next` at `^16.4.5` or later for the security fixes (`npm view next@latest version` shows the latest patch).
+Command-line recipes for creating, developing, building, and deploying Next.js applications. Current as of Next.js 16.5; keep `next` at `^16.5.1` or later — any 16.x below 16.4.5 has known vulnerabilities (`npm view next@latest version` shows the latest patch).
 
 ## Create a New Project
 
@@ -13,7 +13,7 @@ Command-line recipes for creating, developing, building, and deploying Next.js a
 npx create-next-app@latest my-app
 ```
 
-The first prompt asks whether to use the recommended defaults (TypeScript, ESLint, Tailwind CSS, App Router, Cache Components, AGENTS.md); answering no walks through each option. Since 16.4 a new App Router project has `cacheComponents` on, so the previous-model route config (`export const revalidate`, `dynamic`) fails the build there; pass `--no-cache-components` when you need the old model.
+The first prompt asks whether to use the recommended defaults (TypeScript, ESLint, no React Compiler, Tailwind CSS, no `src/` directory, Cache Components, AGENTS.md, agent feedback); answering no walks through each option. Since 16.4 a new App Router project has `cacheComponents` on, so the previous-model route config (`export const revalidate`, `dynamic`) fails the build there; pass `--no-cache-components` when you need the old model.
 
 Non-interactive with the defaults:
 
@@ -31,7 +31,6 @@ Useful flags (Next.js 16):
 | `--api` | Route-handlers-only project (no UI) |
 | `--empty` | Minimal empty project |
 | `--agents-md` | Write AGENTS.md + CLAUDE.md for coding agents (default: on) |
-| `--webpack` | Configure webpack instead of the default Turbopack |
 | `--skip-install` | Skip installing dependencies |
 | `--disable-git` | Skip git initialization |
 
@@ -44,7 +43,7 @@ npx create-next-app@latest --example https://github.com/user/repo my-app
 
 ## Development Server
 
-Turbopack is the **default bundler** in Next.js 16 for both `next dev` and `next build` — no flag needed. Opt out with `--webpack`.
+Turbopack is the **default bundler** in Next.js 16 for both `next dev` and `next build` — no flag needed. Opt out with `--webpack`. `create-next-app` has no `--webpack` flag (it ignores one), so add it to the `dev` and `build` scripts of the new project.
 
 ```bash
 # Standard dev server (Turbopack by default in 16+)
@@ -89,7 +88,7 @@ next build --debug-build-paths="app/**/page.tsx"
 
 Build output appears in `.next/`. For standalone output (Docker), set `output: 'standalone'` in `next.config.ts`.
 
-`next build` still type-checks but **no longer lints** (Next.js 16) — run ESLint or Biome separately. Since 16.3, `typescript@^7` is supported for much faster type checking, and Turbopack's filesystem cache makes repeat builds up to 5.5x faster.
+`next build` still type-checks but **no longer lints** (Next.js 16) — run ESLint or Biome separately. Since 16.3, `typescript@^7` is supported for much faster type checking (`eslint-config-next` still needs the TypeScript 6 API, so with ESLint [install the two side by side](https://nextjs.org/docs/app/api-reference/config/eslint) instead of putting 7 in `typescript`), and Turbopack's filesystem cache makes repeat builds up to 5.5x faster.
 
 The build reports:
 - **Route sizes** — JS sent to client per route
@@ -192,7 +191,7 @@ next analyze --output --snapshot before     # saves under .next/diagnostics/anal
 next analyze export --snapshot before > bundle-graph.jsonl
 ```
 
-`next analyze export` also takes `--route <route>` to restrict the export to one route. Source: [next CLI reference](https://nextjs.org/docs/app/api-reference/cli/next), [Next.js 16.4](https://nextjs.org/blog/next-16-4). The 16.4 Turbopack experiments (`turbopackGc`, lazy dynamic imports, worker threads, additional roots) are in the `performance-optimization` skill.
+`next analyze export` also takes `--route <route>` to restrict the export to one route. Source: [next CLI reference](https://nextjs.org/docs/app/api-reference/cli/next), [Next.js 16.4](https://nextjs.org/blog/next-16-4). The Turbopack options (`turbopackGc`, on by default since 16.5, plus lazy dynamic imports, worker threads and additional roots) are in the `performance-optimization` skill.
 
 > `@next/bundle-analyzer` (`ANALYZE=true`) is webpack-based and only works with `next build --webpack`.
 
@@ -284,6 +283,6 @@ const nextConfig: NextConfig = {
 ```
 
 - `agentUpgrade` sets the policy used when `--agent` has no value and turns on upgrade reminders during `next dev` and `next build`. It never upgrades by itself: an interactive reminder offers **Upgrade now**, **Skip** and **Skip until next version** (it skips on its own after ten seconds), and a coding agent that hits one reports the available upgrade first. Set `false` to disable reminders. Reminders only exist in versions that support the option, so running the canary CLI does not add them to an older install.
-- `agentFeedback` makes `next dev` maintain a managed block in `AGENTS.md` that tells a detected coding agent to collect Next.js problems and, at the end of the task, open anonymized report drafts in your browser. Nothing is sent until you press **Send feedback**; it needs Next.js Telemetry on and does not run in CI.
+- `agentFeedback` makes `next dev` maintain a managed block in `AGENTS.md` that tells coding agents to collect Next.js problems and, at the end of the task, open anonymized report drafts in your browser. Nothing is sent until you press **Send feedback**; it needs Next.js Telemetry on and does not run in CI. Since 16.5 `next dev` writes the managed `AGENTS.md` blocks (docs rules, upgrade reminders, feedback) on every start, whether or not it detects an agent.
 
 Source: [Upgrade with a coding agent](https://nextjs.org/docs/app/guides/upgrading/agent-upgrade), [`agentUpgrade`](https://nextjs.org/docs/app/api-reference/config/next-config-js/agentUpgrade), [`agentFeedback`](https://nextjs.org/docs/app/api-reference/config/next-config-js/agentFeedback).

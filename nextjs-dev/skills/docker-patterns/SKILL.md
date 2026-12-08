@@ -149,6 +149,7 @@ node_modules
 .next
 .git
 .gitignore
+.env*
 .claude
 .cursor
 .vercel
@@ -158,7 +159,7 @@ scripts
 docs
 ```
 
-Keep `.env.local` out of the image — pass it via `env_file` in docker-compose or `--env-file` at runtime. Never bake secrets into the image.
+Keep every `.env*` file out of the build context: `next build` copies `.env` and `.env.production` into `.next/standalone`, so they would ship inside the runner image ([standalone environment files](https://nextjs.org/docs/app/api-reference/config/next-config-js/output)). Pass runtime values via `env_file` in docker-compose or `--env-file`, and `NEXT_PUBLIC_*` values as build args. Never bake secrets into the image.
 
 ## Common Patterns
 

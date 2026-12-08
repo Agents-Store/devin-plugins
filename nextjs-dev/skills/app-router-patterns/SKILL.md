@@ -1,6 +1,6 @@
 ---
 name: app-router-patterns
-description: Next.js 16 App Router routing conventions — layouts and templates, route groups, dynamic routes with async params and generateStaticParams, parallel routes (every slot needs default.tsx), intercepting routes for modals, proxy.ts replacing middleware.ts, and the Metadata API. Use when creating, restructuring or migrating routes. Error and loading files belong to error-handling, Route Handlers to api-design.
+description: Next.js 16 App Router routing conventions — layouts and templates, route groups, dynamic routes with async params and generateStaticParams, parallel routes (named slots and default.tsx), intercepting routes for modals, proxy.ts replacing middleware.ts, and the Metadata API. Use when creating, restructuring or migrating routes. Error and loading files belong to error-handling, Route Handlers to api-design.
 ---
 
 # Next.js App Router Patterns
@@ -19,7 +19,7 @@ Every route segment can define these special files:
 | `error.tsx` | Error boundary for this segment and children | No |
 | `not-found.tsx` | 404 UI when `notFound()` is called | No |
 | `template.tsx` | Like layout but remounts on navigation (new instance each time) | No |
-| `default.tsx` | Fallback for parallel routes when no match | Yes (in every parallel route slot, since 16) |
+| `default.tsx` | Fallback for parallel routes when no match | In named slots that can be unmatched (since 16) |
 | `route.ts` | API endpoint (cannot coexist with `page.tsx` in same segment) | No |
 
 > For detailed error handling, loading state, and not-found patterns, see the `error-handling` skill. For Route Handler design patterns, see `api-design`.
@@ -144,7 +144,7 @@ export default function DashboardLayout({
 }
 ```
 
-Next.js 16 **requires** an explicit `default.tsx` in every slot — the build fails without it. Return `null` or call `notFound()` to reproduce the old fallback behavior.
+Next.js 16 **requires** an explicit `default.tsx` in every named slot (`@team`, `@analytics`) that can be unmatched — the build fails without it. Return `null` to render nothing, or call `notFound()` to reproduce the old 404 fallback. The build does not ask for it in a slot inside a catch-all segment or under a segment with no child routes, and a missing `default.tsx` for the implicit `children` slot renders a 404 instead of failing the build. Source: [Parallel Routes](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes).
 
 ## Intercepting Routes
 

@@ -25,7 +25,8 @@ export default function Hero() {
       src={heroImage}
       alt="Hero banner"
       placeholder="blur"   // Auto blur placeholder for local images
-      priority              // Preload — use for above-the-fold images
+      loading="eager"       // Above the fold: do not lazy-load
+      fetchPriority="high"  // Fetch before other images
     />
   )
 }
@@ -59,7 +60,7 @@ const nextConfig = {
 
 | Practice | Why |
 |----------|-----|
-| Always set `priority` on the LCP image | Eliminates lazy-load delay for the largest visible image |
+| Give the LCP image `loading="eager"` and `fetchPriority="high"` | Removes the lazy-load delay for the largest visible image. `priority` is deprecated since Next.js 16; `preload` is its replacement when the browser should fetch the image from `<head>` |
 | Use `sizes` prop for responsive images | Tells the browser which size to download at each breakpoint |
 | Use `placeholder="blur"` for local images | Shows a low-quality preview while loading |
 | Use `fill` prop for unknown dimensions | Image fills its parent container (set `position: relative` on parent) |
@@ -202,13 +203,13 @@ Constraints: it requires `reactCompiler: true`, works only with Turbopack (using
 
 `create-next-app` offers a `--react-compiler` flag for new projects.
 
-## Turbopack Experiments (16.4, experimental)
+## Turbopack Experiments (experimental)
 
-Four opt-in options arrived in 16.4. All sit under `experimental`, default to off and may change; try them in development first and do not enable them for production builds without testing. Source: [Next.js 16.4](https://nextjs.org/blog/next-16-4) and the linked option pages.
+Four options arrived in 16.4, all under `experimental`. Since 16.5 `turbopackGc` is **on by default** (set `false` only to turn it off); the other three default to off and may change, so try them in development first and do not enable them for production builds without testing. Source: [Next.js 16.4](https://nextjs.org/blog/next-16-4), [Next.js 16.5](https://nextjs.org/blog/next-16-5) and the linked option pages.
 
 | Option | Effect | Watch out for |
 |--------|--------|---------------|
-| `turbopackGc: true` | Garbage-collects unreachable work from Turbopack's in-memory and persistent caches in `next dev` and `next build`; the object form `{ minProgressMs, rootTtlMs }` tunes timings ([docs](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc)) | Needs the Turbopack filesystem cache; no effect when it is off for the command |
+| `turbopackGc` (default `true` since 16.5) | Garbage-collects unreachable work from Turbopack's in-memory and persistent caches in `next dev` and `next build`; the object form `{ minProgressMs, rootTtlMs }` tunes timings ([docs](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackGc)) | Needs the Turbopack filesystem cache; no effect when it is off for the command |
 | `turbopackLazyDynamicImports: true` | `next dev` only: compiles client-side `import()` targets when the browser first requests them ([docs](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackLazyDynamicImports)) | Some `next/dynamic` targets still compile eagerly; an error in a deferred module appears on its first compile; production builds are unchanged |
 | `turbopackPluginRuntimeStrategy: 'workerThreads'` | Runs webpack loaders, Babel and PostCSS in worker threads instead of child processes, to cut memory and CPU ([docs](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopackPluginRuntimeStrategy)) | On Node.js 24.13.1 and newer a Node worker-teardown bug makes Next.js warn and fall back to child processes; `'forceWorkerThreads'` skips the fallback and can abort the process |
 | `turbopackAdditionalRoots` | Lets Turbopack follow symlinks whose targets live outside the project root: linked local packages, or a pnpm / Bun global virtual store ([docs](https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#additional-roots-experimental)) | See below |
@@ -220,7 +221,6 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   experimental: {
-    turbopackGc: true,
     turbopackLazyDynamicImports: true,
     turbopackPluginRuntimeStrategy: 'workerThreads',
     turbopackAdditionalRoots: {
@@ -232,13 +232,13 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
-`turbopackAdditionalRoots` is crossed only at symlink boundaries (a relative import that escapes a root is unsupported), each key names one root (1 to 40 characters from `A-Z a-z 0-9 _ -`), and roots must not overlap `turbopack.root` or each other. The symlink and its target must exist on the build machine before `next dev` or `next build` starts, which CI that copies the repository may not guarantee; a root with `ignoreIfMissing: true` no longer warns when its path is absent. For pnpm's global virtual store, add the directory printed by `pnpm store path`. With `output: 'standalone'`, unbundled files from an additional root are copied into a subdirectory named after the root.
+`turbopackAdditionalRoots` is crossed only at symlink boundaries (a relative import that escapes a root is unsupported), each key names one root (1 to 40 characters from `A-Z a-z 0-9 _ -`), and roots must not overlap `turbopack.root` or each other. The symlink and its target must exist on the build machine before `next dev` or `next build` starts, which CI that copies the repository may not guarantee; a root with `ignoreIfMissing: true` no longer warns when its path is absent. For pnpm's global virtual store, add the directory printed by `pnpm store path`. With `output: 'standalone'`, unbundled files from an additional root are copied under `next_additional_roots/`, in a directory named `@` plus the root's key (`@linkedPackages`).
 
 ## Core Web Vitals
 
 ### LCP (Largest Contentful Paint)
 
-- Set `priority` on the hero/banner image
+- Load the hero/banner image with `loading="eager"` and `fetchPriority="high"` (not the deprecated `priority`)
 - Preload critical fonts with `next/font`
 - Avoid layout shifts that delay the largest element
 - Use `<Suspense>` to stream non-critical content
@@ -317,11 +317,11 @@ import Image from 'next/image'
 </ViewTransition>
 ```
 
-Animations are triggered by Transitions, `<Suspense>` reveals and `useDeferredValue` — a plain `setState` does not start one. Browsers without the View Transitions API simply skip the animation. Guide: [Designing view transitions](https://nextjs.org/docs/app/guides/view-transitions).
+Animations are triggered by Transitions, `<Suspense>` reveals and `useDeferredValue` — a plain `setState` does not start one. Browser Back/Forward, history swipes, `router.back()` and `router.forward()` do not animate, shared-element morphs included; to animate a return, navigate with a `<Link>`. Browsers without the View Transitions API simply skip the animation. Guide: [Designing view transitions](https://nextjs.org/docs/app/guides/view-transitions).
 
 ## Production Checklist
 
-- [ ] Hero image has `priority` prop
+- [ ] Hero image has `loading="eager"` and `fetchPriority="high"`
 - [ ] All images have `width`/`height` or `fill`
 - [ ] Fonts use `next/font` (no external stylesheet links)
 - [ ] Heavy components use `dynamic()` import

@@ -23,7 +23,8 @@ import Image from 'next/image'
   alt="Hero image"
   width={800}
   height={400}
-  priority           // Load eagerly (for above-the-fold)
+  loading="eager"    // Above-the-fold: do not lazy-load (`priority` is deprecated since 16)
+  fetchPriority="high"
   placeholder="blur" // Show blur while loading (requires blurDataURL for remote)
   sizes="(max-width: 768px) 100vw, 50vw"
 />
@@ -117,7 +118,7 @@ refresh()           // Refresh uncached data — server-side router.refresh()
 
 ### `unstable_cache()` (legacy)
 
-Legacy API superseded by `'use cache'` (Cache Components). Still valid for data that must persist across deploys:
+Legacy API superseded by `'use cache'` (Cache Components). Since 16.5, `'use cache'` entries in a durable cache handler can also persist across deploys; `unstable_cache` is still the choice for that when the app builds with webpack or the cached code reads `process.env` dynamically:
 
 ```tsx
 import { unstable_cache } from 'next/cache'
