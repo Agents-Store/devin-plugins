@@ -26,14 +26,11 @@ curl -X POST -H "$H" "${NB_URL}/api/app:clearCache"
 # List all plugins
 curl -H "$H" "${NB_URL}/api/pm:list"
 
-# Enable / disable
-curl -X POST -H "$H" -H "$J" \
-     -d '{"name":"api-keys"}' \
-     "${NB_URL}/api/pm:enable"
+# Enable / disable — the package name goes in the query (`filterByTk`), not in a body.
+# Add `&awaitResponse=true` to wait until the operation finishes.
+curl -X POST -H "$H" "${NB_URL}/api/pm:enable?filterByTk=@nocobase/plugin-api-keys"
 
-curl -X POST -H "$H" -H "$J" \
-     -d '{"name":"api-keys"}' \
-     "${NB_URL}/api/pm:disable"
+curl -X POST -H "$H" "${NB_URL}/api/pm:disable?filterByTk=@nocobase/plugin-api-keys"
 ```
 
 ## 3. Collection schema
@@ -85,14 +82,14 @@ curl -X POST -H "$H" \
 # Eager-load author and tags
 curl -H "$H" "${NB_URL}/api/posts:list?appends=author&appends=tags"
 
-# Add tags to post 42 (m2m)
+# Add tags to post 42 (m2m) — the body is the bare array of target keys, no `values` wrapper
 curl -X POST -H "$H" -H "$J" \
-     -d '{"values":[1,2,3]}' \
+     -d '[1,2,3]' \
      "${NB_URL}/api/posts/42/tags:add"
 
 # Replace tag set on post 42
 curl -X POST -H "$H" -H "$J" \
-     -d '{"values":[5,6]}' \
+     -d '[5,6]' \
      "${NB_URL}/api/posts/42/tags:set"
 ```
 
@@ -124,21 +121,28 @@ curl -H "$H" "${NB_URL}/api/roles:list"
 
 # Attach a role to a user
 curl -X POST -H "$H" -H "$J" \
-     -d '{"values":[{"name":"editor"}]}' \
+     -d '["editor"]' \
      "${NB_URL}/api/users/7/roles:add"
 
-# Set the default role
+# Make `member` the default role for new users (the previous default is unset).
+# The bundled snapshot lists `roles:setDefaultRole`, but the server has no handler for it.
 curl -X POST -H "$H" -H "$J" \
-     -d '{"name":"member"}' \
-     "${NB_URL}/api/roles:setDefaultRole"
+     -d '{"default":true}' \
+     "${NB_URL}/api/roles:update?filterByTk=member"
+
+# Change the default role of the signed-in user only
+curl -X POST -H "$H" -H "$J" \
+     -d '{"roleName":"member"}' \
+     "${NB_URL}/api/users:setDefaultRole"
 ```
 
 ## 8. API keys
 
 ```bash
-# Create a key (requires the API Keys plugin enabled)
+# Create a key (requires the API Keys plugin enabled). `role` is an object naming one of the
+# caller's own roles; `expiresIn` is required: "1d", "30d", … or "never"
 curl -X POST -H "$H" -H "$J" \
-     -d '{"name":"agent-bot","role":"member"}' \
+     -d '{"name":"agent-bot","role":{"name":"member"},"expiresIn":"30d"}' \
      "${NB_URL}/api/apiKeys:create"
 
 # List
@@ -155,10 +159,10 @@ curl -X POST -H "$H" \
 # Read a UI schema by uid
 curl -H "$H" "${NB_URL}/api/uiSchemas:getJsonSchema/<uid>"
 
-# Patch
+# Patch — the uid goes in the body as `x-uid`, not in the path
 curl -X POST -H "$H" -H "$J" \
-     -d '{"x-component-props":{"title":"New title"}}' \
-     "${NB_URL}/api/uiSchemas:patch/<uid>"
+     -d '{"x-uid":"<uid>","x-component-props":{"title":"New title"}}' \
+     "${NB_URL}/api/uiSchemas:patch"
 ```
 
 For pages, blocks, popups, tabs, and linkage rules prefer the `flowSurfaces` resource — the `nocobase-ui-builder` skill has the full playbook.

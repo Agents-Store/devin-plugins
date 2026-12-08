@@ -4,7 +4,7 @@ Goal: start one workflow run by hand (REST, or the `nb` twin), then poll the exe
 
 ## Prerequisites
 
-- A workflow already exists and is **enabled**. If not, `nocobase-workflow-manage` covers creation.
+- A workflow already exists; `nocobase-workflow-manage` covers creation. It does not have to be enabled — a manual run executes a disabled workflow too, with real side effects.
 - The workflow's **integer id** — the manual-run endpoint does not accept the workflow `key`:
 
   ```bash
@@ -27,20 +27,18 @@ WF_ID=12     # the workflow id from the lookup above
 
 `POST /api/workflows:execute?filterByTk=<id>` — the **entire JSON body is the trigger context**; there is no `values` envelope or other wrapper around it. The shape depends on the trigger type: a collection-event trigger reads `data` (the record), a schedule trigger reads `date`, and so on. Optional `autoRevision=1` creates a new revision after the first execution of a never-executed version.
 
+Every call is a real run, so send it once and keep the response:
+
 ```bash
-curl -s -X POST -H "$H" -H "$J" \
+RESPONSE=$(curl -s -X POST -H "$H" -H "$J" \
      -d '{"data":{"id":100,"status":"paid","customer":{"id":7}}}' \
-     "${NB_URL}/api/workflows:execute?filterByTk=${WF_ID}"
+     "${NB_URL}/api/workflows:execute?filterByTk=${WF_ID}")
+echo "${RESPONSE}"
+
+EXEC_ID=$(echo "${RESPONSE}" | jq -r '.data.execution.id // .execution.id')
 ```
 
-Response: `{ "execution": { "id": …, "status": … }, "newVersionId": … }` (the object may sit under a `data` key). Capture the execution id:
-
-```bash
-EXEC_ID=$(curl -s -X POST -H "$H" -H "$J" \
-            -d '{"data":{"id":100,"status":"paid"}}' \
-            "${NB_URL}/api/workflows:execute?filterByTk=${WF_ID}" \
-          | jq -r '.data.execution.id // .execution.id')
-```
+Response: `{ "execution": { "id": …, "status": … }, "newVersionId": … }` (the object may sit under a `data` key). `execution: null` means the trigger created no run — do not poll then.
 
 The CLI twin (the `nb api workflow` group is generated from the app's OpenAPI — confirm the command with `nb api workflow workflows execute -h`):
 
@@ -93,5 +91,5 @@ The execution and its pending jobs normally end as `-3` (aborted).
 
 - `filterByTk` must be the numeric workflow **id**; a key such as `order-fulfilment` is rejected. Look the id up first (above).
 - The body is required by the spec and must be a JSON object holding the trigger context itself — not wrapped in `values` or `data` unless the trigger's own context has that key.
-- A workflow that is *disabled* is not triggered — expect a `400`. Enable it via `nocobase-workflow-manage` first.
+- A *disabled* workflow still runs when executed by hand: disabling stops its automatic triggers, not `:execute`.
 - Long-running async branches (manual approvals, schedules) keep `status: 0` indefinitely — use `userWorkflowTasks` and `flow_nodes` test endpoints to advance them.

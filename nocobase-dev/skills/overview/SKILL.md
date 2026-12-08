@@ -7,6 +7,8 @@ description: "Use when the user asks anything about NocoBase v2 — \"build app 
 
 This plugin documents NocoBase v2 development and operations. Two surfaces are supported: the **HTTP REST API** under `/api/` and the **`nb` CLI**. They are interchangeable for most tasks. A third, agent-facing surface — the built-in MCP server at `/api/mcp` — is covered at the end.
 
+**NocoBase 2 only.** NocoBase 3 is a separate product line, maintained in parallel; a 2.x app does not become 3 by upgrading its version. `docs.nocobase.com` now documents NocoBase 3, and the 2.x documentation is at `nocode.docs.nocobase.com`. Do not apply this plugin to a NocoBase 3 project — its own skills are published in `nocobase/skills-v3`.
+
 ## Cardinal rule
 
 For any task, pick the surface that's more convenient — do not mix when one suffices.
@@ -54,7 +56,7 @@ Every call needs credentials. Three ways to obtain them:
 
 When a request spans several of these, load the most specific skill first; the upstream skills cross-reference each other automatically.
 
-`nb portal` (Portal list, create, pull, push, deploy) ships **only in the `@alpha` channel** of `@nocobase/cli` (2.4.0-alpha.9 on 2026-10-02) — it is absent from the stable `latest` (2.2.20) and `beta` (2.3.0-beta.13). On a stable CLI, `nocobase-portal-manage` falls back to the legacy `nocobase-ui-builder` lane for ordinary UI authoring when the runtime reports `capabilities.multiPortal: false`, and stops for Portal lifecycle actions with a "missing `nb portal`" report. Install `@nocobase/cli@alpha` only when the user needs Portals.
+`nb portal` (Portal list, create, pull, push, deploy) ships **only in the `@alpha` channel** of `@nocobase/cli` (2.4.0-alpha.23 on 2026-12-07) — it is absent from the stable `latest` (2.2.57) and `beta` (2.3.0-beta.32). On a stable CLI, `nocobase-portal-manage` falls back to the legacy `nocobase-ui-builder` lane for ordinary UI authoring when the runtime reports `capabilities.multiPortal: false`, and stops for Portal lifecycle actions with a "missing `nb portal`" report. Install `@nocobase/cli@alpha` only when the user needs Portals.
 
 ## CLI quick install
 

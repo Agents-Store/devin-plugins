@@ -30,36 +30,38 @@ nb plugin enable @nocobase/plugin-api-keys
 
 `nb plugin` takes full package names and has no install-from-registry command; a plugin that is not bundled is brought in with `nb plugin import <archive|url|npm-spec>` first, then enabled.
 
-## 2. Create a non-expiring key for a bot identity (API)
+## 2. Create a non-expiring key for a bot (API)
 
-The token inherits the role you specify — pick the *least-privileged* role that can do the bot's job. `nocobase-acl-manage` covers role design.
+The token inherits the role you specify — pick the *least-privileged* role that can do the bot's job. `nocobase-acl-manage` covers role design. The key belongs to the user who creates it, and the role must be one of that user's own roles; for a separate bot identity, sign in as a dedicated bot user and create the key from that session.
 
 ```bash
 NEW_KEY=$(curl -s -X POST -H "$H" -H "$J" \
-  -d '{"name":"agent-bot","role":"member"}' \
+  -d '{"name":"agent-bot","role":{"name":"member"},"expiresIn":"never"}' \
   "${NB_URL}/api/apiKeys:create" \
   | jq -r '.data.token')
 
 echo "store this immediately, it is shown only once: ${NEW_KEY}"
 ```
 
-For an expiring key, add `"expiresIn": "30d"` to the payload (NocoBase accepts ISO durations and absolute timestamps).
+`role` is an object (`{"name": …}`), not a string, and `expiresIn` is required. For an expiring key send a duration such as `"30d"` instead of `"never"`.
 
 ## 3. Use the new token
 
 ```bash
 curl -H "Authorization: Bearer ${NEW_KEY}" \
-     "${NB_URL}/api/app:getInfo"
+     "${NB_URL}/api/roles:check"
 ```
 
-Should return `200` with the app metadata. A `403` here means the role attached to the key cannot read `app:getInfo` — check the role policy.
+Should return `200`, with `data.role` naming the role of the key. A `401` means the token was not accepted. (Do not test a token with `app:getInfo`: that action is public and answers without one.)
 
 ## 4. List existing keys
 
 ```bash
 curl -H "$H" "${NB_URL}/api/apiKeys:list" \
-  | jq '.data[] | {id, name, role, expiresIn, createdAt}'
+  | jq '.data[] | {id, name, roleName, expiresIn, createdAt}'
 ```
+
+The list holds only the keys created by the signed-in user.
 
 ## 5. Revoke the key when the bot is decommissioned
 

@@ -83,11 +83,12 @@ curl -X POST -H "$H" "${NB_URL}/api/app:clearCache"
 curl -X POST -H "$H" \
      "${NB_URL}/api/posts:destroy?filterByTk=${POST_ID}"
 
-# Drop the collection
-curl -X POST -H "$H" -H "$J" \
-     -d '{"name":"posts"}' \
-     "${NB_URL}/api/collections:destroy"
+# Drop the collection and its table — only if step 1 created it
+curl -X POST -H "$H" \
+     "${NB_URL}/api/collections:destroy?filterByTk=posts"
 ```
+
+**Never call `collections:destroy` without `filterByTk`.** The server does not read the collection name from a body; without the query parameter the call matches every collection you defined, not one.
 
 ## When to deviate
 

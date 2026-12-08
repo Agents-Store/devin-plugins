@@ -5,7 +5,7 @@ description: "Use when the user asks how to install or run NocoBase from the ter
 
 # nb CLI — install and recipes
 
-The `nb` CLI is the canonical way to bootstrap and operate a NocoBase v2 project from a terminal. This skill covers install, the most-used commands in their canonical (2.2) spelling, and where to go for deeper topics. Command forms below were checked against `@nocobase/cli` 2.2.20; always confirm an exact flag with `nb <group> <command> --help` before relying on it.
+The `nb` CLI is the canonical way to bootstrap and operate a NocoBase v2 project from a terminal. This skill covers install, the most-used commands in their canonical (2.2) spelling, and where to go for deeper topics. Command forms below were checked against `@nocobase/cli` 2.2.57; always confirm an exact flag with `nb <group> <command> --help` before relying on it. Everything here is for NocoBase 2 — NocoBase 3 is a separate product line (see `overview`).
 
 ## Install
 
