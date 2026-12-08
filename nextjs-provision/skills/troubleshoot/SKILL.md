@@ -60,6 +60,7 @@ npx tsc --noEmit
 | `Unknown registry "@name"` | Registry not declared | Add it to `components.json` or `package.json#registries` (CLI 4.18+), or `npx shadcn registry add @name=<url>` |
 | Private GitHub registry fails | Not authenticated | `gh auth login`, or set `GH_TOKEN` / `GITHUB_TOKEN` (CLI 4.19+) |
 | Studio `add @ss-components/...` installs the wrong (Radix, old) variant or 404s | `components.json` still has `style: "new-york"` (legacy) | Use `base-nova` / `radix-nova` — see the `setup` skill |
+| Studio `add` fails with `Invalid style` or item not found on an `aria-*` / `ui-sdk-*` project | Studio publishes `base-*` and `radix-*` builds only | Use the official or a community item; do not change `style` just to force the install (the code would target another base) |
 | Community registry item fails to install | Registry is `degraded` / `unavailable` in the directory | Check `health.status` at https://ui.shadcn.com/r/registries.json (`component-search` skill) |
 | `Component not found in registry` | Typo or wrong registry | Check component name at shadcnstudio.com/components |
 | CLI v2/v3 syntax with v4 | Using `--registry` flag or URL-based format | Use namespaced addresses: `npx shadcn@latest add @ss-components/button-01` |
@@ -110,6 +111,8 @@ export default {
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 ```
+A UI SDK project also has `@layer ui-sdk;` as the first line, above the imports; do not move or delete it.
+
 `shadcn/tailwind.css` provides the shared utilities — the `data-open:` / `data-closed:` variants and the accordion animations; `tw-animate-css` must be in `dependencies`. `npx shadcn@latest eject` inlines `shadcn/tailwind.css` and removes the `shadcn` dependency (irreversible).
 
 **postcss.config not using v4 plugin:**
@@ -227,21 +230,25 @@ Fix:
 
 ### TooltipProvider Missing
 
-**Error: `useContext` returning undefined for Tooltip**
+**Error: `` `Tooltip` must be used within `TooltipProvider` ``** (Radix projects)
 
-Current shadcn `tooltip.tsx` embeds its own `TooltipProvider` inside the `Tooltip` component, so no layout-level provider is needed. Check the installed `components/ui/tooltip.tsx` first: if it wraps `TooltipPrimitive.Root` in a provider, you are on the current copy.
+The `Tooltip` in the current `components/ui/tooltip.tsx` does not wrap itself in a provider (checked on 2026-12-07), so add one in the root layout:
 
-A layout-level provider is only needed for **older copies** of the component, or to set a shared `delayDuration` across all tooltips:
+| Project base | Provider | Delay prop |
+|--------------|----------|------------|
+| Radix (`radix-*`) | Required — without it the tooltip throws | `delayDuration` |
+| Base UI (`base-*`) | Add it as `add tooltip` asks: the tooltip renders without it, but loses the copied component's zero delay | `delay` |
+| UI SDK (`ui-sdk-*`) | None — `TooltipProvider` is not exported, do not import it | `delay` on `Tooltip` |
 
 ```typescript
-// app/layout.tsx — only for old tooltip.tsx copies or custom delayDuration
+// app/layout.tsx — Base UI; on Radix write delayDuration instead of delay
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <TooltipProvider delayDuration={200}>
+        <TooltipProvider delay={200}>
           {children}
         </TooltipProvider>
       </body>
@@ -249,8 +256,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   )
 }
 ```
-
-If the error persists on a current copy, re-install: `npx shadcn@latest add tooltip --overwrite`.
 
 ## Path Alias Issues
 

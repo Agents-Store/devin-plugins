@@ -16,7 +16,7 @@ The official `shadcn` MCP server is configured. It searches across all registrie
 - @magicui, @aceternity (degraded), @animate-ui, @cult-ui, @motion-primitives
 
 **Extra UI components:**
-- @coss (ex-Origin UI), @diceui, @basecn, @8bitcn, @boldkit, @8starlabs-ui, @cardcn
+- @coss (ex-Origin UI), @diceui (degraded), @basecn, @8bitcn, @boldkit, @8starlabs-ui, @cardcn
 
 **Blocks & sections (marketing, landing pages, dashboards):**
 - @bundui, @blocks-so, @efferd (degraded)
@@ -25,7 +25,7 @@ The official `shadcn` MCP server is configured. It searches across all registrie
 - @commercn
 
 **AI components:**
-- @ai-elements, @assistant-ui, @tool-ui
+- @ai-elements (degraded), @assistant-ui, @tool-ui
 
 **Editors & kits:**
 - @plate, @kibo-ui, @kokonutui, @reui

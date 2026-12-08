@@ -1,6 +1,6 @@
 ---
 name: component-registry
-description: Install and use shadcn/ui and shadcn studio components with the shadcn CLI v4 — add, view, --dry-run and --diff, the @shadcn-studio and @ss-* registries, compositions that are not registry items such as form and date picker, and Base UI specifics like the render prop instead of asChild. Use when adding or composing components. Searching community registries is component-search.
+description: Install and compose shadcn/ui and shadcn studio components with the shadcn CLI — add, view, --dry-run and --diff, the @shadcn-studio and @ss-* registries, form and date picker compositions, button-styled links. Use when adding or composing components, and before answering why asChild does not exist on DialogTrigger, SheetTrigger or DropdownMenuTrigger. Community registry search is component-search; init and studio license credentials are setup.
 ---
 
 ## Registries Overview
@@ -16,7 +16,7 @@ Installation uses **namespaced addresses** (`@namespace/item`) — the `--regist
 | `@ss-pages` | `npx shadcn@latest add @ss-pages/feature-page-01` | 100+ full pre-built pages | Free + Premium |
 | `@ss-themes` | `npx shadcn@latest add @ss-themes/[name]` | Theme presets | Free + Premium |
 
-The `{style}` placeholder in the studio registry URLs is filled from `components.json` → `style`, which `init` writes as `<base>-<preset>` — `base-nova` (Base UI, default) or `radix-nova` (Radix). Both resolve on shadcnstudio.com. The legacy `new-york` style value does not: the raw URL `https://shadcnstudio.com/r/components/new-york/button-01.json` returns 404, and the CLI falls back to the old Radix New York build of the item (a dry run overwrote the Base UI `button.tsx`). Run `npx shadcn@latest info` and fix `style` before installing studio items.
+The `{style}` placeholder in the studio registry URLs is filled from `components.json` → `style`, which `init` writes as `<base>-<preset>` — `base-nova` (Base UI, default) or `radix-nova` (Radix). Both resolve on shadcnstudio.com. The legacy `new-york` style value does not: the raw URL `https://shadcnstudio.com/r/components/new-york/button-01.json` returns 404, and the CLI falls back to the old Radix New York build of the item (a dry run overwrote the Base UI `button.tsx`). Run `npx shadcn@latest info` and fix `style` before installing studio items. Studio publishes `base-*` and `radix-*` builds only, so on an `aria-*` or `ui-sdk-*` project these installs fail (`ui-sdk-nova` answers `Invalid style`, checked 2026-12-07).
 
 ## Installation Commands
 
@@ -156,7 +156,7 @@ export function DatePicker() {
 }
 ```
 
-`calendar` brings `react-day-picker` and `date-fns` with it. On a Radix project (`radix-nova`) write `<PopoverTrigger asChild><Button ... /></PopoverTrigger>` instead of the `render` prop. For a date range use `mode="range"` with `selected`/`onSelect` typed as `DateRange`; docs and more variants: `npx shadcn@latest docs calendar`.
+`calendar` brings `react-day-picker` and `date-fns` with it. This recipe does not typecheck on a UI SDK project (`ui-sdk-*` style): its `Calendar` is UI SDK's own, with `value` / `onValueChange` over ISO date strings instead of `selected` / `onSelect` and `Date`. On a Radix project (`radix-nova`) write `<PopoverTrigger asChild><Button ... /></PopoverTrigger>` instead of the `render` prop. For a date range use `mode="range"` with `selected`/`onSelect` typed as `DateRange`; docs and more variants: `npx shadcn@latest docs calendar`.
 
 ### Forms
 
@@ -249,8 +249,8 @@ export function ContactForm() {
 |-----------|----------|---------|
 | `dialog` | Modal windows | `npx shadcn@latest add dialog` |
 | `alert-dialog` | Confirmation dialogs | `npx shadcn@latest add alert-dialog` |
-| `toast` | Native Toast for Base UI projects (sonner remains for Radix/legacy) | `npx shadcn@latest add toast` |
-| `sonner` | Notification messages (Radix/legacy projects) | `npx shadcn@latest add sonner` |
+| `toast` | Native Toast for Base UI projects (`toast.add()`) and UI SDK projects (`toast()`) | `npx shadcn@latest add toast` |
+| `sonner` | Notification messages (Radix, React Aria and legacy projects; not published for UI SDK) | `npx shadcn@latest add sonner` |
 | `tooltip` | Hover information | `npx shadcn@latest add tooltip` |
 | `popover` | Floating panels | `npx shadcn@latest add popover` |
 | `alert` | Inline messages | `npx shadcn@latest add alert` |
@@ -317,12 +317,12 @@ See `references/shadcn-studio-components.md` and `references/shadcn-studio-block
 
 ## Community Registries (400+)
 
-Beyond the standard shadcn/ui and shadcn studio registries, the official directory (593 entries on 2026-11-24) lists registries with specialized components. Each entry carries `health.status` (`healthy`, `degraded`, `unavailable`, `observing`) and `health.hidden` — recommend only healthy ones, and mention it when a registry is degraded:
+Beyond the standard shadcn/ui and shadcn studio registries, the official directory (653 entries on 2026-12-07) lists registries with specialized components. Each entry carries `health.status` (`healthy`, `degraded`, `unavailable`, `observing`) and `health.hidden` — recommend only healthy ones, and mention it when a registry is degraded:
 
 | Category | Example Registries | Component Types |
 |----------|-------------------|-----------------|
 | Animation & Motion | @magicui, @aceternity (degraded), @animate-ui, @cult-ui | Animated buttons, scroll effects, parallax, globe, beams |
-| Extended Components | @coss (ex-Origin UI), @diceui, @basecn, @8bitcn, @boldkit | Multi-select, file upload, retro/pixel style, card variants |
+| Extended Components | @coss (ex-Origin UI), @diceui (degraded), @basecn, @8bitcn, @boldkit | Multi-select, file upload, retro/pixel style, card variants |
 | Blocks & Sections | @bundui, @blocks-so, @efferd (degraded) | Landing page sections, marketing blocks, dashboards |
 | E-Commerce | @commercn | Product cards, cart, checkout, reviews |
 | AI / Chat | @ai-elements (degraded), @assistant-ui, @tool-ui | Chat bubbles, prompt inputs, AI response streams |
@@ -428,11 +428,11 @@ export function UserProfileCard({ user }: { user: User }) {
 
 ## shadcn v4: `render` Prop Instead of `asChild`
 
-shadcn v4 uses `@base-ui/react` (Base UI) instead of Radix by default. The `asChild` prop **does not exist** on Base UI components — it will cause a TypeScript error. Use the `render` prop instead. This applies to **all** compound components (SheetTrigger, DialogTrigger, DropdownMenuTrigger, etc.). Radix-based projects (`init -b radix`) still use `asChild`.
+shadcn v4 uses `@base-ui/react` (Base UI) instead of Radix by default. The `asChild` prop **does not exist** on Base UI components — it will cause a TypeScript error. Use the `render` prop instead. This applies to **all** compound components (SheetTrigger, DialogTrigger, DropdownMenuTrigger, etc.). Radix-based projects (`init -b radix`) still use `asChild`. UI SDK projects (`init -b ui-sdk`) use `render` too.
 
 ### Button as Link
 
-The official Base UI Button docs explicitly warn: **do NOT use `<Button render={<a />} nativeButton={false} />` for links** — Base UI's Button always applies `role="button"`, which overrides link semantics. Use `buttonVariants()` on a plain `<a>` instead:
+The official Base UI Button docs explicitly warn: **do NOT use `<Button render={<a />} nativeButton={false} />` for links** — Base UI's Button always applies `role="button"`, which overrides link semantics. Use `buttonVariants()` on a plain `<a>` instead (this warning is about Base UI; on a UI SDK project a `render` element keeps its own semantics, so `<Button render={<a href="/docs" />}>` stays a link and there is no `nativeButton` prop):
 
 ```typescript
 import { buttonVariants } from "@/components/ui/button"

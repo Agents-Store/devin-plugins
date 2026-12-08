@@ -1,10 +1,6 @@
 ---
 name: setup
-description: >
-  Set up shadcn/ui and shadcn studio in a Next.js project. This skill should be used when the user asks to
-  "set up shadcn", "install shadcn/ui", "initialize shadcn", "configure shadcn studio", "add shadcn to my
-  project", "set up component library", "init shadcn in next.js", or needs to initialize a Next.js project
-  for shadcn/ui component development.
+description: Initialize shadcn/ui and shadcn studio in a Next.js project — prerequisites, Tailwind v3 or v4, shadcn init, components.json, studio registries, and premium access with a studio license email and key. Use when adding shadcn to a project, setting up the component library, or configuring studio registries or license credentials. A failing init or a 401 is troubleshoot; adding components is component-registry; colors and dark mode are theme-configuration.
 ---
 
 ## Prerequisites Check
@@ -39,25 +35,25 @@ npx shadcn@latest init
 
 The CLI v4 `init` command (alias `create`) supports:
 - `-t next|start|vite|react-router|laravel|astro` -- project template
-- `-b base|radix|aria` -- component base (**Base UI is the default since July 2026**; Radix and React Aria remain fully supported)
+- `-b base|radix|aria|ui-sdk` -- component base (**Base UI is the default since July 2026**; Radix and React Aria remain fully supported; UI SDK was added in CLI 4.24.0 as a beta)
 - `-p <preset>` -- style preset
 - `-d` -- accept defaults (equivalent to `--template=next --preset=base-nova`)
 - `-n <name>`, `-y` -- project name and skip prompts (`npx shadcn@latest init -t next -d -n my-app --no-monorepo -y` scaffolds and initializes a Next.js app non-interactively)
 - `--css-variables` (default true), `--rtl`, `--pointer` (adds `cursor: pointer` CSS for buttons), `--monorepo`
 
-Base colors are now **neutral | stone | zinc | mauve | olive | mist | taupe**. Visual styles are the 8 official presets — **Vega** (classic look), **Nova** (compact, default), **Maia** (rounded), **Lyra** (sharp/mono), **Mira** (dense), **Luma**, **Rhea**, **Sera** — chosen via preset or the visual builder at https://ui.shadcn.com/create (`npx shadcn create`). Apply a preset to an existing project with `shadcn apply <preset-code> [--only theme|font]` (`--only` re-applies just the theme or just the font). Inspect presets with `npx shadcn@latest preset decode <code>`, `preset resolve` (the preset of the current project), `preset url <code>` and `preset open <code>`.
+Base colors are now **neutral | stone | zinc | mauve | olive | mist | taupe**. Visual styles are the 8 official presets — **Vega** (classic look), **Nova** (compact, default), **Maia** (rounded), **Lyra** (sharp/mono), **Mira** (dense), **Luma**, **Rhea**, **Sera** — chosen via preset or the visual builder at https://ui.shadcn.com/create (`npx shadcn create`). Since December 2026 the builder opens on Rhea, while `init` without a preset still uses Nova. Apply a preset to an existing project with `shadcn apply <preset-code> [--only theme|font]` (`--only` re-applies just the theme or just the font). Inspect presets with `npx shadcn@latest preset decode <code>`, `preset resolve` (the preset of the current project), `preset url <code>` and `preset open <code>`.
 
 This creates:
 - `components.json` -- Configuration file for the shadcn CLI
 - `lib/utils.ts` (or `src/lib/utils.ts`) -- the `cn()` class merge utility, a one-line re-export from the `cn` package (CLI 4.21+)
 - Updates `globals.css` with CSS variables for the chosen theme (plus the `tailwindcss`, `tw-animate-css` and `shadcn/tailwind.css` imports)
-- Installs dependencies: `cn`, `class-variance-authority`, `tw-animate-css`, `lucide-react` (or the chosen icon library) and the base package (`@base-ui/react`, or `radix-ui` for `-b radix`)
+- Installs dependencies: `cn`, `class-variance-authority`, `tw-animate-css`, `lucide-react` (or the chosen icon library) and the base package (`@base-ui/react`, `radix-ui` for `-b radix`, or `@ui-sdk/react` + `@ui-sdk/core` for `-b ui-sdk`)
 
 ## Step 2: Verify Base Installation
 
 Check these files exist and are correct:
 
-1. **`components.json`** -- Should look like this (this is what CLI 4.21 writes for `init -d` on a Next.js app; the `style` value is `<base>-<preset>`: `base-nova` for Base UI, `radix-nova` for Radix). For Tailwind v4, `tailwind.config` is left blank:
+1. **`components.json`** -- Should look like this (this is what CLI 4.21 writes for `init -d` on a Next.js app; the `style` value is `<base>-<preset>`: `base-nova` for Base UI, `radix-nova` for Radix, `ui-sdk-nova` for UI SDK). For Tailwind v4, `tailwind.config` is left blank:
    ```json
    {
      "$schema": "https://ui.shadcn.com/schema.json",
@@ -85,13 +81,13 @@ Check these files exist and are correct:
      "registries": {}
    }
    ```
-   (Tailwind v3 projects keep `"config": "tailwind.config.ts"`; with a `src/` directory `css` is `src/app/globals.css`.) **Do not hand-edit `style` back to `new-york`**: it is the legacy pre-nova value, the shadcn studio URL templates are built for `base-nova` / `radix-nova` (a raw `new-york` studio URL returns 404, and the CLI falls back to the old Radix build of the item), and the `components-json` docs page still shows the old value.
+   (Tailwind v3 projects keep `"config": "tailwind.config.ts"`; with a `src/` directory `css` is `src/app/globals.css`.) **Do not hand-edit `style` back to `new-york`**: it is the legacy pre-nova value, the shadcn studio URL templates are built for `base-nova` / `radix-nova` (a raw `new-york` studio URL returns 404, and the CLI falls back to the old Radix build of the item), and the `components-json` docs page still shows the old value. shadcn studio publishes `base-*` and `radix-*` builds only: on an `aria-*` or `ui-sdk-*` project its `{style}` installs fail (checked 2026-12-07).
 
 2. **`lib/utils.ts`** -- Should be a one-line re-export of the `cn()` helper from the `cn` package:
    ```typescript
    export { cn } from "cn"
    ```
-   `package.json` then lists `cn` (`^0.4.0`) instead of `clsx` + `tailwind-merge`, and registry components import `cn` from `"cn"`.
+   `package.json` then lists `cn` (`^0.5.2` on 2026-12-07) instead of `clsx` + `tailwind-merge`, and registry components import `cn` from `"cn"`.
 
    **If the project was created before CLI 4.21** its `lib/utils.ts` still defines `cn()` itself by combining `clsx` with `tailwind-merge`. That keeps working. To move to the new scheme on Tailwind v4, run:
    ```bash
@@ -106,6 +102,8 @@ Check these files exist and are correct:
    @import "tw-animate-css";
    @import "shadcn/tailwind.css";
    ```
+   On a UI SDK project (`-b ui-sdk`) the line `@layer ui-sdk;` comes first, above these imports — keep it there, or UI SDK's runtime styles outrank your classes.
+
    `shadcn/tailwind.css` provides the shared Tailwind v4 utilities — the `data-open:` / `data-closed:` variants and the accordion animations. `npx shadcn@latest eject` inlines it into your CSS and drops the `shadcn` dependency (irreversible).
 
 4. **Font variable check** -- `init` wires a font in two places that must agree. In the generated app, `layout.tsx` declares the font with a CSS variable and `globals.css` maps it inside `@theme inline`:
@@ -199,7 +197,7 @@ Check that:
 
 ## Step 6: Configure Community Registries (Optional)
 
-The official shadcn MCP only searches registries listed in `components.json`. To make every registry visible to the MCP, populate them from the official endpoint (593 entries on 2026-11-24):
+The official shadcn MCP only searches registries listed in `components.json`. To make every registry visible to the MCP, populate them from the official endpoint (653 entries on 2026-12-07):
 
 ```bash
 curl -s https://ui.shadcn.com/r/registries.json

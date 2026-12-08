@@ -30,7 +30,7 @@ npx shadcn@latest init
 
 The v4 flow prompts for template, base, and preset:
 - Template: **next** (`-t next`)
-- Base: **base** (Base UI, the default; `-b radix` or `-b aria` to switch)
+- Base: **base** (Base UI, the default; `-b radix` also works with this walkthrough — `-b aria` and `-b ui-sdk` do not, shadcn studio has no builds for them)
 - Preset: **base-nova** (the default; pick another of the 8 styles or a code from https://ui.shadcn.com/create)
 
 Pass `-d` to accept the defaults (`--template=next --preset=base-nova`) without prompts.

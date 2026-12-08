@@ -9,7 +9,7 @@ description: Scaffold and organise Next.js projects that use shadcn/ui — init 
 # 1. Create Next.js project
 npx create-next-app@latest my-app --typescript --tailwind --eslint --app --src-dir
 
-# 2. Initialize shadcn/ui (Base UI is the default base; -b radix|aria to switch;
+# 2. Initialize shadcn/ui (Base UI is the default base; -b radix|aria|ui-sdk to switch;
 #    default preset is base-nova)
 cd my-app
 npx shadcn@latest init
@@ -147,7 +147,7 @@ The `components.json` file controls where components are installed and how paths
 
 | Field | Purpose |
 |-------|---------|
-| `style` | `<base>-<preset>` — `base-nova` (Base UI, the `init` default) or `radix-nova`. Visual styles come from presets (Vega/Nova/Maia/Lyra/Mira/Luma/Rhea/Sera). The legacy `new-york` / `default` values predate the nova presets; shadcn studio `{style}` URLs resolve for `base-nova` / `radix-nova` |
+| `style` | `<base>-<preset>` — `base-nova` (Base UI, the `init` default), `radix-nova`, `aria-nova` or `ui-sdk-nova`. Visual styles come from presets (Vega/Nova/Maia/Lyra/Mira/Luma/Rhea/Sera). The legacy `new-york` / `default` values predate the nova presets; shadcn studio `{style}` URLs resolve for `base-nova` / `radix-nova` |
 | `rsc` | Enable React Server Components support |
 | `tsx` | Use TypeScript (`.tsx`) files |
 | `tailwind.config` | Path to Tailwind config (v3); blank for v4 |
