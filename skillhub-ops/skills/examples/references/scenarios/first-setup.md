@@ -18,4 +18,18 @@ Jane Doe joins Acme Corp and wants the team's skill library in her projects.
 
 4. Jane stores the key. The agent runs `/skillhub-ops:status`; `whoami` prints `Jane Doe <jane@example.com>` and the skill list part says there is no `.agents-store-skills.json` yet, with the hint to use `/skillhub-ops:add`.
 
-Result: the machine is ready; no key was ever typed into the chat or a file.
+5. Jane also wants to publish. The setup report said `signing key: not configured` and printed the steps, because the library publishes only commits signed with an SSH key from its allowed-signers list. The agent does not create the key; Jane runs, in her own terminal:
+
+   ```
+   ssh-keygen -t ed25519 -f ~/.config/agents-store/skills-signing-key -C jane-laptop
+   ```
+
+   Then the agent runs `/skillhub-ops:setup --signing-key ~/.config/agents-store/skills-signing-key` (dry run) and, after her yes, again with `--yes`. The report now says `signing key: ... (present), fingerprint SHA256:...` and prints the line to give the library administrator:
+
+   ```
+   jane-laptop namespaces="git" ssh-ed25519 AAAA...
+   ```
+
+   Jane sends that public line to the administrator; her publishes are accepted once it is in the allowed-signers list.
+
+Result: the machine is ready; no key was ever typed into the chat or a file, and no private key left her terminal.

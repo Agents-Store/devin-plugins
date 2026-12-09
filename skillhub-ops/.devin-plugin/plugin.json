@@ -1,6 +1,6 @@
 {
   "name": "skillhub-ops",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Operate a SkillHub skills registry with the agents-store CLI: publish a skill from any project folder through the skills repository, keep every project in sync with the library, add a library skill to a project, give a person a read-only key, and check what is installed and what can be updated.",
   "author": {
     "name": "AGENTS.STORE"

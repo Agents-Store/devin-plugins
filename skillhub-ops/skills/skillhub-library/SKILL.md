@@ -23,11 +23,12 @@ A SkillHub registry stores skills (folders with a `SKILL.md`) that many projects
 | **Key** | An API token (`sk_...`) that carries its account's rights. It is issued at `<registry>/dashboard/tokens`, stored with `agents-store auth set <key> --registry <registry>` and can be read-only. Do not use `agents-store login`: in 0.2.0 its device flow can hang when no token is stored. A read-only key installs and updates skills but cannot publish. |
 | **Visibility** | Skills are published `namespace-only`: members of the shelf see them, anonymous visitors get 403. Nothing here makes a skill public. |
 | **Version** | Every publish is a new version. A project either follows the latest (`<shelf>/<skill>`) or pins one (`<shelf>/<skill>@<version>`). |
-| **Skills repository** | A private git repository holding `shelves.json` (`{"shared": "...", "clients": [...]}`) and `skills/<shelf>/<skill>/`. It is the source of truth: a server timer publishes every change on its `main` to the registry. **Publishing = git push.** |
+| **Skills repository** | A private git repository holding `shelves.json` (`{"shared": "...", "clients": [...]}`) and `skills/<shelf>/<skill>/`. It is the source of truth: a server timer publishes every **signed** change on its `main` to the registry. **Publishing = pushing a signed commit.** |
+| **Signing key** | An SSH key whose public half is in the library's allowed-signers list. The publish signs its commit with it; the library publishes only commits signed by such a key, so anyone who can merely push to the repository cannot publish code into every project. Set as `signingKey` in the machine config. |
 
 ## Files and where they live
 
-- Machine config `~/.config/agents-store/skillhub.json` (override the path with `SKILLHUB_CONFIG`): `registry`, `skillsRepo`, `checkout`. Written by `/skillhub-ops:setup`. No repository URL is built into the plugin.
+- Machine config `~/.config/agents-store/skillhub.json` (override the path with `SKILLHUB_CONFIG`): `registry`, `skillsRepo`, `checkout` and the optional `signingKey` (the path of an SSH key). Written by `/skillhub-ops:setup`. No repository URL is built into the plugin.
 - Project list `<project>/.agents-store-skills.json`: `{"skills": ["<shelf>/<skill>", "<shelf>/<skill>@<version>"]}`. Commit it; it is how a project says what it uses.
 - Installed skills `<project>/.claude/skills/<skill>/`. The CLI writes a marker `.skillhub/metadata.json` into each one. **A folder without the marker is the project's own skill and is never touched.**
 
@@ -35,9 +36,9 @@ A SkillHub registry stores skills (folders with a `SKILL.md`) that many projects
 
 | Command | Use |
 |---|---|
-| `/skillhub-ops:setup` | First run on a machine: CLI, config, how to store a key, `whoami` |
-| `/skillhub-ops:publish <skill-dir>` | Copy a skill into the skills repository, commit, push |
-| `/skillhub-ops:sync` | Install and update the project's listed skills |
+| `/skillhub-ops:setup` | First run on a machine: CLI, config, the signing key (reported, never created), how to store a key, `whoami` |
+| `/skillhub-ops:publish <skill-dir>` | Copy a skill into the skills repository, commit (signed), push |
+| `/skillhub-ops:sync` | Install and update the project's listed skills, showing what each update changes |
 | `/skillhub-ops:add <shelf>/<skill>[@version]` | Add an entry to the list and sync |
 | `/skillhub-ops:status` | Read-only report |
 
@@ -45,9 +46,9 @@ Every writer is a dry run first: it prints the plan (`TARGET`, `PRECHECK`, `CHAN
 
 ## Workflows
 
-**Publish from any project folder.** The skill lives in the project it was written in (for example `.claude/skills/<name>/`). Run `/skillhub-ops:publish .claude/skills/<name>` (dry run), read the plan, then `--yes`. The script clones or fast-forwards the checkout (that happens locally even in a dry run), validates the skill, lists the file names it will add, change or delete, copies it to `skills/<shelf>/<name>/`, commits `feat(skills): <shelf>/<name>` and pushes `HEAD:main`. The registry shows the new version within a few minutes. A publish replaces the folder wholesale: when someone committed to it after your copy was installed, the PRECHECK warns "you are replacing someone's newer change" and `--yes` needs `--overwrite-newer`. Git keeps the history, so the old state can be restored, but git does not stop the overwrite.
+**Publish from any project folder.** The skill lives in the project it was written in (for example `.claude/skills/<name>/`). Run `/skillhub-ops:publish .claude/skills/<name>` (dry run), read the plan, then `--yes`. The script clones or fast-forwards the checkout (that happens locally even in a dry run), validates the skill, lists the file names it will add, change or delete, copies it to `skills/<shelf>/<name>/`, commits `feat(skills): <shelf>/<name>` signed with the `signingKey` of the config, verifies that signature against the key's public half, and pushes `HEAD:main`. Without a usable `signingKey`, `--yes` refuses before it touches anything and prints how to create one (`ssh-keygen -t ed25519 -f <path> -C <label>`); the dry run still works and says so. The registry shows the new version within a few minutes. A publish replaces the folder wholesale: when someone committed to it after your copy was installed, the PRECHECK warns "you are replacing someone's newer change" and `--yes` needs `--overwrite-newer`. Git keeps the history, so the old state can be restored, but git does not stop the overwrite.
 
-**Improve once, updated everywhere.** Edit the skill, publish it (a new version), then run `/skillhub-ops:sync` in each project that follows the latest. Projects that pin a version stay on it until the pin is changed with `/skillhub-ops:add <shelf>/<skill>@<new-version>`.
+**Improve once, updated everywhere.** Edit the skill, publish it (a new version), then run `/skillhub-ops:sync` in each project that follows the latest. The dry run shows what the new version changes (files added, removed, changed, and a diff) when a key is available: read it before saying yes. Projects that pin a version stay on it until the pin is changed with `/skillhub-ops:add <shelf>/<skill>@<new-version>`.
 
 **Local edits inside a project.** One rule for every replace: the sync replaces an installed folder only when its files still match the hashes in its marker (`.skillhub/metadata.json`). An edited folder is blocked with "local changes — publish them or re-run with --force", whether the cause is an update, a pin that moved or a re-install. Publish the edit first so everyone gets it, or replace it with the library version using `--force`. Never choose `--force` for the user.
 
@@ -61,6 +62,8 @@ Every writer is a dry run first: it prints the plan (`TARGET`, `PRECHECK`, `CHAN
 
 ## Security notes
 
+- A skill is instructions the agent follows, and a sync can change them. The sync dry run previews every update (version, files, diff) in a private temporary folder, never in the project and without touching this machine's CLI inventory; the `--yes` run prints the same for what it installed. Show the user that preview; the diff is capped and can hide later files (the lists of files, executables and scripts are complete), so for anything that matters have them read the downloaded files too, before the yes.
+- The signing key is the publish's proof of origin. It is created by the user with `ssh-keygen`, never by these scripts; the private half is never printed, copied or put into a project. The public line (`<label> namespaces="git" <public key>`) is what the library administrator adds to the allowed-signers list.
 - A key never goes into a command argument of these scripts (the registry is always `https://`, because the key is sent to it), a chat message, a commit or a project file. Scripts mask anything shaped like `sk_...` and credentials inside URLs in what they print.
 - Install a skill only from a shelf you trust: a skill is instructions your agent follows. Read a new skill's `SKILL.md` before the first sync into a project.
 - The CLI is run with no stdin, so it cannot prompt for or read anything from the session.

@@ -8,9 +8,12 @@
 {
   "registry": "https://skills.example.com",
   "skillsRepo": "git@example.com:acme/skills.git",
-  "checkout": "~/skills-repo"
+  "checkout": "~/skills-repo",
+  "signingKey": "~/.config/agents-store/skills-signing-key"
 }
 ```
+
+`signingKey` is optional for everything except publishing: the path of an SSH private key file, or of a public key file whose private half ssh-agent holds (`~` is expanded; any other path must be absolute). The library publishes only commits signed with a key from its allowed-signers list, so `skillhub-publish.sh --yes` refuses without it. The plugin never creates the key: `ssh-keygen -t ed25519 -f <path> -C <label>`. The line for the administrator is `<label> namespaces="git" <public key>` and is printed by `skillhub-setup.sh`.
 
 `registry` (an `https://` URL: the key is sent to it) is passed to the CLI as `AGENTS_STORE_REGISTRY` and decides which registry every call talks to, even when the environment names another one. The key is never stored here: it belongs to `agents-store auth set <key> --registry <registry>` (or the `AGENTS_STORE_TOKEN` variable).
 

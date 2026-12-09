@@ -12,6 +12,21 @@ A skill on the shared shelf is visible to every member. Either publish it to tha
 
 The agent does not add `--allow-client-names`. It asks John which of the three he wants. He removes the sentence, the dry run passes, and the publish continues. Had the skill been meant for Acme Corp only, `--shelf acme-corp` would skip the guard because that shelf is the client's own.
 
+## No signing key
+
+Jane Doe has not set a signing key up yet, and the library publishes only commits signed with an SSH key from its allowed-signers list. The dry run works and its PRECHECK says `signing key: no signingKey is set in ...: --yes will refuse`. With `--yes`:
+
+```
+refused: no signingKey is set in ~/.config/agents-store/skillhub.json.
+The skills library publishes only signed commits: ...
+  1. create a key:  ssh-keygen -t ed25519 -f ~/.config/agents-store/skills-signing-key -C <label>
+  2. put its path into ~/.config/agents-store/skillhub.json as "signingKey": ...
+  3. give the public line that skillhub-setup.sh prints to the library administrator ...
+Nothing was cloned, committed or pushed.
+```
+
+The agent does not create the key itself: it shows the three steps and lets Jane run `ssh-keygen`. If the commit is signed by another key than the configured one, the script says "the signature of the new commit does not verify", undoes the local commit and pushes nothing.
+
 ## Local changes
 
 Someone edited `.claude/skills/release-notes/SKILL.md` inside `demo-project` by hand. Whatever the sync was about to do (update, move a pin, re-install a folder that came with `git clone`), it compares the files with the hashes in the marker, sees the edit and prints:

@@ -16,9 +16,20 @@
    CHANGE
      update: library/release-notes - installed 1.0.0, follows latest
        agents-store skill update library/release-notes --agent claude-code --dir <project>/.claude/skills
+       version: 1.0.0 -> 1.1.0 (would be installed)
+       files: 0 added, 0 removed, 1 changed
+         changed: SKILL.md
+       diff of the changed and added text files:
+         --- a/SKILL.md
+         +++ b/SKILL.md
+         @@ -8,3 +8,3 @@
+         -Write the changelog in pasts tense.
+         +Write the changelog in past tense.
    ```
 
-   After the user's yes and `--yes`, the skill is at `1.1.0`.
+   Because a key is available, the dry run downloaded the new version into a private temporary folder (not into the project, and without touching the machine's CLI inventory) and shows what it changes. The agent shows the user this diff and asks: a skill is instructions the agent will follow, so the user reads what changes before saying yes. Without a key the plan says `preview: skipped, it needs a key` and shows only the actions.
+
+   After the user's yes and `--yes`, the skill is at `1.1.0` and the run prints the same summary and diff of what was installed.
 
 3. In `demo-shop` the list is `["library/release-notes@1.0.0"]`. The sync plan says `keep: already at pinned 1.0.0` and calls nothing. When the team is ready:
 
