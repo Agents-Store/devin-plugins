@@ -24,7 +24,7 @@ import { defineConfig } from "@trigger.dev/sdk";
 export default defineConfig({
   project: "proj_xxxxx",
   dirs: ["./src/trigger"],    // Where to find task files
-  runtime: "node",            // "node", "node-22", "node-24", "node-26", or "bun"
+  runtime: "node",            // "node", "node-22", "node-24", "node-26", or "bun-1.4" ("bun" is deprecated)
   maxDuration: 300,           // required: seconds, at least 5
   logLevel: "info",
 });

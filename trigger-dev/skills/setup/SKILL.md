@@ -100,7 +100,7 @@ npx trigger.dev@latest init --yes --project-ref proj_xxx -a https://trigger.exam
 |------|-------------|
 | `-p, --project-ref` | Project ref (proj_xxx) from dashboard |
 | `-a, --api-url` | API URL for self-hosted |
-| `-r, --runtime` | Runtime: `node`, `node-22`, `node-24`, `node-26`, `bun` (default `node-24`) |
+| `-r, --runtime` | Runtime: `node`, `node-22`, `node-24`, `node-26`, `bun-1.4`, `bun` (deprecated) (default `node-24`) |
 | `-y, --yes` | Skip all prompts; requires `--project-ref`, or `--project-name` with `--org-name` |
 | `--no-browser` | Do not open the browser during login; print the URL |
 | `--project-name`, `--org-name` | Bootstrap a new project / organization non-interactively |
@@ -188,7 +188,7 @@ For the full reference, see @references/environment-setup.md.
 
 ## MCP Server Setup
 
-Trigger.dev provides an **official MCP server** shipped with the CLI (41 tools). The supported install flow is the `install-mcp` command:
+Trigger.dev provides an **official MCP server** shipped with the CLI (55 tools in CLI 4.9.4; the set depends on the CLI version). The supported install flow is the `install-mcp` command:
 
 ```bash
 # Install for a specific AI client (writes the client's MCP config for you)
@@ -236,11 +236,11 @@ npx trigger.dev@latest install-mcp --project-ref proj_abc123 -a https://trigger.
 }
 ```
 
-It hides 15 write tools server-side: `deploy`, `trigger_task`, `cancel_run`, `create_project_in_org`, `initialize_project`, the five prompt writers (`promote_prompt_version`, `create_prompt_override`, `update_prompt_override`, `remove_prompt_override`, `reactivate_prompt_override`), `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel` and `submit_feedback`. It does **not** hide `start_dev_server`, `stop_dev_server` or `switch_profile`.
+It hides 23 write tools server-side (CLI 4.9.4): `deploy`, `trigger_task`, `cancel_run`, `replay_run`, `create_project_in_org`, `initialize_project`, the five prompt writers (`promote_prompt_version`, `create_prompt_override`, `update_prompt_override`, `remove_prompt_override`, `reactivate_prompt_override`), `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `create_alert`, `resolve_alert`, `create_dashboard`, `set_dashboard_widgets`, `generate_webhook_secret`, `set_webhook_secret`, `replay_webhook_delivery` and `submit_feedback`. It does **not** hide `start_dev_server`, `stop_dev_server` or `switch_profile`.
 
 > **Production tip:** use `mcp --readonly` when wiring MCP into an agent that must not mutate a production instance. Hidden tools are never offered to the model, not just filtered by the client.
 
-See https://trigger.dev/docs/mcp-introduction for the per-client config file locations. The docs page attributes `--readonly` to `install-mcp`; the CLI help of 4.7.2 shows it only on `mcp`.
+See https://trigger.dev/docs/mcp-introduction for the per-client config file locations. The docs page attributes `--readonly` to `install-mcp`; the CLI help (4.7.2 and 4.9.4) shows it only on `mcp`.
 
 ## Agent Skills Installation
 

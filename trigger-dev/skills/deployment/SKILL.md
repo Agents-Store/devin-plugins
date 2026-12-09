@@ -38,7 +38,8 @@ npx trigger.dev@<version> promote <deployed-version>
 
 | Flag | Description |
 |------|-------------|
-| `-e, --env <environment>` | Target: `prod` (default), `staging`, `preview`. `production` is coerced to `prod`, but write `prod` |
+| `-e, --env <environment>` | Target: `prod`, `staging`, `preview`. `production` is coerced to `prod`, but write `prod`. Default: `prod`; from CLI 4.7.5, when `TRIGGER_ACCESS_TOKEN` holds an environment API key, the key's environment, and an `--env` that does not match the key is an error |
+| `--prod` | Shorthand for `--env prod` (CLI ≥ 4.7.5) |
 | `-a, --api-url <url>` | Self-hosted server URL (default: cloud) |
 | `--profile <name>` | CLI login profile |
 | `--env-file <path>` | Load .env file into CLI process (default: `.env`) |
@@ -104,6 +105,8 @@ npx trigger.dev@<server-version> deploy \
   --project-ref proj_xxx \
   --env-file .env
 ```
+
+With Options B and C the key decides the environment: from CLI 4.7.5 `--env` must match the key's environment (a dev secret key with `--env prod` is rejected), and without `--env` the deploy goes to the key's environment.
 
 If the CLI says "Project not found" even though the project exists, the CLI profile token likely lacks access to the project's organization. Use Option B or C to authenticate with an environment-scoped key instead.
 
@@ -212,7 +215,7 @@ The `deploy.env` option in `trigger.config.ts` may not propagate env vars to sel
 npx trigger.dev@<version> env set MY_API_KEY "<value>" --env prod
 npx trigger.dev@<version> env set MY_SECRET "<value>" --env prod --secret   # cannot be read back
 npx trigger.dev@<version> env list --env prod
-npx trigger.dev@<version> env pull --env prod                              # to a local file
+npx trigger.dev@<version> env pull --env prod --output .env.prod          # to a local file; secrets are skipped (CLI 4.9.4)
 ```
 
 ### Method 2: SDK or REST API (recommended for automation)
@@ -268,6 +271,8 @@ Each environment has its own unique secret key. Staging uses the `tr_dev_` prefi
 For **self-hosted**, add a `docker login` step (and Docker Buildx) before `deploy` — the runner has no Docker credentials by default and the push will fail with "unauthorized". For **cloud** (api.trigger.dev), skip the docker login step.
 
 Pin the CLI: put `trigger.dev` in `devDependencies` at the version of the SDK (on self-hosted, the version of the server) and call it through a script. `deploy` aborts in CI when the CLI and the `@trigger.dev/*` packages differ.
+
+**Security: redeploy after a runtime security release.** The task image's Node.js or Bun comes from the CLI version that built the deploy, and a running deployment keeps it until you deploy again. 4.7.7 (October 2026 Node.js fixes), 4.8.5 (November 2026 Node.js HTTP/2 and TLS fixes) and 4.9.4 (Bun 1.4.5) are such releases; SDK and CLI 4.8.2+ also stop pulling a `ws` version with published advisories. Raise the CLI and SDK to 4.9.4 or later (`npx trigger.dev@<version> update`) and redeploy every environment.
 
 ```json
 {

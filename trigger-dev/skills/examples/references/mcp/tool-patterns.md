@@ -252,4 +252,4 @@ These are server flags, set in the MCP config `args`, not tool inputs:
 { "command": "npx", "args": ["trigger.dev@latest", "mcp", "--readonly", "--dev-only", "--project-ref", "proj_abc123"] }
 ```
 
-With `--readonly` the 15 write tools (deploy, trigger_task, cancel_run, prompt writers, agent chat, write_session_channel, ...) do not exist for the model.
+With `--readonly` the 23 write tools of CLI 4.9.4 (deploy, trigger_task, cancel_run, replay_run, prompt writers, agent chat, write_session_channel, alert, dashboard and webhook writers, ...) do not exist for the model.

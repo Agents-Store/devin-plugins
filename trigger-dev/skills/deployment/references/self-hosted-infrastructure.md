@@ -150,7 +150,7 @@ Pin Docker image versions for stability. The default tag is `latest`; use the ve
 
 ```bash
 # In .env
-TRIGGER_IMAGE_TAG=v4.7.2
+TRIGGER_IMAGE_TAG=v4.9.4
 ```
 
 Lock the CLI and SDK to the same version (see the **deployment** skill). Only the latest version line receives patches, so plan upgrades. 4.5.0 is the last server version that officially supports v3 (SDK v3) tasks: 4.5.1 and later reject v3 triggers and deploys, so pin exactly `v4.5.0` or migrate to v4 first. Bundled services have their own tags (`CLICKHOUSE_IMAGE_TAG`, `POSTGRES_IMAGE_TAG`, `REDIS_IMAGE_TAG`, ...); bring-your-own ClickHouse (`CLICKHOUSE_URL`) must be 25.8 or newer.
@@ -168,7 +168,7 @@ docker compose down && docker compose up -d
 npx trigger.dev@<server-version> deploy --env prod
 ```
 
-### Upgrade notes by version (4.4.4 to 4.7.x)
+### Upgrade notes by version (4.4.4 to 4.9.x)
 
 The server must be at least as new as the SDK version a feature is documented for; the plugin baseline is 4.4.4, so check these before moving a self-hosted instance forward.
 
@@ -184,6 +184,15 @@ The server must be at least as new as the SDK version a feature is documented fo
 | 4.6.2 | Public tokens minted through the JWT endpoint are limited to the key's rights and 24 hours |
 | 4.7.0 | `concurrency` option, `concurrencyLimit()`, `concurrencyLimits.*`; `queue.concurrencyLimit` and `queues.overrideConcurrencyLimit` deprecated; `queues.list` / `retrieve` return `version` V1 or V2; MCP `submit_feedback` |
 | 4.7.2 | `runtime: "node"` (or unset) follows the current Node.js LTS |
+| 4.7.3 | `POST /api/v1/sessions` (create or resume a session) needs both session-write and task-trigger permission: scoped keys and public tokens must grant `write:sessions` (or the session) and the right to trigger its task |
+| 4.7.4 | The webapp can require custom deploy base images per runtime (`DEPLOY_BASE_IMAGES`, `DEPLOY_BUILD_BASE_IMAGES`); older CLIs are then rejected. Magic links sign in only from the browser that asked for them (`MAGIC_LINK_SAME_BROWSER_REQUIRED=false` turns it off) |
+| 4.7.7, 4.8.5 | Security releases of the task runtime (Node.js): update the CLI and redeploy |
+| 4.8.2 | The legacy `clickhouse` event store is retired: with `EVENT_REPOSITORY_DEFAULT_STORE=clickhouse`, switch to `clickhouse_v2` and copy older events as the self-hosting guide describes, or they no longer show. Query dashboard APIs reject run tokens and public access tokens without user delegation (API keys with query scopes still work) |
+| 4.8.3 | CLI and MCP logins are bound to the machine that started them (a code to paste when the browser is elsewhere, `login --code`); older CLIs must upgrade to log in. `runtime: "bun"` is deprecated; deploys with it are rejected from 2027-01-05, use `"bun-1.4"` |
+| 4.8.4 | A CLI or MCP login expires after 7 days without use (`CLI_LOGIN_IDLE_TIMEOUT_DAYS`, `0` turns it off for new logins) |
+| 4.8.9 | Task events stored in ClickHouse now expire after about 37 days instead of about a year; `EVENTS_CLICKHOUSE_RETENTION_DAYS` keeps them longer |
+| 4.9.0 | Remote MCP on a self-hosted server needs the `hasRemoteMcp` feature flag; with `MCP_SERVER_ENABLED` already on, turn the flag on after upgrading or MCP tools refuse organization calls |
+| 4.9.4 | The webapp and supervisor images contain no npm, npx, corepack, yarn or pnpm (migrations and the supervisor start still work); the webapp image runs on Debian 13; the supervisor starts with `node /app/apps/supervisor/dist/index.js` |
 
 ## Creating Additional Worker Groups
 

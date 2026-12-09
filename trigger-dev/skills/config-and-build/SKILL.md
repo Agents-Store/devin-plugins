@@ -16,7 +16,7 @@ import { defineConfig } from "@trigger.dev/sdk";
 export default defineConfig({
   project: "<project-ref>",
   dirs: ["./src/trigger"],
-  runtime: "node",          // "node" (current LTS), "node-22", "node-24", "node-26", or "bun"
+  runtime: "node",          // "node" (current LTS), "node-22", "node-24", "node-26", or "bun-1.4"
   logLevel: "info",         // "debug" | "info" | "log" | "warn" | "error" | "none"
 
   // REQUIRED — seconds a run may use, at least 5. Without it `dev` and `deploy` fail with:
@@ -49,7 +49,7 @@ export default defineConfig({
 | `project` | Required. Project ref (`proj_xxx`) |
 | `maxDuration` | **Required.** Number of seconds, minimum 5. Per-task `maxDuration` overrides it |
 | `dirs` | Task directories (auto-detects folders named `trigger`) |
-| `runtime` | `"node"` (or unset) follows the current Node.js LTS on CLI/server 4.7.2+ (node-24 at the time of writing); pin `"node-22"`, `"node-24"` or `"node-26"` (4.5.7+) to keep a major. `"bun"` is experimental. The older `experimental-` prefixed names for Node 24 and 26 are deprecated aliases. `init` defaults to `node-24` |
+| `runtime` | `"node"` (or unset) follows the current Node.js LTS on CLI/server 4.7.2+ (node-24 at the time of writing); pin `"node-22"`, `"node-24"` or `"node-26"` (4.5.7+) to keep a major. `"bun-1.4"` (CLI 4.8.2+) runs on a Bun-only image with no Node.js binary; `"bun"` (alias `"bun-legacy"`: Bun 1.3 with Node.js alongside) is deprecated since 4.8.3, and deploys that use it are rejected from 2027-01-05. The older `experimental-` prefixed names for Node 24 and 26 are deprecated aliases. `init` defaults to `node-24` |
 | `machine` | Default machine preset for deployed tasks (default `small-1x`); a task can override it |
 | `ttl` | Project-wide queue TTL (see below) |
 | `retries` | `{ enabledInDev, default }` retry options |

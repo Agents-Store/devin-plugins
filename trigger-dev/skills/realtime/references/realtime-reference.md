@@ -83,7 +83,8 @@ complete({ approved: true });
 ```ts
 import { runs } from "@trigger.dev/sdk";
 
-// Subscribe to a single run
+// Subscribe to a single run (SDK 4.8.2+ ends the loop after the run finishes;
+// pass { stopOnCompletion: false } to keep it open)
 for await (const run of runs.subscribeToRun(runId)) { }
 
 // Subscribe to all runs with a tag

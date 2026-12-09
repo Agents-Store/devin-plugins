@@ -122,7 +122,7 @@ docker compose logs -f supervisor
 | Worker token missing | Separate machines | Check webapp logs for token on first start |
 | Registry auth fails | Wrong credentials or stale docker keychain | See "Registry Push Failures" above — verify via `curl -u user:pass https://$URL/v2/` returns 200 |
 | Object storage error | MinIO bucket missing | Create `packets` bucket via MinIO UI (:9001) |
-| Disk full | Old runs not cleaned | Configure retention, clean old data; store events in ClickHouse (`EVENT_REPOSITORY_DEFAULT_STORE=clickhouse_v2`) |
+| Disk full | Old runs not cleaned | Configure retention, clean old data; store events in ClickHouse (`EVENT_REPOSITORY_DEFAULT_STORE=clickhouse_v2`; the legacy `clickhouse` value is retired since 4.8.2) |
 | Webapp will not boot after upgrading to 4.5.6+ | Old published default credentials still in `.env` | Set unique values (`./generate-secrets.sh`), or temporarily `ALLOW_INSECURE_DEFAULT_SECRETS=true` |
 | Worker fails to authenticate (split setup) | `MANAGED_WORKER_SECRET` differs between webapp and worker | Use the webapp's value on the worker; never run `generate-secrets.sh` on the worker host |
 | TRQL / dashboards empty or erroring | ClickHouse missing or older than 25.8 | Run the bundled ClickHouse (or an external one at 25.8+) |
@@ -159,7 +159,7 @@ See the **observability** skill for the full TRQL syntax reference.
 
 ## MCP Tool Annotations (v4.4.4+)
 
-Every MCP tool carries `readOnlyHint` / `destructiveHint` annotations. If your MCP client respects them, agents can be prevented from calling write tools without explicit approval. For a hard-enforced read-only deployment run the server as `trigger.dev mcp --readonly` (set it in the server `args`; the installer has no such flag). It hides 15 write tools server-side: `deploy`, `trigger_task`, `cancel_run`, project creation and initialization, the five prompt writers, the three agent-chat writers, `write_session_channel` and `submit_feedback`. `start_dev_server` and `switch_profile` stay visible.
+Every MCP tool carries `readOnlyHint` / `destructiveHint` annotations. If your MCP client respects them, agents can be prevented from calling write tools without explicit approval. For a hard-enforced read-only deployment run the server as `trigger.dev mcp --readonly` (set it in the server `args`; the installer has no such flag). It hides 23 write tools server-side (CLI 4.9.4): `deploy`, `trigger_task`, `cancel_run`, `replay_run`, project creation and initialization, the five prompt writers, the three agent-chat writers, `write_session_channel`, the alert, dashboard and webhook writers, and `submit_feedback`. `start_dev_server` and `switch_profile` stay visible.
 
 ## Deeper Reference
 

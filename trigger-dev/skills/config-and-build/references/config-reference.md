@@ -17,7 +17,7 @@ export default defineConfig({
   // Task directories (auto-detects folders named "trigger")
   dirs: ["./src/trigger"],
 
-  // Runtime: "node" (current LTS from 4.7.2), "node-22", "node-24", "node-26" (4.5.7+), or "bun"
+  // Runtime: "node" (current LTS from 4.7.2), "node-22", "node-24", "node-26" (4.5.7+), or "bun-1.4" (4.8.2+; "bun" is deprecated and rejected from 2027-01-05)
   runtime: "node",
 
   // Log level: "debug" | "info" | "log" | "warn" | "error" | "none"

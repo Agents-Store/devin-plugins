@@ -123,10 +123,10 @@ npx trigger.dev@<version> env list --env prod
 npx trigger.dev@<version> env get MY_VAR --env prod
 npx trigger.dev@<version> env set MY_VAR some-value --env prod
 npx trigger.dev@<version> env set MY_SECRET some-value --env prod --secret   # cannot be read back
-npx trigger.dev@<version> env pull --env prod                                # to a local file
+npx trigger.dev@<version> env pull --env prod --output .env.prod            # to a local file (default .env.local)
 ```
 
-`env` needs CLI 4.6.1 or newer. `--env` is `prod`, `staging` or `preview`.
+`env` needs CLI 4.6.1 or newer. `--env` is `prod`, `staging` or `preview`. From CLI 4.9.4 `env` never returns secret values, whatever the credential: `env get` refuses to print a secret and `env pull` skips secrets; when the environment has secrets, `env pull` will not overwrite an existing file, so pull into a new one with `--output`.
 
 ## Runs, Projects, Reports (CLI 4.5-4.7)
 
@@ -144,7 +144,7 @@ npx trigger.dev@latest mint-token --ttl 3600                    # short-lived re
 npx trigger.dev@latest preview archive                          # archive a preview branch
 ```
 
-These commands exist in CLI 4.7.2 and were added across 4.5-4.7; use a CLI whose version matches your server.
+These commands exist in CLI 4.7.2 and were added across 4.5-4.7, and all are still present in 4.9.4; use a CLI whose version matches your server.
 
 ## MCP Server
 
@@ -183,7 +183,7 @@ npx trigger.dev@latest install-mcp --dev-only --project-ref proj_abc123
 
 | Flag | Purpose |
 |------|---------|
-| `--readonly` | Hide the 15 write tools (`deploy`, `trigger_task`, `cancel_run`, `create_project_in_org`, `initialize_project`, 5 prompt writers, `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `submit_feedback`). Does not hide `start_dev_server`, `stop_dev_server`, `switch_profile` |
+| `--readonly` | Hide the 23 write tools of CLI 4.9.4 (`deploy`, `trigger_task`, `cancel_run`, `replay_run`, `create_project_in_org`, `initialize_project`, 5 prompt writers, `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `create_alert`, `resolve_alert`, `create_dashboard`, `set_dashboard_widgets`, `generate_webhook_secret`, `set_webhook_secret`, `replay_webhook_delivery`, `submit_feedback`). Does not hide `start_dev_server`, `stop_dev_server`, `switch_profile` |
 | `--dev-only` | Same restriction as above |
 | `-p, --project-ref <ref>` | Project to use |
 | `--profile <name>` | Login profile (default `default`) |
@@ -264,7 +264,7 @@ docker compose logs -f supervisor
 docker compose ps
 
 # Version lock (in .env): use the version you run; the default is `latest`
-TRIGGER_IMAGE_TAG=v4.7.2
+TRIGGER_IMAGE_TAG=v4.9.4
 ```
 
 ## Package.json Scripts

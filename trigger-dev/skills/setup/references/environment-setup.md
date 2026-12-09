@@ -164,7 +164,7 @@ Pin Docker image versions in your `.env`:
 
 ```bash
 # A version you actually run; the default is `latest`
-TRIGGER_IMAGE_TAG=v4.7.2
+TRIGGER_IMAGE_TAG=v4.9.4
 ```
 
 Lock the CLI and SDK to the same version. Patches are released only for the latest version line. 4.5.0 is the last server version that officially supports v3 tasks; 4.5.1 and later reject v3 triggers and deploys. If you pin or bring your own ClickHouse (`CLICKHOUSE_IMAGE_TAG`, `CLICKHOUSE_URL`), it must be 25.8 or newer.

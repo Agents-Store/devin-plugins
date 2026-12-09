@@ -1,8 +1,8 @@
 # MCP Tools Reference
 
-Complete parameter documentation for all 41 Trigger.dev MCP tools (CLI 4.7.2; checked against the live server and the `trigger.dev` package).
+Parameter documentation for the 41 Trigger.dev MCP tools of CLI 4.7.2 (checked against the live server and the `trigger.dev` package). CLI 4.9.4 registers 55: the 14 added since (`replay_run`, `create_dashboard`, `set_dashboard_widgets`, four alert tools and seven hosted-webhook tools) are summarized in the **mcp-patterns** skill, not detailed here.
 
-Sections: Documentation & Search, Feedback, Project & Organization, Task Management, Run Monitoring, Deployment, Profile, Query & Analytics, Reports, Dev Server, Managed Prompts, Agent Chat, Session Channels (13 categories). The tools were added over time: 14 original tools, 11 in v4.4.4 (profile, query/dashboards, dev server, span details, task schema), 7 prompt tools, then agent chat, session channels, reports and feedback in 4.5-4.7. The tool list is whatever the **CLI version running the MCP server** exposes, not what the Trigger.dev server supports.
+Sections (the 41 tools of CLI 4.7.2): Documentation & Search, Feedback, Project & Organization, Task Management, Run Monitoring, Deployment, Profile, Query & Analytics, Reports, Dev Server, Managed Prompts, Agent Chat, Session Channels (13 categories). The tools were added over time: 14 original tools, 11 in v4.4.4 (profile, query/dashboards, dev server, span details, task schema), 7 prompt tools, then agent chat, session channels, reports and feedback in 4.5-4.7. The tool list is whatever the **CLI version running the MCP server** exposes, not what the Trigger.dev server supports.
 
 All tools return **text** (markdown-ish), not JSON objects. The `Output:` notes below describe what the text contains.
 
@@ -19,7 +19,7 @@ Every tool that works on a project environment accepts these optional parameters
 
 Tools without these parameters: `search_docs`, `submit_feedback`, `list_orgs`, `list_projects`, `create_project_in_org`, `initialize_project`, `list_profiles`, `switch_profile`, `whoami`, `start_dev_server` (takes only `configPath`), `stop_dev_server`, `dev_server_status`, `send_agent_message`, `close_agent_chat`, `list_preview_branches` (takes only `projectRef` and `configPath`).
 
-**`--readonly`** (a flag of `trigger.dev mcp`, not of `install-mcp`) removes 15 tools: `deploy`, `trigger_task`, `cancel_run`, `create_project_in_org`, `initialize_project`, `promote_prompt_version`, `create_prompt_override`, `update_prompt_override`, `remove_prompt_override`, `reactivate_prompt_override`, `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `submit_feedback`. **`--dev-only`** keeps all tools but rejects any non-dev `environment`, plus `deploy`, `list_deploys` and `list_preview_branches`.
+**`--readonly`** (a flag of `trigger.dev mcp`, not of `install-mcp`) removes 23 tools in CLI 4.9.4: `deploy`, `trigger_task`, `cancel_run`, `replay_run`, `create_project_in_org`, `initialize_project`, `promote_prompt_version`, `create_prompt_override`, `update_prompt_override`, `remove_prompt_override`, `reactivate_prompt_override`, `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `create_alert`, `resolve_alert`, `create_dashboard`, `set_dashboard_widgets`, `generate_webhook_secret`, `set_webhook_secret`, `replay_webhook_delivery`, `submit_feedback`. `submit_feedback` is also hidden whenever telemetry is off (`--skip-telemetry` or `TRIGGER_TELEMETRY_DISABLED`). **`--dev-only`** keeps all tools but rejects any non-dev `environment`, plus `deploy`, `list_deploys` and `list_preview_branches`.
 
 ---
 
@@ -134,7 +134,7 @@ Input: {
 Output: "Task process-order triggered and run with ID created: run_xxx", the dashboard URL, and a note when the dev CLI is not connected
 ```
 
-`payload` is the payload object itself, not a JSON string (a JSON string is parsed as a convenience). The tool description mentions `get_tasks`; that tool does not exist, use `get_current_worker`.
+`payload` is the payload object itself, not a JSON string (a JSON string is parsed as a convenience). CLI 4.9.0 added the options `metadata`, `concurrencyKey`, `concurrency`, `debounce`, `lockToVersion`, `priority` and `idempotencyKeyTTL`.
 
 #### Trigger Options
 
@@ -145,7 +145,7 @@ Output: "Task process-order triggered and run with ID created: run_xxx", the das
 | `machine` | enum | `micro`, `small-1x`, `small-2x`, `medium-1x`, `medium-2x`, `large-1x`, `large-2x` |
 | `maxAttempts` | integer | Max retry attempts |
 | `maxDuration` | number | Max seconds |
-| `ttl` | string / integer | Time-to-live; default `"10m"`; overrides task-level and global defaults |
+| `ttl` | string / integer | Time-to-live; overrides task-level and global defaults. When omitted (CLI ≥ 4.9.0): the task's own `ttl`, otherwise 10 minutes in `dev` and the server's maximum elsewhere (none on a self-hosted server without one). Older CLIs set `"10m"` whenever any option was passed; pass `ttl: "10m"` to keep that |
 | `idempotencyKey` | string | Prevent duplicates |
 | `queue` | `{ name }` | Override queue name |
 | `region` | string | Region to run in, overriding the project default. Regions are listed on the dashboard Regions page. No effect in `dev` |
