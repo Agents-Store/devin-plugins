@@ -1,0 +1,13 @@
+[
+  {"query": "Plan next month's social posts for putlive.", "should_trigger": true},
+  {"query": "Make the content plan for January.", "should_trigger": true},
+  {"query": "What should we post about this month? Use the recent releases.", "should_trigger": true},
+  {"query": "Контент-план на месяц для readhop.", "should_trigger": true},
+  {"query": "Draft this week's posts.", "should_trigger": false},
+  {"query": "Plan the next sprint in Plane.", "should_trigger": false},
+  {"query": "Make a media plan for paid ads.", "should_trigger": false},
+  {"query": "Set up the brand voice for posts.", "should_trigger": false},
+  {"query": "What topics should the posts of next month cover?", "should_trigger": true},
+  {"query": "Сделай план постов на декабрь по свежим изменениям продукта.", "should_trigger": true},
+  {"query": "Write a monthly financial report.", "should_trigger": false}
+]

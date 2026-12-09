@@ -1,0 +1,13 @@
+[
+  {"query": "Show me the drafts for this week.", "should_trigger": true},
+  {"query": "Approve the posts.", "should_trigger": true},
+  {"query": "Change the second post and schedule the rest.", "should_trigger": true},
+  {"query": "Schedule this week's posts in Postiz.", "should_trigger": true},
+  {"query": "Покажи черновики, одобряю посты.", "should_trigger": true},
+  {"query": "Draft this week's posts.", "should_trigger": false},
+  {"query": "Approve the pull request.", "should_trigger": false},
+  {"query": "Check why the post failed.", "should_trigger": false},
+  {"query": "Одобряю, ставь посты в расписание.", "should_trigger": true},
+  {"query": "Review my code changes.", "should_trigger": false},
+  {"query": "Plan next month's posts.", "should_trigger": false}
+]

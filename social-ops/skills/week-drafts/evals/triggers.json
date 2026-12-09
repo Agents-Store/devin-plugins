@@ -1,0 +1,13 @@
+[
+  {"query": "Draft this week's posts for putlive.", "should_trigger": true},
+  {"query": "Write next week's social posts from the plan.", "should_trigger": true},
+  {"query": "Prepare the drafts for W51 with pictures.", "should_trigger": true},
+  {"query": "Подготовь посты на неделю.", "should_trigger": true},
+  {"query": "Approve the drafts and schedule them.", "should_trigger": false},
+  {"query": "Write a blog article about the release.", "should_trigger": false},
+  {"query": "Plan next month's topics.", "should_trigger": false},
+  {"query": "Draft an email newsletter.", "should_trigger": false},
+  {"query": "Write the posts for next week with a separate text for Instagram and Facebook.", "should_trigger": true},
+  {"query": "Напиши черновики постов на следующую неделю по плану.", "should_trigger": true},
+  {"query": "Schedule the drafts now.", "should_trigger": false}
+]

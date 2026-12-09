@@ -1,0 +1,13 @@
+[
+  {"query": "Check social health for putlive.", "should_trigger": true},
+  {"query": "Why was the post not published?", "should_trigger": true},
+  {"query": "Is Instagram still connected?", "should_trigger": true},
+  {"query": "The post is stuck in the queue.", "should_trigger": true},
+  {"query": "Проверь соцсети, пост не вышел.", "should_trigger": true},
+  {"query": "Check the health of the Dokploy server.", "should_trigger": false},
+  {"query": "Is the website up?", "should_trigger": false},
+  {"query": "Draft this week's posts.", "should_trigger": false},
+  {"query": "Посты не публикуются, проверь каналы.", "should_trigger": true},
+  {"query": "Check the CI pipeline.", "should_trigger": false},
+  {"query": "Monitor the database disk usage.", "should_trigger": false}
+]

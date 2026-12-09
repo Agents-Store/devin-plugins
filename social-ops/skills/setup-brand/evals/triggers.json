@@ -1,0 +1,13 @@
+[
+  {"query": "Set up social posting for putlive.", "should_trigger": true},
+  {"query": "Connect my brand to Postiz and write its brand voice for the posts.", "should_trigger": true},
+  {"query": "Which Facebook and Instagram channels may this brand post to? Bind them.", "should_trigger": true},
+  {"query": "Interview the product and write brand.md for our social media.", "should_trigger": true},
+  {"query": "Настрой соцсети для проекта sumarket.", "should_trigger": true},
+  {"query": "Plan next month's posts for putlive.", "should_trigger": false},
+  {"query": "Approve this week's drafts.", "should_trigger": false},
+  {"query": "Design a logo for the brand.", "should_trigger": false},
+  {"query": "Write brand guidelines for our sales emails.", "should_trigger": false},
+  {"query": "Подключи бренд к Postiz и опиши голос бренда.", "should_trigger": true},
+  {"query": "Install the Postiz server.", "should_trigger": false}
+]

@@ -1,0 +1,13 @@
+[
+  {"query": "How do I set up social posting for my product with social-ops, end to end?", "should_trigger": true},
+  {"query": "Walk me through connecting my brand to Postiz and posting the first week.", "should_trigger": true},
+  {"query": "Show an example of the weekly cycle: drafts, approval, scheduled posts.", "should_trigger": true},
+  {"query": "The post was not published, what is the usual way to find out why with social-ops?", "should_trigger": true},
+  {"query": "Покажи пример: как подключить продукт к автопостингу и выпустить первую неделю постов.", "should_trigger": true},
+  {"query": "Write a tweet announcing our launch.", "should_trigger": false},
+  {"query": "How do I install Postiz with Docker Compose?", "should_trigger": false},
+  {"query": "Set up Google Ads for the product.", "should_trigger": false},
+  {"query": "Explain how Instagram's algorithm ranks posts.", "should_trigger": false},
+  {"query": "Как работает цикл постов: черновики, одобрение, расписание? Покажи на примере.", "should_trigger": true},
+  {"query": "Write a cover letter.", "should_trigger": false}
+]
