@@ -54,10 +54,14 @@ and `dev` is the moving head of the git main branch — no package, never a prod
 
 ### An old installation crosses the bridge first
 
-An installation older than the cut-off upstream states cannot go straight to the current line: Doctor
-stops before rewriting config that still carries retired keys and sends it through **one bridge
+An installation older than the cut-off upstream states cannot always go straight to the current line:
+Doctor stops before rewriting config that still carries retired keys and sends it through **one bridge
 release** — the first hop imports the retired state files and rewrites the retired keys, the second
-installs the current release. `versions.py` says so up front: the verdict is `bridge-required`
+installs the current release. Current Doctor itself imports the pre-July cron job files, Voice Wake
+settings, conversation bindings and OAuth credentials, so those JSON formats need `doctor --fix` before
+the update but no intermediate release; the bridge stays for the other retired formats and config keys
+(the old task, flow and plugin-state databases, the retired agent and channel keys, and a same-file
+memory index, which upstream sends through a different bridge build — read the guide for that one). `versions.py` says so up front: the verdict is `bridge-required`
 (exit 3), with the bridge version and the instances that need it in `gate.bridge`. The cut-off and
 the bridge version are its two version constants, copied from the upstream updating guide
 ("Upgrading very old versions"); re-read that section when either looks wrong. Rules of the hop:
@@ -86,7 +90,7 @@ the bridge version are its two version constants, copied from the upstream updat
 |---|---|---|
 | Config snapshot outside the `.bak` ring | the human's own last-known-good, which four automatic edits would evict | `gate.snapshot`; the ring is a courtesy to people, not a plugin mechanism |
 | The runtime's own backup, **verified** — `backup create --verify` | a WAL-aware archive of state, config, credentials and agent databases, validated right after it is written | an upgrade proposed without a backup that **passed** verification is rejected, not warned about (`fleet.upgrade.no-verified-backup`). Never copy only the main `.sqlite` of a live database: committed data can still sit in its `-wal`. `backup verify <archive>` re-checks one later; `backup sqlite create` / `list` / `verify` cover a single database |
-| Stop the gateway, then archive the state directory **together with the `.bak` group** | **the only real rollback** | the order is deliberate: stopping is what quiesces the writers, so the archive is consistent. Archiving a live state directory produces a copy of a torn moment. Keep the `<database>.pre-startup-migration-<id>.bak` (and `.scoped.bak`) copies Doctor saved with it — a rollback restores matching state as well as the old image. Archive them **before** the next restart: a container restart still retires older Doctor copies on its own, without anyone running `update cleanup` |
+| Stop the gateway, then archive the state directory **together with the `.bak` group** | **the only real rollback** | the order is deliberate: stopping is what quiesces the writers, so the archive is consistent. Archiving a live state directory produces a copy of a torn moment. Keep the `<database>.pre-startup-migration-<id>.bak` (and `.scoped.bak`) copies Doctor saved with it — a rollback restores matching state as well as the old image. Archive them **before** a later successful update or `update cleanup` retires them: upstream keeps the recorded group protected until Doctor verifies the migration and a later update finishes, and a verified update then retires its own originals (standalone `doctor --fix` keeps only the newest sealed recovery copy), so an older recovery point can disappear without anyone asking for it |
 
 Every one of these is a **credential artefact**, not a scratch file: current OAuth tokens sit in the
 state database in plaintext, so an archive, a snapshot or a tar of the state directory carries working
@@ -106,10 +110,12 @@ copy that leaves the host is answered by revoking at the source (`security-audit
    builds the plan; `--yes` never in the turn the plan is first shown.
 5. **Post-checks**, each answering a different question:
    - version echoed back by the runtime itself, compared with the pin;
-   - `doctor` clean, then restart the gateway — **for an image deployment the entrypoint has already
-     run `doctor --fix --non-interactive` under exclusive maintenance ownership before the gateway
-     started**, so a routine image replacement needs no separate pass; run it by hand only when the
-     entrypoint was replaced. For a package install, `openclaw update status` (`--json`) is the ledger
+   - `doctor` clean, then restart the gateway — **for an image deployment the entrypoint starts the
+     gateway directly**: boot migrates the supported state in place and plugins converge in the
+     background after readiness, with **no separate Doctor pass and no full pre-repair capture**, so the
+     backup layers above are the only safety net. Run Doctor by hand against the same mounts when the
+     entrypoint was replaced (a custom entrypoint bypasses the activation step), and stop the old
+     container before the new one starts — boot needs exclusive ownership of the state. For a package install, `openclaw update status` (`--json`) is the ledger
      of the last run and its recorded outcome;
    - `health --json` — the top-level rollup **does not** mean delivery queues are clear; check them;
    - the readiness endpoint **with the bearer** — without it you get a bare negative and no reason list;
