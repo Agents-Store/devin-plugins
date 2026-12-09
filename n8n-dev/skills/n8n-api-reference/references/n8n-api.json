@@ -12,7 +12,7 @@
       "url": "https://github.com/n8n-io/n8n/blob/master/LICENSE.md"
     },
     "version": "1.1.1",
-    "x-bundled-from": "n8n-io/n8n at tag n8n@3.4.2, packages/cli/src/public-api/v1: openapi.yml and openapi.decorator-routes.generated.yml, each bundled with @redocly/cli and merged (paths and components)"
+    "x-bundled-from": "n8n-io/n8n at tag n8n@3.5.4, packages/cli/src/public-api/v1: openapi.yml and openapi.decorator-routes.generated.yml, each bundled with @redocly/cli and merged (paths and components)"
   },
   "servers": [
     {
@@ -94,6 +94,12 @@
       "x-displayName": "Evaluations",
       "x-parent": "BuildAndRun",
       "description": "Operations about evaluation test runs"
+    },
+    {
+      "name": "ExecutionLimits",
+      "x-displayName": "Execution Limits",
+      "x-parent": "InstanceSettings",
+      "description": "Preview — breaking changes may still occur without major version bump."
     },
     {
       "name": "Executions",
@@ -750,6 +756,7 @@
                   "skillHashes": {},
                   "outdatedSkillIds": {},
                   "skillVersions": {},
+                  "collectTraces": {},
                   "adopted": {}
                 },
                 "required": [
@@ -923,6 +930,270 @@
         }
       }
     },
+    "/agents/{agentId}/executions": {
+      "get": {
+        "operationId": "listAgentExecutions",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "List agent executions",
+        "description": "List the runs of one agent that you can see, newest first. Project sessions are visible to every project member, private sessions only to their owner. The response is one cursor page: read the next page with the cursor query parameter. Narrow the list to one session with sessionId, or to one run status with status. Runs of a sub-agent do not appear in this list.\n\nRequires the `agent:read` API key scope.",
+        "x-required-scope": "agent:read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent.",
+            "name": "agentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "sessionId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "running",
+                "success",
+                "error",
+                "cancelled",
+                "interrupted",
+                "awaiting"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "executionId": {
+                            "type": "string"
+                          },
+                          "sessionId": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "running",
+                              "success",
+                              "error",
+                              "cancelled",
+                              "interrupted",
+                              "awaiting"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "stoppedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "usage": {
+                            "type": "object",
+                            "properties": {
+                              "promptTokens": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "completionTokens": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "totalTokens": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "cost": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "promptTokens",
+                              "completionTokens",
+                              "totalTokens",
+                              "cost"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "executionId",
+                          "sessionId",
+                          "status",
+                          "source",
+                          "createdAt",
+                          "startedAt",
+                          "stoppedAt",
+                          "usage"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        }
+      }
+    },
+    "/agents/{agentId}/executions/{executionId}/stop": {
+      "post": {
+        "operationId": "stopAgentExecution",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Stop an agent run",
+        "description": "Stop a run of this agent. A finished run returns its status. An unknown execution returns 404.\n\nRequires the `agent:execute` API key scope.",
+        "x-required-scope": "agent:execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent.",
+            "name": "agentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent execution.",
+            "name": "executionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "executionId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "running",
+                            "success",
+                            "error",
+                            "cancelled",
+                            "interrupted",
+                            "awaiting"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancel_requested"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "executionId",
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/unprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        }
+      }
+    },
     "/agents/{agentId}/publish": {
       "post": {
         "operationId": "publishAgent",
@@ -967,6 +1238,156 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/agentPublicDto.generated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/unprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        }
+      }
+    },
+    "/agents/{agentId}/run": {
+      "post": {
+        "operationId": "runAgent",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Run an agent",
+        "description": "Run the latest published version of an agent and wait for the final response. Omit sessionId to start a session. Send the same sessionId to continue that session. The Public API rejects an agent that has no published version, and an agent whose published version uses a tool that needs approval.\n\nRequires the `agent:execute` API key scope.",
+        "x-required-scope": "agent:execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent.",
+            "name": "agentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The message to send to the agent."
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The session to continue."
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "string",
+                      "description": "The final text of the run."
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "description": "The session this run belongs to."
+                    },
+                    "executionId": {
+                      "type": "string",
+                      "description": "The execution id of this run."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "success",
+                        "error",
+                        "cancelled",
+                        "interrupted",
+                        "awaiting"
+                      ]
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "promptTokens": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "completionTokens": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "totalTokens": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "cost": {
+                          "type": "number",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "promptTokens",
+                        "completionTokens",
+                        "totalTokens",
+                        "cost"
+                      ]
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "response",
+                    "sessionId",
+                    "executionId",
+                    "status",
+                    "usage"
+                  ]
                 }
               }
             }
@@ -1089,6 +1510,298 @@
           },
           "409": {
             "$ref": "#/components/responses/conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        }
+      }
+    },
+    "/agents/{agentId}/versions": {
+      "get": {
+        "operationId": "listAgentVersions",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Retrieve agent version history",
+        "description": "Returns a paginated list of saved agent versions for an agent. The response is one cursor page: read the next page with the cursor query parameter.\n\nRequires the `agent:read` API key scope.",
+        "x-required-scope": "agent:read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent.",
+            "name": "agentId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "versionId": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "isCurrent": {
+                            "type": "boolean"
+                          },
+                          "lastPublished": {
+                            "type": "object",
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "isLegacy": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "author",
+                              "createdAt",
+                              "isLegacy"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "versionId",
+                          "agentId",
+                          "name",
+                          "description",
+                          "author",
+                          "createdAt",
+                          "updatedAt",
+                          "isActive",
+                          "isCurrent"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          }
+        }
+      }
+    },
+    "/agents/{agentId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getAgentVersion",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Retrieve an agent version",
+        "description": "Retrieve one saved version of an agent, including its configuration, tools, and skills.\n\nRequires the `agent:read` API key scope.",
+        "x-required-scope": "agent:read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent.",
+            "name": "agentId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "description": "The ID of the agent version.",
+            "name": "versionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versionId": {
+                      "type": "string"
+                    },
+                    "agentId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "author": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "isCurrent": {
+                      "type": "boolean"
+                    },
+                    "lastPublished": {
+                      "type": "object",
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "isLegacy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "author",
+                        "createdAt",
+                        "isLegacy"
+                      ]
+                    },
+                    "config": {
+                      "type": "object",
+                      "nullable": true
+                    },
+                    "tools": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "A custom tool: the code it runs and its descriptor.",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "descriptor": {
+                            "type": "object",
+                            "description": "The tool descriptor. `name` is required; other fields pass through.",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name"
+                            ],
+                            "additionalProperties": true
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "descriptor"
+                        ]
+                      }
+                    },
+                    "skills": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "A skill body saved with this version.",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "versionId",
+                    "agentId",
+                    "name",
+                    "description",
+                    "author",
+                    "createdAt",
+                    "updatedAt",
+                    "isActive",
+                    "isCurrent",
+                    "config",
+                    "tools",
+                    "skills"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
           },
           "429": {
             "$ref": "#/components/responses/tooManyRequests"
@@ -3876,7 +4589,7 @@
           "CredentialTypePolicy"
         ],
         "summary": "Preview: Replace a project's credential type policy",
-        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nSets the project's default action and replaces the rules of its single policy document, creating both on first write. The `delegate` action is not accepted at project scope. `version` must equal the version last read; a stale value is rejected with 409, as is a project document that is shared with another scope.\n\nRequires the `credentialTypePolicy:manage` API key scope.",
+        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nSets the project's default action and replaces the rules of its single policy document, creating both on first write. Only a team project can have a policy; a personal project is rejected with 400. The `delegate` action is not accepted at project scope. `version` must equal the version last read; a stale value is rejected with 409, as is a project document that is shared with another scope.\n\nRequires the `credentialTypePolicy:manage` API key scope.",
         "x-required-scope": "credentialTypePolicy:manage",
         "parameters": [
           {
@@ -4023,6 +4736,9 @@
           },
           "403": {
             "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
           },
           "409": {
             "$ref": "#/components/responses/conflict"
@@ -4340,7 +5056,7 @@
                     "type": "string",
                     "nullable": true,
                     "maxLength": 512,
-                    "description": "Plain text, up to 512 characters. A blank value is saved as null. Ignored when credential descriptions are disabled.",
+                    "description": "Plain text, up to 512 characters. A blank value is saved as null.",
                     "example": "Read-only key for the reporting database"
                   },
                   "type": {
@@ -4596,7 +5312,7 @@
                     "type": "string",
                     "nullable": true,
                     "maxLength": 512,
-                    "description": "Plain text, up to 512 characters. Send null or a blank value to clear it. Omit it to keep the stored value. Ignored when credential descriptions are disabled.",
+                    "description": "Plain text, up to 512 characters. Send null or a blank value to clear it. Omit it to keep the stored value.",
                     "example": "Read-only key for the reporting database"
                   },
                   "type": {
@@ -4728,7 +5444,7 @@
                     "description": {
                       "type": "string",
                       "nullable": true,
-                      "description": "Present only when credential descriptions are enabled.",
+                      "description": "Plain text description of the credential, or null.",
                       "example": "Read-only key for the reporting database"
                     },
                     "usageScope": {
@@ -4750,6 +5466,7 @@
                     "resolverId",
                     "createdAt",
                     "updatedAt",
+                    "description",
                     "usageScope"
                   ]
                 }
@@ -7101,6 +7818,124 @@
         }
       }
     },
+    "/execution-limits/instance": {
+      "get": {
+        "operationId": "getInstanceExecutionLimit",
+        "tags": [
+          "ExecutionLimits"
+        ],
+        "summary": "Preview: Retrieve the instance execution limit",
+        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nReturns the instance execution limit, the period unit, and the default limit for new team projects. A fresh instance returns `periodUnit: month`, `maxExecutions: null`, and `defaultProjectMaxExecutions: null`. Each new team project gets `defaultProjectMaxExecutions` as its own limit when it is created. Existing projects keep their limits.\n\nRequires the `executionLimit:read` API key scope.",
+        "x-required-scope": "executionLimit:read",
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/instanceExecutionLimitDto.generated"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/serviceUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putInstanceExecutionLimit",
+        "tags": [
+          "ExecutionLimits"
+        ],
+        "summary": "Preview: Replace the instance execution limit",
+        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nReplaces the instance execution limit settings. All three fields are required, and a `GET` response is a valid `PUT` body. `defaultProjectMaxExecutions` cannot be above `maxExecutions`. Each new team project gets `defaultProjectMaxExecutions` as its own limit when it is created. Existing projects keep their limits.\n\nRequires the `executionLimit:update` API key scope.",
+        "x-required-scope": "executionLimit:update",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "periodUnit": {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "week",
+                      "month"
+                    ],
+                    "description": "The period over which executions are counted.",
+                    "example": "month"
+                  },
+                  "maxExecutions": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "description": "Maximum executions allowed across the instance per period, or null for no limit.",
+                    "example": 100000
+                  },
+                  "defaultProjectMaxExecutions": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "description": "Default execution limit for new team projects, or null for no default. Cannot be above maxExecutions. Each new team project gets this limit when it is created. Existing projects keep their limits.",
+                    "example": 10000
+                  }
+                },
+                "required": [
+                  "periodUnit",
+                  "maxExecutions",
+                  "defaultProjectMaxExecutions"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/instanceExecutionLimitDto.generated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/serviceUnavailable"
+          }
+        }
+      }
+    },
     "/executions": {
       "get": {
         "operationId": "getExecutions",
@@ -8698,9 +9533,9 @@
         "tags": [
           "N8nPackage"
         ],
-        "summary": "Beta: Export agents, workflows, folders, or projects as an n8n package",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nExport agents, workflows, and folders, or whole projects, as a gzipped tar\narchive (.n8np). Provide `agentIds`/`workflowIds`/`folderIds`, or `projectIds`.\nDo not combine these two groups. Each exported folder includes its nested\nfolders. Whole projects include their agents when the agents module is enabled.\nExplicit agent selections require the agents module. Empty projects export\nproject metadata only. `versionPolicy` selects the version for both agents and\nworkflows and defaults to `latest`. `dependencyPolicy` applies to both entity\ntypes and defaults to `fail` when a required definition is absent from the\npackage. The response is streamed as `application/gzip` with a `Content-Disposition`\nattachment header. Requires the n8n Packages feature to be licensed.\n\nAPI key scopes: `agent:export` is required for explicitly selected agents.\n`workflow:export` is required for explicitly selected workflows or folders.\n`project:export` is sufficient for whole-project exports, including their\nagents and workflows. Included dependencies need no additional API key scope.\nThe caller's project permissions apply to all included entities. When\n`includeVariableValues` is true (the default) and exported entities reference\nvariables, `variable:list` is also required. Exports that reference no variables\ndo not need it.\n\nAgent definitions include referenced skills, custom tools, and schedules.\nKnowledge base files and runtime data are excluded.\n\nRequires one of these API key scopes: `project:export`, `workflow:export`, `agent:export`.",
-        "x-required-scope": "project:export,workflow:export,agent:export",
+        "summary": "Beta: Export agents, workflows, projects, or Preferences as an n8n package",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nExport agents, workflows, and folders, or whole projects, as a gzipped tar\narchive (.n8np). Provide `agentIds`/`workflowIds`/`folderIds`, or `projectIds`.\nDo not combine these two groups. Each exported folder includes its nested\nfolders. Whole projects include their agents when the agents module is enabled.\nExplicit agent selections require the agents module. Empty projects export\nproject metadata only. `versionPolicy` selects the version for both agents and\nworkflows and defaults to `latest`. `dependencyPolicy` applies to both entity\ntypes and defaults to `fail` when a required definition is absent from the\npackage. The response is streamed as `application/gzip` with a `Content-Disposition`\nattachment header. Requires the n8n Packages feature to be licensed.\n\nAPI key scopes: `agent:export` is required for explicitly selected agents.\n`workflow:export` is required for explicitly selected workflows or folders.\n`project:export` is sufficient for whole-project exports, including their\nagents and workflows. Included dependencies need no additional API key scope.\nThe caller's project permissions apply to all included entities. When\n`includeVariableValues` is true (the default) and exported entities reference\nvariables, `variable:list` is also required. Exports that reference no variables\ndo not need it.\n\nAgent definitions include referenced skills, custom tools, and schedules.\nKnowledge base files and runtime data are excluded.\n\nSelect Preferences with `preferenceIds`, or include project Preferences with `includePreferences=true`. Personal Preferences require explicit IDs and must belong to the caller. Project Preferences can belong to team or personal projects. Preference export also needs `aiPreference:export`. Packages with Preferences use format 2 and require a destination that supports this format. Older readers reject them. Packages without Preferences keep format 1.\n\nRequires one of these API key scopes: `project:export`, `workflow:export`, `agent:export`, `aiPreference:export`.",
+        "x-required-scope": "project:export,workflow:export,agent:export,aiPreference:export",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -8713,6 +9548,20 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "preferenceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 300,
+                    "description": "Preference IDs to export. Personal Preferences must belong to the caller. Project Preferences can belong to team or personal projects and require project access. Requires aiPreference:export."
+                  },
+                  "includePreferences": {
+                    "type": "boolean",
+                    "description": "Include the Preferences of selected team or personal projects. Requires projectIds. Defaults to false. Instance and user-scoped Preferences require explicit preferenceIds. Requires package format 2 support on the destination."
+                  },
                   "agentIds": {
                     "type": "array",
                     "items": {
@@ -8875,8 +9724,8 @@
           "N8nPackage"
         ],
         "summary": "Beta: Import an n8n package into a project",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nImports Agent-only, workflow-only, mixed, and whole-project packages. The Agents module must be active for packages that contain Agents. Send the gzip-compressed tar archive (`.n8np`) as the multipart field `package`. Optional routing uses form fields `projectId` and `folderId` (omit or send empty for defaults). Every optional mode/policy field (credential, Agent, workflow, project, folder, data table, variable, and tag) takes its default when omitted; the one non-fixed default is `folderConflictPolicy`, which follows `projectConflictPolicy` on a project package. The required `conflictPolicy` field controls matches for both Agents and workflows. It replaces `workflowConflictPolicy`; the old field is rejected. `idPolicy` and `publishingPolicy` also apply to both kinds. They replace the workflow-specific and Agent-specific fields, which are rejected. Maximum upload size is `N8N_ENDPOINTS_PAYLOAD_SIZE_MAX` MB (default 16).\n\nThe package must declare its manifest at `manifest.json` and include every file the manifest references.\n\nCredential and dependency references are resolved before writes. Request bindings support credential overrides only. Agent and workflow identities are matched automatically.\n\nAgent packages require `agent:import` and `agent:read`. Workflow packages require `workflow:import`. Mixed packages require both import grants. A project package requires `project:create` when it creates a project, and `project:update` when `projectConflictPolicy=overwrite` changes the details of an existing project. An import requires `folder:create` only when it creates a folder, and a license that supports folders only when it creates, changes or removes a folder. It requires `dataTable:create` only when it creates a data table. Planned Agent actions also require `agent:create`, `agent:update`, `agent:publish`, or `agent:unpublish`. Skipped Agents do not require write grants. Creating a project or instance skill requires `skill:create`, and saving a new version of one requires `skill:update`. When the import publishes a workflow, including a republish under `preserve-published-state`, the API key needs `workflow:activate`. When it unpublishes one, the key needs `workflow:deactivate`. Skipped workflows and workflows marked as archived in the package need neither publication scope. Archiving or restoring a matched workflow needs `workflow:delete`. Restoring and publishing a workflow requires both `workflow:delete` and `workflow:activate`. Archiving or restoring a matched Agent needs `agent:delete`. Creating a missing credential requires `credential:create`. Destination-project permissions and dependency scopes still apply.\n\nThe response contains Agent summaries in `agents`, source IDs in `bindings.agents`, and totals in `counts.agents`. Definition import and publication have separate outcomes. Check `agents[].publishing.state` and `workflows[].publishing.state` for publication results, including `failed`. A publication failure retains the imported definition and returns HTTP 200.\n\nSelected-Agent exports use this endpoint. Agent content is rejected by `/import-selection`, directory imports, and Promotions before writes.\n\nExample multipart fields: `conflictPolicy=new-version`, `idPolicy=source`, `publishingPolicy=match-source`, and `bindings={\"credentials\":{\"source-credential\":\"target-credential\"}}`.\n\nRequires one of these API key scopes: `workflow:import`, `agent:import`.",
-        "x-required-scope": "workflow:import,agent:import",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nImports Agent-only, workflow-only, Preference-only, mixed, and whole-project packages. The Agents module must be active for packages that contain Agents. Send the gzip-compressed tar archive (`.n8np`) as the multipart field `package`. Optional routing uses form fields `projectId` and `folderId` (omit or send empty for defaults). Every optional mode/policy field (credential, Agent, workflow, project, folder, data table, variable, and tag) takes its default when omitted; the one non-fixed default is `folderConflictPolicy`, which follows `projectConflictPolicy` on a project package. The required `conflictPolicy` field controls matches for both Agents and workflows. It replaces `workflowConflictPolicy`; the old field is rejected. `idPolicy` and `publishingPolicy` also apply to both kinds. They replace the workflow-specific and Agent-specific fields, which are rejected. Maximum upload size is `N8N_ENDPOINTS_PAYLOAD_SIZE_MAX` MB (default 16).\n\nThe package must declare its manifest at `manifest.json` and include every file the manifest references.\n\nCredential and dependency references are resolved before writes. Request bindings support credential overrides only. Agent and workflow identities are matched automatically.\n\nAgent packages require `agent:import` and `agent:read`. Workflow packages require `workflow:import`. Mixed packages require both import grants. A project package requires `project:create` when it creates a project, and `project:update` when `projectConflictPolicy=overwrite` changes the details of an existing project. An import requires `folder:create` only when it creates a folder, and a license that supports folders only when it creates, changes or removes a folder. It requires `dataTable:create` only when it creates a data table. Planned Agent actions also require `agent:create`, `agent:update`, `agent:publish`, or `agent:unpublish`. Skipped Agents do not require write grants. Creating a project or instance skill requires `skill:create`, and saving a new version of one requires `skill:update`. When the import publishes a workflow, including a republish under `preserve-published-state`, the API key needs `workflow:activate`. When it unpublishes one, the key needs `workflow:deactivate`. Skipped workflows and workflows marked as archived in the package need neither publication scope. Archiving or restoring a matched workflow needs `workflow:delete`. Restoring and publishing a workflow requires both `workflow:delete` and `workflow:activate`. Archiving or restoring a matched Agent needs `agent:delete`. Creating a missing credential requires `credential:create`. Destination-project permissions and dependency scopes still apply.\n\nThe response contains Agent summaries in `agents`, source IDs in `bindings.agents`, and totals in `counts.agents`. Definition import and publication have separate outcomes. Check `agents[].publishing.state` and `workflows[].publishing.state` for publication results, including `failed`. A publication failure retains the imported definition and returns HTTP 200.\n\nSelected-Agent exports use this endpoint. Agent content is rejected by `/import-selection`, directory imports, and Promotions before writes.\n\nPreferences keep their UUIDs. Identical content is a no-op. Changed content requires `preferenceConflictPolicy=replace`; the default is `fail`. `deletedPreferenceIds` removes only explicit UUIDs. Personal Preferences belong to the importing user. An ID owned by another user blocks the import. Standalone project Preferences use the requested team or personal project. Missing collections and unselected rows stay local. Preferences must be available, and protected environments reject ordinary shared writes. Preference import requires `aiPreference:import`, plus `aiPreference:create`, `aiPreference:update`, or `aiPreference:delete` for the planned writes. Skipped Preferences need no write grant. Results include `preferences` and `counts.preferences`. Conflicts appear as `preference-conflict` issues. Preferences are validated before package writes and applied after other content writes. Later failures retain earlier changes and return completed Preference results and counts.\n\nExample multipart fields: `conflictPolicy=new-version`, `idPolicy=source`, `publishingPolicy=match-source`, and `bindings={\"credentials\":{\"source-credential\":\"target-credential\"}}`.\n\nRequires one of these API key scopes: `workflow:import`, `agent:import`, `aiPreference:import`.",
+        "x-required-scope": "workflow:import,agent:import,aiPreference:import",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -8889,6 +9738,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "preferenceConflictPolicy": {
+                    "type": "string",
+                    "enum": [
+                      "fail",
+                      "skip",
+                      "replace"
+                    ],
+                    "description": "For Preferences with changed content: fail blocks import, skip keeps the destination, and replace explicitly replaces its content. Identical content is always skipped. Defaults to fail. Source and creator stay unchanged on replacement. Personal Preferences belong to the importing user."
+                  },
+                  "deletedPreferenceIds": {
+                    "type": "string",
+                    "description": "JSON array of destination Preference UUIDs to remove. Personal Preferences must belong to the caller. Other Preferences remain unchanged. Requires a Preferences collection. Project IDs must belong to the destination project or package projects."
+                  },
                   "package": {
                     "type": "string",
                     "description": "Gzip-compressed tar package (`.n8np`).",
@@ -8896,7 +9758,7 @@
                   },
                   "projectId": {
                     "type": "string",
-                    "description": "Target project id. Omit or send empty to import into the caller's personal project."
+                    "description": "Target project id. Omit or send empty to import workflows and Agents into the caller's personal project. Standalone project Preferences require an explicit projectId, which can name a team or personal project."
                   },
                   "folderId": {
                     "type": "string",
@@ -9127,11 +9989,110 @@
                       "items": {
                         "$ref": "#/components/schemas/importBlockingIssue.generated"
                       }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
                     }
                   },
                   "required": [
-                    "message",
-                    "issues"
+                    "message"
                   ]
                 }
               }
@@ -9158,11 +10119,110 @@
                       "items": {
                         "$ref": "#/components/schemas/importBlockingIssue.generated"
                       }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
                     }
                   },
                   "required": [
-                    "message",
-                    "issues"
+                    "message"
                   ]
                 }
               }
@@ -9172,7 +10232,128 @@
             "$ref": "#/components/responses/tooManyRequests"
           },
           "500": {
-            "$ref": "#/components/responses/internalServerError"
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/importBlockingIssue.generated"
+                      }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -9184,8 +10365,8 @@
           "N8nPackage"
         ],
         "summary": "Beta: Import a selected subset of workflows from an n8n package",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nImports a chosen subset of workflows from one source project of a gzip-compressed tar package (`.n8np`), instead of the whole package. Send the archive as the multipart field `package`. The import is **additive** (cherry-pick): it never removes a workflow the selection omits. It creates or updates only the workflows named in `selectedWorkflowIds`, and deletes only the destination workflows named in `deletedWorkflowIds`.\n\n`selectedProjectId` names the single source project the selection is scoped to (its id as it appears in the package). The selected workflows are written into the instance project whose id matches that source project, which is created if it does not yet exist; there is no separate target-project field. `selectedWorkflowIds` are source ids within that project; ids that belong to another project are dropped. `deletedWorkflowIds` are destination ids in the same project; an absent id is a tolerated no-op, and a delete needs the `workflow:delete` scope. A delete id must not match the destination id of a selected workflow, including when `conflictPolicy=skip`. This overlap returns a 409 before any writes.\n\nThe package must be a project package (a workflow package is rejected with a 400). The cherry-pick conflict policies (folder, tag, and project) are fixed and are not accepted here; only `conflictPolicy`, `idPolicy`, and `overwriteDeletionPolicy` are configurable. Maximum upload size is `N8N_ENDPOINTS_PAYLOAD_SIZE_MAX` MB (default 16). The API key also needs `project:create` when the selected project does not exist. The import never changes an existing project, so it never needs `project:update`. It needs `folder:create` and a license that supports folders only when it creates a folder for a selected workflow, or a folder above it. Packages that contain Agents are rejected before writes. Use the ordinary import endpoint for selected-Agent exports. `conflictPolicy` replaces `workflowConflictPolicy`, and `idPolicy` replaces `workflowIdPolicy`. The old fields are rejected. Publication remains fixed to `match-source`. When `match-source` publishes a selected workflow, the API key also needs `workflow:activate`. When it unpublishes one, the key needs `workflow:deactivate`. Archiving or restoring a matched workflow also needs `workflow:delete`. Restoring and publishing a workflow requires both `workflow:delete` and `workflow:activate`.\n\nRequires the `workflow:import` API key scope.",
-        "x-required-scope": "workflow:import",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nImports a chosen subset of workflows from one source project of a gzip-compressed tar package (`.n8np`), instead of the whole package. Send the archive as the multipart field `package`. The import is **additive** (cherry-pick): it never removes a workflow the selection omits. It creates or updates only the workflows named in `selectedWorkflowIds`, and deletes only the destination workflows named in `deletedWorkflowIds`.\n\n`selectedProjectId` names the single source project the selection is scoped to (its id as it appears in the package). The selected workflows are written into the instance project whose id matches that source project, which is created if it does not yet exist; there is no separate target-project field. `selectedWorkflowIds` are source ids within that project; ids that belong to another project are dropped. `deletedWorkflowIds` are destination ids in the same project; an absent id is a tolerated no-op, and a delete needs the `workflow:delete` scope. A delete id must not match the destination id of a selected workflow, including when `conflictPolicy=skip`. This overlap returns a 409 before any writes.\n\nThe package must be a project package (a workflow package is rejected with a 400). The cherry-pick conflict policies (folder, tag, and project) are fixed and are not accepted here; only `conflictPolicy`, `idPolicy`, and `overwriteDeletionPolicy` are configurable. Maximum upload size is `N8N_ENDPOINTS_PAYLOAD_SIZE_MAX` MB (default 16). The API key also needs `project:create` when the selected project does not exist. The import never changes an existing project, so it never needs `project:update`. It needs `folder:create` and a license that supports folders only when it creates a folder for a selected workflow, or a folder above it. Packages that contain Agents are rejected before writes. Use the ordinary import endpoint for selected-Agent exports. `conflictPolicy` replaces `workflowConflictPolicy`, and `idPolicy` replaces `workflowIdPolicy`. The old fields are rejected. Publication remains fixed to `match-source`. When `match-source` publishes a selected workflow, the API key also needs `workflow:activate`. When it unpublishes one, the key needs `workflow:deactivate`. Archiving or restoring a matched workflow also needs `workflow:delete`. Restoring and publishing a workflow requires both `workflow:delete` and `workflow:activate`. Preference selection requires `aiPreference:import`, plus `aiPreference:create`, `aiPreference:update`, or `aiPreference:delete` for the planned writes. Skipped Preferences need no write grant.\n\nRequires one of these API key scopes: `workflow:import`, `aiPreference:import`.",
+        "x-required-scope": "workflow:import,aiPreference:import",
         "parameters": [
           {
             "$ref": "#/components/parameters/idempotencyKey"
@@ -9198,10 +10379,27 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "preferenceConflictPolicy": {
+                    "type": "string",
+                    "enum": [
+                      "fail",
+                      "skip",
+                      "replace"
+                    ],
+                    "description": "For Preferences with changed content: fail blocks import, skip keeps the destination, and replace explicitly replaces its content. Identical content is always skipped. Defaults to fail. Source and creator stay unchanged on replacement. Personal Preferences belong to the importing user."
+                  },
+                  "deletedPreferenceIds": {
+                    "type": "string",
+                    "description": "JSON array of destination Preference UUIDs to remove. Personal Preferences must belong to the caller. Other Preferences remain unchanged. Requires a Preferences collection. Project IDs must belong to the destination project or package projects."
+                  },
                   "package": {
                     "type": "string",
                     "description": "Gzip-compressed tar package (`.n8np`).",
                     "format": "binary"
+                  },
+                  "selectedPreferenceIds": {
+                    "type": "string",
+                    "description": "JSON array of Preference UUIDs to import. Omit to import no Preferences. Project Preferences must belong to selectedProjectId. Instance and personal Preferences can be selected explicitly."
                   },
                   "selectedProjectId": {
                     "type": "string",
@@ -9292,11 +10490,110 @@
                       "items": {
                         "$ref": "#/components/schemas/importBlockingIssue.generated"
                       }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
                     }
                   },
                   "required": [
-                    "message",
-                    "issues"
+                    "message"
                   ]
                 }
               }
@@ -9323,11 +10620,110 @@
                       "items": {
                         "$ref": "#/components/schemas/importBlockingIssue.generated"
                       }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
                     }
                   },
                   "required": [
-                    "message",
-                    "issues"
+                    "message"
                   ]
                 }
               }
@@ -9337,7 +10733,128 @@
             "$ref": "#/components/responses/tooManyRequests"
           },
           "500": {
-            "$ref": "#/components/responses/internalServerError"
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/importBlockingIssue.generated"
+                      }
+                    },
+                    "preferences": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "projectId",
+                              "status"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "instance",
+                                  "user"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "created",
+                                  "updated",
+                                  "deleted",
+                                  "skipped"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "scope",
+                              "status"
+                            ]
+                          }
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "created": {
+                              "type": "number"
+                            },
+                            "updated": {
+                              "type": "number"
+                            },
+                            "removed": {
+                              "type": "number"
+                            },
+                            "skipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "created",
+                            "updated",
+                            "removed",
+                            "skipped"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -10200,7 +11717,7 @@
           "NodeTypePolicy"
         ],
         "summary": "Preview: Replace a project's node type policy",
-        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nSets the project's default action and replaces the rules of its single policy document, creating both on first write. The `delegate` action is not accepted at project scope. `version` must equal the version last read; a stale value is rejected with 409, as is a project document that is shared with another scope.\n\nRequires the `nodeTypePolicy:manage` API key scope.",
+        "description": "**Preview** — breaking changes may still occur without major version bump.\n\nSets the project's default action and replaces the rules of its single policy document, creating both on first write. Only a team project can have a policy; a personal project is rejected with 400. The `delegate` action is not accepted at project scope. `version` must equal the version last read; a stale value is rejected with 409, as is a project document that is shared with another scope.\n\nRequires the `nodeTypePolicy:manage` API key scope.",
         "x-required-scope": "nodeTypePolicy:manage",
         "parameters": [
           {
@@ -10327,6 +11844,9 @@
           },
           "403": {
             "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
           },
           "409": {
             "$ref": "#/components/responses/conflict"
@@ -13910,7 +15430,7 @@
           "Promotions"
         ],
         "summary": "Beta: Promote all team projects",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nExports every team project, commits it, and pushes to the configured base branch or a new timestamped branch. The response reports the target branch in `git.branchName`. Personal projects are ignored. A workflow on the branch that moved to a personal project is refused with 400, because the destination would delete it. A workflow or folder on the branch that moved to another team project is refused with 400 while its old project still exists, because Apply can't move it between projects. Requires a Promote environment with instance scope. Another operation on the same environment returns 423.\n\nRequires the `promotions:promote` API key scope.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nExports every team project, commits it, and pushes to the configured base branch or a new timestamped branch. When the requireApproval setting is alwaysRequired, it always pushes a new branch, whatever the environment setting is. The response reports the target branch in `git.branchName`. Personal projects are ignored. A workflow on the branch that moved to a personal project is refused with 400, because the destination would delete it. A workflow or folder on the branch that moved to another team project is refused with 400 while its old project still exists, because Apply can't move it between projects. Requires a Promote environment with instance scope. Only instance owners and admins can promote all team projects. Another operation on the same environment returns 423.\n\nRequires the `promotions:promote` API key scope.",
         "x-required-scope": "promotions:promote",
         "parameters": [
           {
@@ -14359,7 +15879,7 @@
           "Promotions"
         ],
         "summary": "Beta: Preview the changes of a project in one direction",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nCompares a team project on this instance with the branch of its promotion environment for that direction. For `promote` the preview is what a promotion sends to the branch, and the key needs the promotions:promote scope. For `apply` the preview is what applying the branch changes on this instance, and the key needs the promotions:apply scope. `resources` lists the changed projects, folders, workflows, credentials, data tables, variables and tags, each with its `key`, `type`, `id`, `change` and the `parentKey` of the project or folder that holds it. It also lists unchanged resources that give context, such as parent folders. Select the workflows and folders where `selectable` is true by `workflowIds` and `folderIds`; the project itself is always included. `dependencies` links each workflow to the resources it uses; selecting the workflow sends a dependency when `included` is true. A deleted promote workflow with `movedToProject`, or an added one with `movedFromProject`, moved between projects; promoting it is refused until it moves back. `blocker` is set when an open review holds the changes of a Promote. For `apply`, `check` lists what blocks the Apply. `revision` identifies this preview: send it as expectedPreviewRevision with Promote or Apply. `commitSha` is the commit the preview was read from.\n\nRequires one of these API key scopes: `promotions:promote`, `promotions:apply`.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nCompares a team project on this instance with the branch of its promotion environment for that direction. For `promote` the preview is what a promotion sends to the branch, and the key needs the promotions:promote scope. Instance owners and admins can always promote. Project admins and editors can promote their project when the whoCanPromote setting allows their role. For `apply` the preview is what applying the branch changes on this instance, the key needs the promotions:apply scope, and the user must be an instance owner or admin. `resources` lists the changed projects, folders, workflows, credentials, data tables, variables and tags, each with its `key`, `type`, `id`, `change` and the `parentKey` of the project or folder that holds it. It also lists unchanged resources that give context, such as parent folders. Select the workflows and folders where `selectable` is true by `workflowIds` and `folderIds`; the project itself is always included. `dependencies` links each workflow to the resources it uses; selecting the workflow sends a dependency when `included` is true. A deleted promote workflow with `movedToProject`, or an added one with `movedFromProject`, moved between projects; promoting it is refused until it moves back. `blocker` is set when an open review holds the changes of a Promote. For `apply`, `check` lists what blocks the Apply. `revision` identifies this preview: send it as expectedPreviewRevision with Promote or Apply. `commitSha` is the commit the preview was read from.\n\nRequires one of these API key scopes: `promotions:promote`, `promotions:apply`.",
         "x-required-scope": "promotions:promote,promotions:apply",
         "parameters": [
           {
@@ -14662,7 +16182,7 @@
           "Promotions"
         ],
         "summary": "Beta: Read the content of changed resources",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns the content before and after the change for up to 50 resources of a change preview. Send the `commitSha` and the resource `key` values from the preview. The branch side is read at that commit. The instance side is read now, so a `revision` that differs from the preview means the resource changed after the preview. `missingKeys` lists requested resources that neither side holds anymore. Credential content holds expressions only. Variable values are left out, and `valueHidden` is true, unless the role of the user has the variable:list scope. The key needs the same scope as the preview for that direction.\n\nRequires one of these API key scopes: `promotions:promote`, `promotions:apply`.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns the content before and after the change for up to 50 resources of a change preview. Send the `commitSha` and the resource `key` values from the preview. The branch side is read at that commit. The instance side is read now, so a `revision` that differs from the preview means the resource changed after the preview. `missingKeys` lists requested resources that neither side holds anymore, and credentials that the user cannot read. Credential content holds expressions only. Variable values are left out, and `valueHidden` is true, unless the role of the user has the variable:list scope. The key and the role of the user need the same access as the preview for that direction.\n\nRequires one of these API key scopes: `promotions:promote`, `promotions:apply`.",
         "x-required-scope": "promotions:promote,promotions:apply",
         "parameters": [
           {
@@ -14775,7 +16295,7 @@
           "Promotions"
         ],
         "summary": "Beta: Promote a selection of a project's workflows and folders",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nPromotes a chosen set of a team project's workflows and folders to the branch of the project's Promote environment. The project's own details (name, icon, description and telemetry tags) are always written, so a request without workflowIds and folderIds promotes only the project. A selected folder is written with the folders above it; a renamed or moved folder moves the workflows inside it on the branch, without changing their content. Status 400 with 'Nothing to promote' means the branch already matches the selection. Send ids only; the server reads each one now, so the push carries the current state. Live and archived workflows the project owns are exported, so an archived id stays on the branch as archived; an id whose workflow is gone from the instance leaves the branch, matching the project's change list. A workflow that moved into or out of the project since the branch was written is refused with 400; move it back first. A deletion the branch does not hold under this project rejects the whole request before any write. Requires a Promote environment to resolve for the project (its own Promote environment, otherwise the instance Promote environment). Optionally send expectedPreviewRevision with the revision of the reviewed Promote preview. Status `preview-changed` means the project on this instance or its branch changed since that review, and nothing was pushed. Status `promoted` includes counts and git. Inspect status before reading counts. Another operation on the same environment returns 423.\n\nRequires the `promotions:promote` API key scope.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nPromotes a chosen set of a team project's workflows and folders to the branch of the project's Promote environment. The project's own details (name, icon, description and telemetry tags) are always written, so a request without workflowIds and folderIds promotes only the project. A selected folder is written with the folders above it; a renamed or moved folder moves the workflows inside it on the branch, without changing their content. Status 400 with 'Nothing to promote' means the branch already matches the selection. Send ids only; the server reads each one now, so the push carries the current state. Live and archived workflows the project owns are exported, so an archived id stays on the branch as archived; an id whose workflow is gone from the instance leaves the branch, matching the project's change list. A workflow that moved into or out of the project since the branch was written is refused with 400; move it back first. A deletion the branch does not hold under this project rejects the whole request before any write. Requires a Promote environment to resolve for the project (its own Promote environment, otherwise the instance Promote environment). Optionally send expectedPreviewRevision with the revision of the reviewed Promote preview. Status `preview-changed` means the project on this instance or its branch changed since that review, and nothing was pushed. Status `promoted` includes counts and git. Inspect status before reading counts. When the requireApproval setting is alwaysRequired, the push always goes to a new branch, whatever the environment setting is. Instance owners and admins can always promote. Project admins and editors can promote their project when the whoCanPromote setting allows their role. Another operation on the same environment returns 423.\n\nRequires the `promotions:promote` API key scope.",
         "x-required-scope": "promotions:promote",
         "parameters": [
           {
@@ -15847,6 +17367,425 @@
         }
       }
     },
+    "/promotions/reviews": {
+      "get": {
+        "operationId": "getPromotionReviews",
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Beta: List promotion reviews",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns the promotion reviews that the Inbox of the key owner shows. Instance owners and admins see all reviews. `state` selects the open or the closed reviews, as the Inbox tabs do. The list starts with the newest activity. The first page reads all open reviews from the Git host and records their new states. The next pages read only their own reviews and record no state, so paging does not move a review. An approval or a close between two pages can still move a review. `title`, `webUrl`, `headCommitSha` and `hasConflicts` come from the Git host. `remoteError` tells why they are missing. Returns 403 when the instance does not use promotion reviews.\n\nRequires the `promotions:readReviews` API key scope.",
+        "x-required-scope": "promotions:readReviews",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ],
+              "default": "open"
+            },
+            "required": false,
+            "name": "state",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed"
+                            ],
+                            "description": "The Inbox tab of the review. `closed` covers the merged and the closed reviews."
+                          },
+                          "reviewState": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "changes_requested",
+                              "merged",
+                              "closed"
+                            ],
+                            "description": "The state of the review. `open` and `changes_requested` come from the Git host. `merged` and `closed` are final."
+                          },
+                          "reviewType": {
+                            "type": "string",
+                            "enum": [
+                              "gitlab"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "webUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "branchName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "environmentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requester": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "lastName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "email": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "email"
+                            ]
+                          },
+                          "approver": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "firstName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "lastName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "email": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "firstName",
+                              "lastName",
+                              "email"
+                            ]
+                          },
+                          "remoteError": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "not_found",
+                              "auth",
+                              "unreachable",
+                              "no_connection"
+                            ],
+                            "description": "Why the Git host data is missing. Then `title`, `webUrl` and `headCommitSha` are NULL, and `hasConflicts` is false without a check. NULL when the Git host answered."
+                          },
+                          "headCommitSha": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The head of the merge request on the Git host. It differs from `runCommitSha` after a push on the Git host."
+                          },
+                          "runCommitSha": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The commit that n8n pushed in the newest promotion."
+                          },
+                          "hasConflicts": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "reviewState",
+                          "reviewType",
+                          "title",
+                          "webUrl",
+                          "branchName",
+                          "environmentName",
+                          "requester",
+                          "approver",
+                          "remoteError",
+                          "headCommitSha",
+                          "runCommitSha",
+                          "hasConflicts",
+                          "createdAt",
+                          "updatedAt"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/badRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/serviceUnavailable"
+          }
+        }
+      }
+    },
+    "/promotions/reviews/{promotionReviewId}": {
+      "get": {
+        "operationId": "getPromotionReview",
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Beta: Retrieve a promotion review",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns one promotion review with the same fields as the list. Reads the merge request from the Git host now. Returns 404 when the Inbox of the key owner does not show the review.\n\nRequires the `promotions:readReviews` API key scope.",
+        "x-required-scope": "promotions:readReviews",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "description": "The ID of the promotion review.",
+            "name": "promotionReviewId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation successful.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "closed"
+                      ],
+                      "description": "The Inbox tab of the review. `closed` covers the merged and the closed reviews."
+                    },
+                    "reviewState": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "changes_requested",
+                        "merged",
+                        "closed"
+                      ],
+                      "description": "The state of the review. `open` and `changes_requested` come from the Git host. `merged` and `closed` are final."
+                    },
+                    "reviewType": {
+                      "type": "string",
+                      "enum": [
+                        "gitlab"
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "webUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "branchName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "environmentName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "requester": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "firstName",
+                        "lastName",
+                        "email"
+                      ]
+                    },
+                    "approver": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "firstName",
+                        "lastName",
+                        "email"
+                      ]
+                    },
+                    "remoteError": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "not_found",
+                        "auth",
+                        "unreachable",
+                        "no_connection"
+                      ],
+                      "description": "Why the Git host data is missing. Then `title`, `webUrl` and `headCommitSha` are NULL, and `hasConflicts` is false without a check. NULL when the Git host answered."
+                    },
+                    "headCommitSha": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The head of the merge request on the Git host. It differs from `runCommitSha` after a push on the Git host."
+                    },
+                    "runCommitSha": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The commit that n8n pushed in the newest promotion."
+                    },
+                    "hasConflicts": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state",
+                    "reviewState",
+                    "reviewType",
+                    "title",
+                    "webUrl",
+                    "branchName",
+                    "environmentName",
+                    "requester",
+                    "approver",
+                    "remoteError",
+                    "headCommitSha",
+                    "runCommitSha",
+                    "hasConflicts",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/notFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/tooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/serviceUnavailable"
+          }
+        }
+      }
+    },
     "/promotions/settings": {
       "get": {
         "operationId": "getPromotionSettings",
@@ -15854,7 +17793,7 @@
           "Promotions"
         ],
         "summary": "Beta: Get the promotion settings",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns who can promote, approve, and apply in their own projects. Instance owners and admins can always do all three.\n\nRequires the `securitySettings:manage` API key scope.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReturns who can promote, approve, and apply in their own projects, and whether every promote needs a review. Instance owners and admins can always promote, approve, and apply.\n\nRequires the `securitySettings:manage` API key scope.",
         "x-required-scope": "securitySettings:manage",
         "responses": {
           "200": {
@@ -15881,13 +17820,13 @@
           }
         }
       },
-      "put": {
+      "patch": {
         "operationId": "updatePromotionSettings",
         "tags": [
           "Promotions"
         ],
         "summary": "Beta: Update the promotion settings",
-        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nReplaces who can promote, approve, and apply in their own projects. Send every setting. A `GET` response can be sent back as the body. Each setting gives its scopes to the project admin and project editor roles. Custom project roles keep their own scopes.\n\nRequires the `securitySettings:manage` API key scope.",
+        "description": "**Beta** — breaking changes may still occur without major version bump.\n\nChanges who can promote, approve, and apply in their own projects, and whether every promote needs a review. Send only the settings to change. A setting that you leave out keeps its value. Each who-can setting gives its scopes to the project admin and project editor roles. Custom project roles keep their own scopes. When requireApproval is alwaysRequired, every promote pushes a new branch. With a gitlab provider, it also opens a merge request. With a git provider, n8n cannot see the review and cannot stop direct pushes.\n\nRequires the `securitySettings:manage` API key scope.",
         "x-required-scope": "securitySettings:manage",
         "requestBody": {
           "required": true,
@@ -15922,13 +17861,16 @@
                       "projectAdminsAndEditors"
                     ],
                     "description": "Who can apply changes into a project. `instanceAdmins`: only instance owners and admins. `projectAdmins`: also project admins, in their projects. `projectAdminsAndEditors`: also project admins and editors, in their projects."
+                  },
+                  "requireApproval": {
+                    "type": "string",
+                    "enum": [
+                      "whenConfigured",
+                      "alwaysRequired"
+                    ],
+                    "description": "Whether a promote needs a review. `whenConfigured`: each Promote environment uses its own review setting. `alwaysRequired`: every promote pushes a new branch. With a `gitlab` provider, it also opens a merge request. With a `git` provider, n8n cannot see the review and cannot stop direct pushes."
                   }
                 },
-                "required": [
-                  "whoCanPromote",
-                  "whoCanApprove",
-                  "whoCanApply"
-                ],
                 "additionalProperties": false
               }
             }
@@ -20424,6 +22366,15 @@
                                 },
                                 "optInAvailable": {
                                   "type": "boolean"
+                                },
+                                "limit": {
+                                  "type": "number"
+                                },
+                                "usage": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -20652,6 +22603,15 @@
                                 },
                                 "optInAvailable": {
                                   "type": "boolean"
+                                },
+                                "limit": {
+                                  "type": "number"
+                                },
+                                "usage": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -20955,6 +22915,15 @@
                                     },
                                     "optInAvailable": {
                                       "type": "boolean"
+                                    },
+                                    "limit": {
+                                      "type": "number"
+                                    },
+                                    "usage": {
+                                      "type": "number"
+                                    },
+                                    "resetsAt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -21019,7 +22988,7 @@
             "$ref": "#/components/responses/forbidden"
           },
           "409": {
-            "description": "The push includes files with unresolved conflicts. Retry with `force: true` to push anyway.",
+            "description": "The push includes files with unresolved conflicts, or the remote branch has commits that the instance has not pulled. To keep those remote commits, pull first. Retry with `force: true` to push anyway. A forced push overwrites remote commits that the instance has not pulled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21194,6 +23163,15 @@
                                     },
                                     "optInAvailable": {
                                       "type": "boolean"
+                                    },
+                                    "limit": {
+                                      "type": "number"
+                                    },
+                                    "usage": {
+                                      "type": "number"
+                                    },
+                                    "resetsAt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -21242,8 +23220,7 @@
                     }
                   },
                   "required": [
-                    "message",
-                    "conflicts"
+                    "message"
                   ]
                 }
               }
@@ -21458,6 +23435,15 @@
                                     },
                                     "optInAvailable": {
                                       "type": "boolean"
+                                    },
+                                    "limit": {
+                                      "type": "number"
+                                    },
+                                    "usage": {
+                                      "type": "number"
+                                    },
+                                    "resetsAt": {
+                                      "type": "string"
                                     }
                                   },
                                   "required": [
@@ -31645,7 +33631,7 @@
           "description": {
             "type": "string",
             "nullable": true,
-            "description": "Present only when credential descriptions are enabled.",
+            "description": "Plain text description of the credential, or null.",
             "example": "Read-only key for the reporting database"
           }
         },
@@ -31659,7 +33645,8 @@
           "resolvableAllowFallback",
           "resolverId",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "description"
         ]
       },
       "dependencyListPublicDto.generated": {
@@ -31856,6 +33843,42 @@
           "createdAt",
           "updatedAt",
           "dataTableId"
+        ]
+      },
+      "instanceExecutionLimitDto.generated": {
+        "type": "object",
+        "properties": {
+          "periodUnit": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "description": "The period over which executions are counted.",
+            "example": "month"
+          },
+          "maxExecutions": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Maximum executions allowed across the instance per period, or null for no limit.",
+            "example": 100000
+          },
+          "defaultProjectMaxExecutions": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Default execution limit for new team projects, or null for no default. Cannot be above maxExecutions. Each new team project gets this limit when it is created. Existing projects keep their limits.",
+            "example": 10000
+          }
+        },
+        "required": [
+          "periodUnit",
+          "maxExecutions",
+          "defaultProjectMaxExecutions"
         ]
       },
       "executionTagsPublicDto.generated": {
@@ -32685,9 +34708,104 @@
               ]
             }
           },
+          "preferences": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "project"
+                      ]
+                    },
+                    "projectId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "created",
+                        "updated",
+                        "deleted",
+                        "skipped"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scope",
+                    "projectId",
+                    "status"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "instance",
+                        "user"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "created",
+                        "updated",
+                        "deleted",
+                        "skipped"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "scope",
+                    "status"
+                  ]
+                }
+              ],
+              "type": "object"
+            }
+          },
           "counts": {
             "type": "object",
             "properties": {
+              "preferences": {
+                "type": "object",
+                "properties": {
+                  "created": {
+                    "type": "number"
+                  },
+                  "updated": {
+                    "type": "number"
+                  },
+                  "removed": {
+                    "type": "number"
+                  },
+                  "skipped": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "created",
+                  "updated",
+                  "removed",
+                  "skipped"
+                ]
+              },
               "agents": {
                 "type": "object",
                 "properties": {
@@ -33201,6 +35319,37 @@
               "type": {
                 "type": "string",
                 "enum": [
+                  "preference-conflict"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "conflict",
+                  "forbidden",
+                  "invalid",
+                  "unavailable"
+                ]
+              },
+              "preferenceId": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "kind",
+              "message"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
                   "agent-conflict"
                 ]
               },
@@ -33357,6 +35506,15 @@
                     },
                     "optInAvailable": {
                       "type": "boolean"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "usage": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -34441,6 +36599,15 @@
                     },
                     "optInAvailable": {
                       "type": "boolean"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "usage": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -34543,6 +36710,15 @@
                     },
                     "optInAvailable": {
                       "type": "boolean"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "usage": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -35196,12 +37372,21 @@
               "projectAdminsAndEditors"
             ],
             "description": "Who can apply changes into a project. `instanceAdmins`: only instance owners and admins. `projectAdmins`: also project admins, in their projects. `projectAdminsAndEditors`: also project admins and editors, in their projects."
+          },
+          "requireApproval": {
+            "type": "string",
+            "enum": [
+              "whenConfigured",
+              "alwaysRequired"
+            ],
+            "description": "Whether a promote needs a review. `whenConfigured`: each Promote environment uses its own review setting. `alwaysRequired`: every promote pushes a new branch. With a `gitlab` provider, it also opens a merge request. With a `git` provider, n8n cannot see the review and cannot stop direct pushes."
           }
         },
         "required": [
           "whoCanPromote",
           "whoCanApprove",
-          "whoCanApply"
+          "whoCanApply",
+          "requireApproval"
         ]
       },
       "promotionProviderPublicDto.generated": {

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Overview
 
-n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 3.4.2 public API, bundled from the n8n repo at tag `n8n@3.4.2`**: **195 operations across 30 tags** (Agent, AiPreference, Audit, CommunityPackage, Credential, CredentialTypePolicy, DataTable, Discover, Evaluation, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsRateLimits, SettingsSsoOidc, SettingsSsoSaml, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
+n8n Public API, OpenAPI 3.0. The bundled `references/n8n-api.json` is the **n8n 3.5.4 public API, bundled from the n8n repo at tag `n8n@3.5.4`**: **204 operations across 31 tags** (Agent, AiPreference, Audit, CommunityPackage, Credential, CredentialTypePolicy, DataTable, Discover, Evaluation, ExecutionLimits, Executions, Folders, Insights, LogStreaming, N8nPackage, NodeTypePolicy, Projects, Promotions, Role, RoleMappingRule, SecurityPolicy, SettingsLdap, SettingsOtel, SettingsRateLimits, SettingsSsoOidc, SettingsSsoSaml, SourceControl, Tags, User, Variables, Workflow). `info.version` reads `1.1.1`; n8n does not bump it.
 
 The public API allows programmatic access to workflows, executions, credentials, tags, users, variables, projects, folders, data tables, source control, evaluations, roles and audit features, plus instance administration for enterprise setups.
 
@@ -259,9 +259,9 @@ Query parameters: `startDate`, `endDate`, `projectId`.
 
 Evaluation test runs: read from n8n 2.30, trigger and cancel from 2.32.
 
-### Agent (9 operations)
+### Agent (14 operations)
 
-n8n Agents (the persisted assistants, not the AI Agent workflow node). Create, update, publish and archive them over the API; list calls return one cursor page.
+n8n Agents (the persisted assistants, not the AI Agent workflow node). Create, update, publish and archive them over the API; from n8n 3.5 also run and stop them, list their executions and read their version history. List calls return one cursor page.
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -271,9 +271,14 @@ n8n Agents (the persisted assistants, not the AI Agent workflow node). Create, u
 | `PUT` | `/agents/{agentId}` | Update an agent | `agent:update` |
 | `DELETE` | `/agents/{agentId}` | Delete an agent | `agent:delete` |
 | `POST` | `/agents/{agentId}/archive` | Archive an agent | `agent:delete` |
+| `GET` | `/agents/{agentId}/executions` | List agent executions (3.5+) | `agent:read` |
+| `POST` | `/agents/{agentId}/executions/{executionId}/stop` | Stop an agent run (3.5+) | `agent:execute` |
 | `POST` | `/agents/{agentId}/publish` | Publish an agent | `agent:publish` |
+| `POST` | `/agents/{agentId}/run` | Run an agent (3.5+) | `agent:execute` |
 | `POST` | `/agents/{agentId}/unarchive` | Unarchive an agent | `agent:delete` |
 | `POST` | `/agents/{agentId}/unpublish` | Unpublish an agent | `agent:unpublish` |
+| `GET` | `/agents/{agentId}/versions` | Retrieve agent version history (3.5+) | `agent:read` |
+| `GET` | `/agents/{agentId}/versions/{versionId}` | Retrieve an agent version (3.5+) | `agent:read` |
 
 ### AiPreference (5 operations)
 
@@ -328,15 +333,17 @@ Returns the capability map for the **calling API key's scopes**. Query parameter
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
-| `POST` | `/n8n-packages/export` | Beta: Export workflows, folders, or projects as an n8n package | `project:export`, `workflow:export`, `agent:export` |
-| `POST` | `/n8n-packages/import` | Beta: Import an n8n package into a project | `workflow:import`, `agent:import` |
-| `POST` | `/n8n-packages/import-selection` | Beta: Import a selected subset of workflows from an n8n package | `workflow:import` |
+| `POST` | `/n8n-packages/export` | Beta: Export agents, workflows, projects, or Preferences as an n8n package | `project:export`, `workflow:export`, `agent:export`, `aiPreference:export` |
+| `POST` | `/n8n-packages/import` | Beta: Import an n8n package into a project | `workflow:import`, `agent:import`, `aiPreference:import` |
+| `POST` | `/n8n-packages/import-selection` | Beta: Import a selected subset of workflows from an n8n package | `workflow:import`, `aiPreference:import` |
+
+From n8n 3.5 a package can carry AI Preferences (`preferenceIds`, or `includePreferences` with `projectIds`); such a package uses package format 2, which older instances cannot import.
 
 ### Instance administration and enterprise tags
 
-These tags configure the instance itself (promotion between environments, node policies, log streaming, SSO, LDAP, telemetry, security policy). Each operation needs its own admin scope; read the spec for request bodies before calling them.
+These tags configure the instance itself (promotion between environments, node policies, execution limits, log streaming, SSO, LDAP, telemetry, security policy). Each operation needs its own admin scope; read the spec for request bodies before calling them.
 
-#### Promotions (30 operations)
+#### Promotions (32 operations)
 
 | Method | Endpoint | Description | Scope |
 |--------|----------|-------------|-------|
@@ -368,8 +375,12 @@ These tags configure the instance itself (promotion between environments, node p
 | `DELETE` | `/promotions/providers/{promotionProviderId}` | Delete a promotion provider | `promotions:manageProviders` |
 | `GET` | `/promotions/providers/{promotionProviderId}/repositories` | Beta: List repositories of a promotion provider | `promotions:manageProviders` |
 | `GET` | `/promotions/providers/{promotionProviderId}/repositories/{repositoryId}/branches` | Beta: List branches of a promotion repository | `promotions:manageProviders` |
+| `GET` | `/promotions/reviews` | Beta: List promotion reviews (3.5+) | `promotions:readReviews` |
+| `GET` | `/promotions/reviews/{promotionReviewId}` | Beta: Retrieve a promotion review (3.5+) | `promotions:readReviews` |
 | `GET` | `/promotions/settings` | Beta: Get the promotion settings | `securitySettings:manage` |
-| `PUT` | `/promotions/settings` | Beta: Update the promotion settings | `securitySettings:manage` |
+| `PATCH` | `/promotions/settings` | Beta: Update the promotion settings | `securitySettings:manage` |
+
+n8n 3.5 replaced `PUT /promotions/settings` with `PATCH`: send only the settings to change (`whoCanPromote`, `whoCanApprove`, `whoCanApply`, `requireApproval`); the others keep their values.
 
 #### NodeTypePolicy (11 operations)
 
@@ -416,6 +427,17 @@ Preview: breaking changes may still occur without a major version bump.
 | `PUT` | `/credential-type-policies/projects/{projectId}` | Preview: Replace a project's credential type policy | `credentialTypePolicy:manage` |
 | `GET` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Retrieve a scope's attached policy documents | `credentialTypePolicy:manage` |
 | `PUT` | `/credential-type-policies/scopes/{scopeId}/attachments` | Preview: Replace a scope's attached policy documents | `credentialTypePolicy:manage` |
+
+#### ExecutionLimits (2 operations, n8n 3.5+)
+
+Preview: breaking changes may still occur without a major version bump.
+
+| Method | Endpoint | Description | Scope |
+|--------|----------|-------------|-------|
+| `GET` | `/execution-limits/instance` | Preview: Retrieve the instance execution limit | `executionLimit:read` |
+| `PUT` | `/execution-limits/instance` | Preview: Replace the instance execution limit | `executionLimit:update` |
+
+The `PUT` body needs all three fields — `periodUnit` (`day`, `week`, `month`), `maxExecutions` and `defaultProjectMaxExecutions` (each an integer or `null`; the project default may not exceed the instance maximum) — and a `GET` response is a valid body. The project default applies to team projects created afterwards; existing projects keep their limits.
 
 #### SettingsRateLimits (2 operations)
 
@@ -466,8 +488,8 @@ Preview: breaking changes may still occur without a major version bump.
 
 ## Notes the spec does not spell out
 
-- **What is bundled.** `references/n8n-api.json` is the n8n 3.4.2 public API, bundled from the n8n repository at tag `n8n@3.4.2` (`packages/cli/src/public-api/v1`): since n8n 3.x every operation lives in `openapi.decorator-routes.generated.yml` (195 operations; `openapi.yml` now only carries shared components), bundled with Redocly into one document — 195 operations, 30 tags. `info.version` stays `1.1.1` because n8n does not bump it.
-- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. The promotion routes moved from `/promotions/connections/...` (n8n 2.41) to `/promotions/environments/...` with new `promotions:*` scopes in n8n 3.x, and path parameters were renamed (`{id}` became `{workflowId}`, `{userId}`, `{destinationId}`; `operationId` values were added). n8n 3.4.3 and 3.4.4 did not change this API; another version can differ: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
+- **What is bundled.** `references/n8n-api.json` is the n8n 3.5.4 public API, bundled from the n8n repository at tag `n8n@3.5.4` (`packages/cli/src/public-api/v1`): since n8n 3.x every operation lives in `openapi.decorator-routes.generated.yml` (204 operations; `openapi.yml` now only carries shared components), bundled with Redocly into one document — 204 operations, 31 tags. `info.version` stays `1.1.1` because n8n does not bump it.
+- **Routes are version-specific.** Publish/unpublish routes exist from n8n 2.33 (older instances only have the deprecated activate/deactivate pair), the workflow-version route moved in 2.39, evaluations are readable from 2.30 and runnable from 2.32. The promotion routes moved from `/promotions/connections/...` (n8n 2.41) to `/promotions/environments/...` with new `promotions:*` scopes in n8n 3.x, and path parameters were renamed (`{id}` became `{workflowId}`, `{userId}`, `{destinationId}`; `operationId` values were added). n8n 3.5 added the agent run, execution and version routes, execution limits and promotion reviews, and changed `PUT /promotions/settings` to `PATCH`; a 3.4.x instance has 195 operations without them. Another version can differ: open its playground (`/api/v1/docs`) or call `GET /api/v1/discover` for the exact surface your key can use.
 - **Draft versus published.** Reading `GET /workflows/{id}` returns the draft; the published graph is what executes. See the publish notes under *Workflow*.
 - **Not the Public API.** The editor talks to internal `/rest/...` routes. They are unversioned and unsupported for scripts.
 

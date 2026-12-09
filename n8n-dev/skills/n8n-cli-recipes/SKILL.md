@@ -391,7 +391,7 @@ fi
 
 ## `@n8n/cli` — the remote API client
 
-A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 1.4.1 (`npm view @n8n/cli version`).
+A lightweight client over the Public API. It runs anywhere with network access and respects the API key's scopes. Current release at the time of writing: 1.5.0 (`npm view @n8n/cli version`).
 
 ```bash
 # Zero install

@@ -195,7 +195,7 @@ Operation `type` values:
 
 | Area | Operations |
 |------|------------|
-| Nodes | `addNode`, `removeNode`, `renameNode`, `setNodePosition`, `setNodeDisabled`, `setNodeSettings` |
+| Nodes | `addNode`, `removeNode`, `renameNode`, `setNodePosition`, `setNodeDisabled`, `setNodeSettings`, `setNodeNotes` (3.5+: `nodeName`, `notes`, `""` clears it; `notesInFlow` shows it under the node) |
 | Parameters | `updateNodeParameters` (`parameters`, `replace`), `setNodeParameter` (`nodeName`, RFC 6901 `path`, `value`) |
 | Credentials | `setNodeCredential` (`nodeName`, `credentialKey`, `credentialId`, `credentialName`) |
 | Connections | `addConnection`, `removeConnection` (`source`, `target`, `sourceIndex`, `targetIndex`, `connectionType`, default `main`) |
