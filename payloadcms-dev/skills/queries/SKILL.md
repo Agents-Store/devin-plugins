@@ -97,7 +97,7 @@ Every operator is `{ field: { operator: value } }`:
 | `contains` | Substring (case-sensitive) | `{ title: { contains: 'CMS' } }` |
 | `in` | Value is one of | `{ status: { in: ['draft', 'review'] } }` |
 | `not_in` | Value is none of | `{ tag: { not_in: ['nsfw'] } }` |
-| `all` | hasMany must contain all | `{ tags: { all: ['ai', 'cms'] } }` |
+| `all` | hasMany must contain all (MongoDB; Postgres and SQLite from 3.95 — earlier Drizzle versions throw `adapter.operators[...] is not a function`) | `{ tags: { all: ['ai', 'cms'] } }` |
 | `exists` | Field present / absent | `{ deletedAt: { exists: false } }` |
 | `near` | Geospatial: near point | `{ location: { near: [-73.9, 40.7, 5000] } }` — last param: meters |
 | `within` | Geospatial: within polygon | `{ location: { within: { type: 'Polygon', coordinates: [[...]] } } }` |
