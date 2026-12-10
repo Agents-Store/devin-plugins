@@ -20,7 +20,7 @@ Needs `social/brand.md` (the `setup-brand` skill). Nothing here talks to Postiz.
 `social/plan/YYYY-MM.md`, one section per ISO week of the month (`## 2026-W51`), each with:
 
 - the week's theme in one line;
-- as many post ideas as the cadence asks, each with the network (facebook, instagram), the angle, the link it
+- as many post ideas as the cadence asks, each with the network (facebook, instagram, x), the angle, the link it
   points to (a real page of the site) and the picture it needs (a product screenshot or a generated image);
 - the facts each idea rests on, with their source (a commit, a page), so the week's drafts do not invent anything.
 

@@ -32,8 +32,8 @@ Ask only what the sources do not answer. Write brand.md after the person agrees.
 
 ## 3. Channels
 
-In Postiz every brand has its own group (customer) named after the brand's slug, holding its Facebook page and
-Instagram account. One Postiz organization serves every brand, so channels.json is the boundary: posts may go only
+In Postiz every brand has its own group (customer) named after the brand's slug, holding its Facebook page,
+Instagram account and X account. One Postiz organization serves every brand, so channels.json is the boundary: posts may go only
 to the channels listed there.
 
 1. `SOCIAL channels --customer <slug>` lists the group's channels (dry run).
