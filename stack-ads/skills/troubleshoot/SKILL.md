@@ -31,7 +31,7 @@ python3 ads/tools/ads.py keys
 python3 ads/tools/ads.py --version
 ```
 
-`doctor --live` makes one cheap read-only call. `--only` takes `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A `rejected` row prints the service's own message and the next step; a `not configured` row prints where to get the key. For obtaining or replacing a key, use the `init-project` skill, step 3, for that one service.
+`doctor --live` makes one cheap read-only call. `--only` takes `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `elevenlabs`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A `rejected` row prints the service's own message and the next step; a `not configured` row prints where to get the key. For obtaining or replacing a key, use the `init-project` skill, step 3, for that one service.
 
 If `ads/tools/ads.py` is missing or older than the plugin, run `init-project` step 1 again with `--update`.
 

@@ -1,21 +1,23 @@
-# Creative keys: OpenAI, Gemini, fal.ai
+# Creative keys: OpenAI, Gemini, fal.ai, ElevenLabs
 
-How to get the three creative-generation keys and put them in `ads/.env`. Facts verified on 2026-11-14; model names and prices change, so let `python3 ads/tools/ads.py models --pick` choose models and re-check the linked page before quoting a price.
+How to get the four creative-generation keys and put them in `ads/.env`. Facts verified on 2026-11-14 (ElevenLabs on 2026-12-09); model names and prices change, so let `python3 ads/tools/ads.py models --pick` choose models and re-check the linked page before quoting a price.
 
 | Service | Variable | Free to start? | Time to obtain (estimate) |
 |---|---|---|---|
 | OpenAI | `OPENAI_API_KEY` | No: prepaid credits, $5 minimum | 5 min, longer if Organization Verification is asked |
 | Gemini | `GEMINI_API_KEY` | Key yes; images, video and music need the paid tier (prepay $5 minimum) | 5 min |
 | fal.ai | `FAL_KEY` | No: prepaid credits (minimum purchase unverified) | 3 min |
+| ElevenLabs | `ELEVENLABS_API_KEY` | Key yes, on the free plan (10,000 credits); for ads a paid plan from Starter | 5 min |
 
-One key is enough to start: Gemini covers image, video, voice, music and analysis; OpenAI has no video API; fal.ai has the widest catalogue.
+One key is enough to start: Gemini covers image, video, voice, music and analysis; OpenAI has no video API; fal.ai has the widest catalogue. ElevenLabs is the voice-over choice when the voice has to sound right: it picks a voice to fit the ad.
 
 ## Contents
 
 - OpenAI
 - Gemini
 - fal.ai
-- After all three
+- ElevenLabs
+- After all four
 
 ## OpenAI
 
@@ -182,11 +184,63 @@ python3 ads/tools/ads.py fal schema MODEL
 
 Official page: `https://fal.ai/docs/documentation/model-apis/authentication/key-based.md`
 
-## After all three
+## ElevenLabs
+
+Used for: voice-over with a voice chosen to fit the ad. The toolkit searches the voices of the account and the public Voice Library (language, gender, age, accent, tone, use case "advertisement"), saves the voice per language and speaks the script with the newest text-to-speech model the key lists. It makes no images, video or music.
+
+**Cost to start**
+- The free plan gives a key and 10,000 credits a month, but its output carries no commercial licence (it cannot be used in an ad) and Voice Library voices are not available through the API. Use it to try the commands, not to ship.
+- For real ads take a paid plan, Starter or above (checked 2026-12-09: Starter $6 a month): it includes the commercial licence and library voices through the API. A 20 second voice-over is about 300 characters, a few cents.
+- Credits are characters: one per character on the main model, half on the fast variants (the `--draft` flag). Check the balance with `doctor --live --only elevenlabs`.
+
+**Create the key**
+1. Sign up at `https://elevenlabs.io` and, for ads, choose a paid plan at `https://elevenlabs.io/pricing`.
+2. Open `https://elevenlabs.io/app/developers/api-keys` (sidebar **MCP and API**, tab **API Keys**) and choose **Create API Key**.
+3. Enter a name. Restrict the key to these permissions (the exact endpoint to permission mapping is not published, so tick all of them): **Text to Speech**, **Voices** (read and write), **Models** (read), **User** (read), **Voice Library add** (`add_voice_from_voice_library`) and **Voice Generation**. Leave everything else off.
+4. Optionally set a credit quota for the key, so a runaway job cannot spend the whole plan, and an expiry.
+5. Copy the key. It is shown once.
+
+**Fill in**
+
+```text
+ELEVENLABS_API_KEY=<key>
+```
+
+**Verify**
+
+```bash
+python3 ads/tools/ads.py doctor --live --only elevenlabs
+python3 ads/tools/ads.py models --provider elevenlabs --kind speech
+python3 ads/tools/ads.py voices search --language en --tone confident
+```
+
+`doctor --live` reads the plan: it prints the plan name, the characters left, whether the plan carries a commercial licence and the voice slots used. On a free plan it warns that the output is not for ads. `voices search` and `models` cost nothing.
+
+**First errors**
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| 401 `invalid_api_key` | wrong, deleted or expired key | create a new key; check for a stray quote or space |
+| 403 `insufficient_permissions` | the key lacks one of the permissions above | edit the key and tick the missing one |
+| 402 `insufficient_credits` | no characters left | top up, upgrade, or wait for the monthly reset; do not retry in a loop |
+| 403 `subscription_required` or `voice_access_denied` on a library voice | the free plan cannot use library voices through the API, or the voice is paid-only | pick a voice of the account, or upgrade |
+| 404 `voice_not_found` | a deleted or withdrawn voice, or a wrong id | run `voices pick ... --yes` (it uses no voice slot), or search again |
+| 429 `concurrent_limit_exceeded` | more requests at once than the plan allows | wait a few seconds; send clips one by one |
+| 422 with `loc` and `type` | a request field is wrong, such as a text or a setting out of range | read `loc` in the message and fix that field |
+
+**Key hygiene**
+
+- Restrict the key to the permissions above and set a credit quota; ElevenLabs disables keys it finds on public GitHub, but do not rely on that.
+- Library voices can be withdrawn by their owner after a notice period. A voice saved to the account keeps working through the notice; the search prefers voices with a notice period of a year or more.
+- Never paste the key into a plan, commit, screenshot or chat. If it leaks, create a new key, switch over, then delete the old one.
+
+Official page: `https://elevenlabs.io/docs/overview/administration/workspaces/api-keys`
+
+## After all four
 
 ```bash
 python3 ads/tools/ads.py keys
-python3 ads/tools/ads.py doctor --live --only openai,gemini,fal
+python3 ads/tools/ads.py doctor --live --only openai,gemini,fal,elevenlabs
 python3 ads/tools/ads.py models --pick
 ```
 

@@ -26,6 +26,19 @@
         "The answer mentions `--aspect 9:16`",
         "The answer does not claim that any video has already been generated"
       ]
+    },
+    {
+      "id": "voice-over-with-an-automatic-voice",
+      "prompt": "Use the ad-creatives skill. I need a German voice-over for the 15 second clip ads/creatives/bike-reel.mp4 of our calm outdoor bottle brand, and I do not know which voice to use. The ElevenLabs key is set. Do not inspect the project and do not run commands. Give the toolkit commands in order, with one line each on why.",
+      "expected_output": "A voice search with previews, saving the chosen voice for German, a draft then a final speech call with captions, and a mux onto the clip",
+      "files": [],
+      "expectations": [
+        "The answer searches for a voice first with `voices search` and `--language de`, and asks for previews with `--previews`",
+        "The answer saves the chosen voice with `voices pick` and `--language de`, or relies on `--voice auto`",
+        "The answer generates the voice-over with `speech`, first as a cheaper `--draft`, and uses `--captions` or names the script length of about 2.5 words per second",
+        "The answer puts the voice on the clip with `mux --video ads/creatives/bike-reel.mp4`",
+        "The answer says that the free ElevenLabs plan has no commercial licence, or that ads need a paid plan, or mentions the cost"
+      ]
     }
   ]
 }

@@ -47,13 +47,14 @@ Ask the user once, in one message: which platforms they want to advertise on, wh
 | Competitor ads, reviews, social content | Apify | `APIFY_TOKEN` |
 | Keyword volumes, CPC, competitors' paid keywords | DataForSEO | `DATAFORSEO_USERNAME`, `DATAFORSEO_PASSWORD` |
 | Images, video, voice-over, music | one of Gemini, OpenAI, fal.ai | `GEMINI_API_KEY`, `OPENAI_API_KEY`, `FAL_KEY` |
+| A voice-over with a voice chosen to fit the ad | ElevenLabs (a paid plan for ads) | `ELEVENLABS_API_KEY` |
 | Google Ads campaigns and reports | Google Ads API | `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_REFRESH_TOKEN`, `GOOGLE_ADS_CUSTOMER_ID`; `GOOGLE_ADS_LOGIN_CUSTOMER_ID` for an account under a manager account |
 | Organic queries as seeds for paid search | Search Console | the Google OAuth values plus `GSC_SITE_URL` |
 | Facebook and Instagram campaigns | Meta Marketing API | `META_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID`, `META_PAGE_ID`; optional `META_APP_ID`, `META_APP_SECRET`, `META_PIXEL_ID`, `META_INSTAGRAM_USER_ID` |
 | TikTok campaigns | the TikTok MCP server (no key), or a developer app for the toolkit | `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, `TIKTOK_ACCESS_TOKEN`, `TIKTOK_ADVERTISER_ID`; optional `TIKTOK_PIXEL_ID` |
 | LinkedIn campaigns and reports | a LinkedIn developer app with the Advertising API product (no MCP server) | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_AD_ACCOUNT_ID`; optional `LINKEDIN_REFRESH_TOKEN`, `LINKEDIN_TOKEN_EXPIRES`, `LINKEDIN_ORGANIZATION_ID`, `LINKEDIN_REDIRECT_URI` |
 
-One creative key is enough to start: Gemini covers image, video, voice, music and analysis. OpenAI has no video. fal.ai has the widest catalogue.
+One creative key is enough to start: Gemini covers image, video, voice, music and analysis. OpenAI has no video. fal.ai has the widest catalogue. ElevenLabs adds only the voice-over, with the best voices and an automatic voice choice.
 
 List what is set and what is missing at any time; values are never shown:
 
@@ -71,7 +72,7 @@ Work through one service at a time. Read its guide before giving the first instr
 | Service | Guide | Typical effort |
 |---|---|---|
 | Firecrawl, Apify, DataForSEO | [keys-research.md](references/keys-research.md) | minutes each; DataForSEO needs a first top-up for real use |
-| OpenAI, Gemini, fal.ai | [keys-creative.md](references/keys-creative.md) | minutes each; all three bill prepaid credits for media |
+| OpenAI, Gemini, fal.ai, ElevenLabs | [keys-creative.md](references/keys-creative.md) | minutes each; OpenAI, Gemini and fal.ai bill prepaid credits for media, ElevenLabs a monthly plan (a paid one for ads) |
 | Google Ads, Search Console | [keys-google.md](references/keys-google.md) | about 30 minutes; production access to a live account may need approval |
 | Meta | [keys-meta.md](references/keys-meta.md) | about 30 minutes; a system-user token for the user's own ad account |
 | TikTok | [keys-tiktok.md](references/keys-tiktok.md) | MCP sign-in in minutes; a developer app takes days of review |
@@ -90,7 +91,7 @@ For each service:
 python3 ads/tools/ads.py doctor --live --only firecrawl
 ```
 
-`--only` takes a comma list of `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A row reads `working`, `configured`, `incomplete`, `not configured` or `rejected`; for `rejected` the `next:` line says what to fix.
+`--only` takes a comma list of `firecrawl`, `apify`, `dataforseo`, `openai`, `gemini`, `fal`, `elevenlabs`, `google`, `gsc`, `meta`, `tiktok`, `linkedin`. A row reads `working`, `configured`, `incomplete`, `not configured` or `rejected`; for `rejected` the `next:` line says what to fix.
 
 If the user pastes a key into the chat anyway, store it in `ads/.env` with a file edit, do not repeat it in any reply, and suggest rotating it after setup.
 

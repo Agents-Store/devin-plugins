@@ -5,6 +5,7 @@
   {"query": "Сгенерируй креативы для рекламы: баннеры 1:1 и 9:16 с нашей бутылкой и короткое видео для рилс. Ключи Gemini и fal уже лежат в ads/.env.", "should_trigger": true},
   {"query": "нужна озвучка на русском для рекламного ролика на 15 секунд и фоновая музыка без вокала, сделай файлы", "should_trigger": true},
   {"query": "Remove the background from ads/brand/product.jpg and put the product on a clean studio backdrop for a carousel ad. Use whatever fal model fits.", "should_trigger": true},
+  {"query": "Add a voice-over to the 15 second TikTok clip ads/creatives/bike-reel.mp4 in German, pick a voice that fits a calm outdoor brand and let me hear the options first.", "should_trigger": true},
   {"query": "Write headlines and primary texts to go with these ad images.", "should_trigger": false},
   {"query": "Upload hero.png to the Meta ad account and create the ad with it.", "should_trigger": false},
   {"query": "Design a new logo for our company, three concepts in vector format.", "should_trigger": false},

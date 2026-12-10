@@ -1,6 +1,6 @@
-# Creative providers: OpenAI, Gemini, fal.ai
+# Creative providers: OpenAI, Gemini, fal.ai, ElevenLabs
 
-Choose the provider and model for one creative task (image, edit, video, voice-over, music, analysis), then run it through the toolkit. Facts verified 2026-11-14. Model ids and prices rot: ids appear only in the dated blocks; everywhere else use the model chosen by `models --pick`.
+Choose the provider and model for one creative task (image, edit, video, voice-over, music, analysis), then run it through the toolkit. Facts verified 2026-11-14 (ElevenLabs 2026-12-09). Model ids and prices rot: ids appear only in the dated blocks; everywhere else use the model chosen by `models --pick`.
 
 ## Contents
 
@@ -12,8 +12,9 @@ Choose the provider and model for one creative task (image, edit, video, voice-o
 6. Cost, billing, retention
 7. Errors and fixes
 8. Disclosure and licensing
+9. ElevenLabs: voice-over with an automatic voice choice
 
-Official docs, one per provider: OpenAI https://developers.openai.com/api/docs, Gemini https://ai.google.dev/gemini-api/docs, fal.ai https://fal.ai/docs.
+Official docs, one per provider: OpenAI https://developers.openai.com/api/docs, Gemini https://ai.google.dev/gemini-api/docs, fal.ai https://fal.ai/docs, ElevenLabs https://elevenlabs.io/docs.
 
 Ground rules:
 - Every operation is `python3 ads/tools/ads.py <command>` from the project root (command reference: `init-project/references/toolkit.md`).
@@ -35,6 +36,8 @@ Ground rules:
 | Music | no | yes (Lyria), paid tier only: `music --provider gemini` | yes: `music --provider fal`, or any music model through `fal run` |
 | Describe an image or video | images only; for video use Gemini | images and video (public YouTube URL or uploaded file) | yes, through `fal run` with a vision or video-understanding model; `analyze` does not accept fal |
 
+ElevenLabs does voice-over only (section 9): it is the first choice for `speech` when its key is set, and the columns above stay about images, video and the other voice providers.
+
 Toolkit coverage: `models --kind` knows image, video, speech, music and analysis, and each has its own command. Talking avatars, background removal, upscaling and every other special model run through `fal schema` plus `fal run`.
 
 ## 2. Choosing a provider per task
@@ -47,7 +50,7 @@ Toolkit coverage: `models --kind` knows image, video, speech, music and analysis
 | Transparent cut-out or sticker | OpenAI with `--transparent` | fal.ai: model with a `background` field or a background-removal model. Not Gemini |
 | Vertical video 9:16, 3-15 s, with sound | Gemini Omni (`video --provider gemini`) | fal.ai when you need 1:1, over 15 s, a specific look, or a cheaper bulk model. Never OpenAI |
 | Talking avatar from a still plus script | fal.ai only: voice step, then avatar model | see section 4 example 3 |
-| Voice-over, many languages | Gemini speech | fal.ai for expressive or branded voices. OpenAI only if already integrated, ends 2027-01-06 |
+| Voice-over | ElevenLabs (`speech`, voice chosen by `voices search`) | Gemini speech for many languages at the lowest price; fal.ai for other voice models. OpenAI only if already integrated, ends 2027-01-06. ElevenLabs needs a paid plan for ads (section 9) |
 | Background music | `music` on Gemini (Lyria) | `music --provider fal` for a longer bed or a specific style. Write "instrumental, no vocals" in the prompt when the track sits under a voice-over |
 | Competitor ad breakdown | Gemini `analyze` (video and image) | OpenAI `analyze` for still images only |
 | Exact deliverable pixels (1080x1920, 1200x628) | generate the nearest ratio and add `--fit 1200x628`: the toolkit saves a second copy, scaled and centre-cropped (needs ffmpeg) | no provider guarantees these sizes natively; keep the subject away from the edges that get cropped |
@@ -198,7 +201,10 @@ Voice, music, effects (USD):
 | Gemini | gemini-3.8-flash-tts | standard | $0.00225 per 10 s through 2026-12-31, double after |
 | Gemini | gemini-3.8-flash-lite-tts | cheaper, 101 languages | $0.0015 per 10 s through 2026-12-31, double after |
 | Gemini | lyria-3.5 (song), lyria-3-clip-preview (30 s) | `music --provider gemini` | $0.08 per song, $0.04 per clip |
-| fal.ai | elevenlabs/tts/eleven-v4, eleven-v4-turbo | expressive voice | $0.08, $0.04 per 1000 characters |
+| fal.ai | elevenlabs/tts/eleven-v4, eleven-v4-turbo | the same voices through fal, no voice choice | $0.08, $0.04 per 1000 characters |
+| ElevenLabs | eleven_v4 | best quality, audio tags, `speech` default | $0.08 per 1000 characters |
+| ElevenLabs | eleven_v4_turbo | drafts, `speech --draft` | $0.04 per 1000 characters |
+| ElevenLabs | eleven_v3, eleven_multilingual_v2, eleven_flash_v2_5 | older and fast models, not picked by default | $0.08, $0.08, $0.04 per 1000 characters |
 | fal.ai | elevenlabs/music/v2.5, minimax/music-3 | music bed | $0.60 per minute; $0.002 per second |
 
 Dates in the next six months:
@@ -233,6 +239,8 @@ Typical cost by the notes' numbers:
 | 8-second clip | not available | $0.56 (720p), $0.83 (1080p) | $0.64 (768p, MiniMax-class, after 2026-11-16) to $1.20 (Veo fast with audio) to $1.88 (Kling-class 1080p) |
 | 30-second voice-over | price unverified | about $0.007 (double after 2026-12-31) | about $0.04 on the expressive voice model (assuming 450 characters) |
 
+A 30-second ElevenLabs voice-over is about 450 characters: about $0.036 on the main model and half of that as a `--draft`; the plan's monthly credits cover it first.
+
 Retention: download everything at once; the toolkit does it and lists each file in `ads/creatives/manifest.jsonl`.
 - OpenAI returns image bytes inline; nothing is kept for you.
 - Gemini returns bytes inline; uploaded files are deleted after 48 hours; stored interactions last 55 days (paid) or 1 day (free). Large video can be delivered as a hosted file: fetch it straight away.
@@ -257,6 +265,13 @@ Retention: download everything at once; the toolkit does it and lists each file 
 | 401 invalid key | all | wrong, expired or restricted key | `doctor --live`; Gemini rejects unrestricted standard keys: create a new key in AI Studio; fal.ai: key with the API preset |
 | 404 model not found | all | retired model id | run `models --pick` again; check the dates in section 5 |
 | 422 field errors | fal.ai | wrong input field or value | re-read `fal schema`; fix the named field |
+| 401 invalid_api_key | ElevenLabs | wrong, deleted or expired key | `doctor --live --only elevenlabs`; create a new key |
+| 402 insufficient_credits | ElevenLabs | no characters left on the plan | stop; top up or wait for the reset; do not retry |
+| 403 insufficient_permissions | ElevenLabs | the key lacks a permission | edit the key: Text to Speech, Voices read and write, Models read, User read, Voice Library add, Voice Generation |
+| 403 subscription_required, voice_access_denied | ElevenLabs | free plan, or a paid-only library voice | pick a voice of the account, or upgrade |
+| 404 voice_not_found | ElevenLabs | a removed or withdrawn voice, or a wrong id | search again; `voices pick --owner ID --yes` (no slot) keeps a library voice in the account |
+| 429 concurrent_limit_exceeded | ElevenLabs | more parallel requests than the plan | wait a few seconds; send clips one by one |
+| 422 with loc and msg | ElevenLabs | a field out of range | fix the field the message names |
 | 5xx, 504, runner errors | all | provider side | retry with backoff; raise the client timeout for video |
 | Result missing (404) after completion | fal.ai | result expired (1 hour) | rerun; download at once next time |
 
@@ -267,9 +282,40 @@ Retention: download everything at once; the toolkit does it and lists each file 
 | Gemini | all generated images and videos carry SynthID; the lite image tier adds C2PA content credentials; Lyria audio carries SynthID | speech output: not documented (unverified); do not strip or claim removal |
 | OpenAI | none verified for images or speech | do not state that OpenAI output is unmarked; apply the ad platform's AI-label rules anyway |
 | fal.ai | none added by fal.ai itself; the underlying model may mark its output | some models expose a `watermark` or a disclosure field (Seedream `watermark` defaults to false; one avatar model has `manifest_disclosure`, meaning unverified): check `fal schema` |
+| ElevenLabs | none added | the free plan has no commercial licence: its output cannot be used in an ad, and the toolkit's `doctor --live` warns about it; every paid plan from Starter includes the licence for what was made during the paid period |
 
 Commercial-use flag on fal.ai: model metadata `license_type` is commercial, research or private; the model page shows a Commercial use or Research only badge. All endpoints named in section 5 were commercial on 2026-11-14. Rules:
 - Use only `commercial` models for ads; skip research, private, or empty-license models (a few older community models have none).
 - "Partner API" models are hosted by partners; standard discounts do not apply.
 - If `models` output does not show the license, read the model page before the first paid run.
 - Logos, trademarks, public figures and real people: OpenAI image policy text unverified; Gemini and fal.ai block some real-person prompts. Keep a human brand-safety review and never promise logo reproduction.
+
+## 9. ElevenLabs: voice-over with an automatic voice choice
+
+Checked 2026-12-09 against the official API reference. ElevenLabs makes voice only; the toolkit uses it for `speech` when `ELEVENLABS_API_KEY` is set, before Gemini, OpenAI and fal.ai.
+
+**Model.** `models --provider elevenlabs --pick` saves the newest text-to-speech model of the account's list that is not a fast, turbo or conversational variant (the ranking reads the version out of the id and penalises those words and the deprecated Turbo line). `speech --draft` uses the cheaper turbo model of the same family, listed by the same call: write and fix the script on drafts, render the final on the main model. Prices and ids are in the dated block of section 5.
+
+**Choosing the voice.** The API has no endpoint that recommends a voice for a text; the toolkit ranks a search instead (`voices search`, and `speech --voice auto`):
+
+1. Two sources: the voices of the account and the public Voice Library, filtered by language, gender, age, accent, tone and use case. The use case defaults to `advertisement`, the only label value built in; tone, accent and age values are read from what the library returns, so pass them as the library spells them (lower case).
+2. Too few matches relax the filters in the order tone, age, use case, accent and the answer lists what was dropped. Language and gender are never dropped.
+3. Rank: language (or verified for it), gender, use case, each matching tone, age, accent, a professional or high-quality voice, already in the account, popularity (clones, log-scaled), a notice period of a year or more; a custom credit rate above 1 counts against. Each row says why in `why` and links a free preview (`--previews` downloads them to `ads/creatives/voice-previews/`).
+4. The free plan lists account voices only, with the reason.
+5. A voice picked once with `voices pick --language L` is saved in `ads/config.json` and used by every later `speech` in that language, so all creatives of a project sound alike. Without a saved voice `--voice auto` takes the top hit and prints it with two runner-ups. Voice ids are never built in and never copied from a document: the default voices of the platform expire on 2026-12-31 and library voices can be withdrawn.
+
+**Library voices.** On a paid plan a library voice speaks without being added to the account (verified on 2026-12-09). Adding it is optional, uses no voice slot and is a write: `voices pick --owner ID --yes`; it keeps the voice listed among the account's voices. The owner can withdraw a voice after its notice period, so prefer voices with a year or more. When nothing fits, `voices design --description TEXT` makes three preview voices (it costs the preview characters) and `voices save` keeps one (it uses a voice slot).
+
+**Script rules.** Plan about 2.5 words per second of clip: a 15 second clip takes about 38 words, and `mux` refuses a voice-over longer than the clip by more than 0.3 seconds. The v3 and v4 families read audio tags in square brackets, for example `[excited]` or `[whispers]`; they are not words and the captions leave them out. SSML is not supported: use an ellipsis or a dash for a pause. Write numbers out, and respell a brand name or give it between slashes in IPA. The v4 family has no style or speed setting, so the toolkit never sends them; `--stability` (0 to 1, lower is more expressive) and `--seed` are the only voice controls.
+
+**From script to clip.**
+
+```bash
+python3 ads/tools/ads.py voices search --language en --tone confident --previews
+python3 ads/tools/ads.py voices pick --voice-id VOICE_ID --owner OWNER_ID --name "Jane Voice" --language en --yes
+python3 ads/tools/ads.py speech --text "Invoices out, money in. Example Inc pays you nine days faster." --language en --captions --draft --out ads/creatives/vo-draft.mp3
+python3 ads/tools/ads.py speech --text "Invoices out, money in. Example Inc pays you nine days faster." --language en --captions --out ads/creatives/vo-en.mp3
+python3 ads/tools/ads.py mux --video ads/creatives/outcome-reel.mp4 --voice ads/creatives/vo-en.mp3 --music ads/creatives/bed-upbeat.mp3 --music-db -20 --out ads/creatives/outcome-reel-en.mp4
+```
+
+**Plans and licence.** The free plan has no commercial licence and no library voices through the API: it is for trying the commands. Ads need Starter or above. Credits are characters; a voice-over of 15 to 30 seconds is 300 to 450 characters. `doctor --live --only elevenlabs` prints the plan, the characters left, the licence and the voice slots.

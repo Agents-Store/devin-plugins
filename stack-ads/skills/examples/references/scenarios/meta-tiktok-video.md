@@ -29,8 +29,24 @@ A clip from an approved still keeps the product consistent:
 
 ```bash
 python3 ads/tools/ads.py video --prompt "Single continuous shot. The bike starts rolling, the bottle stays sharp in its holder, dust in warm light, natural sound of gravel, no on-screen text, no dialogue" --image ads/creatives/bike-9x16.png --aspect 9:16 --seconds 8 --name bike-reel
-python3 ads/tools/ads.py speech --text "Vierundzwanzig Stunden kalt. Auch auf Schotter." --out ads/creatives/vo-bike-de.wav
 ```
+
+The voice-over comes from ElevenLabs, with the voice chosen to fit the ad. The brand is calm and outdoorsy and the market is Germany, so the search asks for German, a confident tone and the use case advertisement, and downloads free previews:
+
+```bash
+python3 ads/tools/ads.py voices search --language de --gender male --tone confident --previews
+```
+
+The result lists five voices, each with the reason it ranked (`language de, gender male, use case advertisement, tone confident, professional voice, 612 clones`) and a preview file in `ads/creatives/voice-previews/`. The user listens to the top three and takes the second. A library voice is added to the account first (no voice slot is used), and the choice is saved for German, so every German creative of the project sounds the same:
+
+```bash
+python3 ads/tools/ads.py voices pick --voice-id VOICE_ID --owner OWNER_ID --name "Jane Doe Studio" --language de --yes
+python3 ads/tools/ads.py speech --text "[calm] Vierundzwanzig Stunden kalt. Auch auf Schotter." --language de --captions --draft --out ads/creatives/vo-bike-de-draft.mp3
+python3 ads/tools/ads.py speech --text "[calm] Vierundzwanzig Stunden kalt. Auch auf Schotter." --language de --captions --out ads/creatives/vo-bike-de.mp3
+python3 ads/tools/ads.py mux --video ads/creatives/bike-reel.mp4 --voice ads/creatives/vo-bike-de.mp3 --out ads/creatives/bike-reel-de.mp4
+```
+
+The draft costs half and settles the wording; the final costs about 0.004 USD (50 characters). The script is 6 words for an 8 second clip, well under 2.5 words per second, so `mux` accepts it. The audio tag `[calm]` sets the delivery and is not spoken. `mux` sets the voice to social loudness, drops the generated clip's own sound and copies the picture, so nothing is re-encoded.
 
 Watch each clip before it is used: generated video invents details. Mark all files as AI-generated in the list; TikTok needs that disclosure set on the ad.
 

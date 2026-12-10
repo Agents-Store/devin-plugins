@@ -33,6 +33,12 @@ SERVICES = [
      "use": "catalogue of image, video, avatar and audio models",
      "keys": ["FAL_KEY"], "optional": [], "guide": "keys-creative.md",
      "where": "https://fal.ai/dashboard/keys", "how": "Create Key with the API preset; buy credits first"},
+    {"name": "elevenlabs", "title": "ElevenLabs", "group": "creative",
+     "use": "voice-over with a voice chosen to fit the ad (Voice Library search, captions)",
+     "keys": ["ELEVENLABS_API_KEY"], "optional": [], "guide": "keys-creative.md",
+     "where": "https://elevenlabs.io/app/developers/api-keys",
+     "how": "create a key with the permissions Text to Speech, Voices (read and write), Models (read), User (read), "
+            "Voice Library add and Voice Generation; ads need a paid plan (commercial licence, library voices through the API)"},
     {"name": "google", "title": "Google Ads", "group": "google",
      "use": "keyword planner, campaigns, reports",
      "keys": ["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_REFRESH_TOKEN", "GOOGLE_ADS_CUSTOMER_ID"],
@@ -97,11 +103,12 @@ def table(ctx):
 
 
 def _live(ctx, name):
-    from . import creative, google, linkedin, meta, recon, tiktok  # late: these modules import core
+    from . import creative, elevenlabs, google, linkedin, meta, recon, tiktok  # late: these modules import core
     checks = {
         "firecrawl": lambda: recon.check_firecrawl(ctx), "apify": lambda: recon.check_apify(ctx),
         "dataforseo": lambda: recon.check_dataforseo(ctx), "openai": lambda: creative.check(ctx, "openai"),
         "gemini": lambda: creative.check(ctx, "gemini"), "fal": lambda: creative.check(ctx, "fal"),
+        "elevenlabs": lambda: elevenlabs.check(ctx),
         "google": lambda: google.check(ctx), "gsc": lambda: google.check_gsc(ctx),
         "meta": lambda: meta.check(ctx), "tiktok": lambda: tiktok.check(ctx),
         "linkedin": lambda: linkedin.check(ctx),

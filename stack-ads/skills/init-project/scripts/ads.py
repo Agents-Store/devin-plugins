@@ -18,9 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from adskit import __version__, creative, diagnose, google, keys, launch, linkedin, meta, recon, tiktok, workspace  # noqa: E402
+from adskit import __version__, creative, diagnose, elevenlabs, google, keys, launch, linkedin, meta, recon, tiktok, workspace  # noqa: E402
 from adskit.core import (AdsError, Context, EXIT_USAGE, Refused, emit, find_workspace, load_json_arg,  # noqa: E402
-                         parse_pairs, redact)
+                         parse_pairs, redact, save_config)
 
 
 def add_output(parser, csv=False):
@@ -268,7 +268,54 @@ def build_parser():
     p.add_argument("--text", required=True)
     p.add_argument("--provider", choices=creative.SUPPORT["speech"])
     p.add_argument("--model")
-    p.add_argument("--voice")
+    p.add_argument("--voice", help="voice id or name; with elevenlabs also auto (the default): the voice saved for the language, "
+                                   "else the best search hit")
+    p.add_argument("--out")
+    p.add_argument("--language", help="elevenlabs: language of the script (default: project.languages[0])")
+    p.add_argument("--gender", help="elevenlabs: voice gender for the automatic choice")
+    p.add_argument("--age", help="elevenlabs: voice age for the automatic choice")
+    p.add_argument("--accent", help="elevenlabs: accent for the automatic choice")
+    p.add_argument("--tone", help="elevenlabs: comma list of tones, as the library labels them")
+    p.add_argument("--use-case", help="elevenlabs: use case of the voice (default: advertisement)")
+    p.add_argument("--stability", type=float, help="elevenlabs: 0 to 1, lower is more expressive")
+    p.add_argument("--seed", type=int, help="elevenlabs: same seed, same take (best effort)")
+    p.add_argument("--captions", action="store_true", help="elevenlabs: also write an .srt next to the audio")
+    p.add_argument("--draft", action="store_true", help="elevenlabs: the cheaper turbo model, for drafts")
+    sub = groups.add_parser("voices", help="find, save and design ElevenLabs voices").add_subparsers(dest="command", required=True)
+    p = sub.add_parser("search", help="rank account and Voice Library voices for a brief")
+    p.add_argument("--language", help="default: project.languages[0]")
+    p.add_argument("--gender")
+    p.add_argument("--age")
+    p.add_argument("--accent")
+    p.add_argument("--tone", help="comma list of tones")
+    p.add_argument("--use-case", default=elevenlabs.DEFAULT_USE_CASE)
+    p.add_argument("--query", help="free text, matched against voice names and descriptions")
+    p.add_argument("--limit", type=int, default=5)
+    p.add_argument("--previews", action="store_true", help="download the preview clips to ads/creatives/voice-previews")
+    p.add_argument("--no-library", action="store_true", help="only voices of the account")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("pick", help="save the voice a language uses from now on")
+    p.add_argument("--voice-id", required=True)
+    p.add_argument("--language", required=True)
+    p.add_argument("--owner", help="public_owner_id of a library voice: it is added to the account (needs --yes)")
+    p.add_argument("--name")
+    add_write(p)
+    p = sub.add_parser("design", help="make three preview voices from a description (costs the preview characters)")
+    p.add_argument("--description", required=True)
+    p.add_argument("--text", help="100 to 1000 characters the previews speak (default: generated)")
+    add_write(p)
+    p = sub.add_parser("save", help="save a designed preview as a voice of the account (uses a voice slot)")
+    p.add_argument("--generated-id", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--description", required=True)
+    add_write(p)
+    p = groups.add_parser("mux", help="put the voice-over and optional music on a clip at social loudness (needs ffmpeg)")
+    p.add_argument("--video", required=True)
+    p.add_argument("--voice", required=True)
+    p.add_argument("--music")
+    p.add_argument("--music-db", type=float, default=-20.0, help="music gain before ducking (default -20)")
+    p.add_argument("--keep-sound", action="store_true", help="keep the clip's own sound, low under the voice")
+    p.add_argument("--burn-captions", metavar="SRT", help="burn this .srt into the picture (re-encodes the video)")
     p.add_argument("--out")
     p = groups.add_parser("music", help="generate a music track")
     p.add_argument("--prompt", required=True)
@@ -360,6 +407,53 @@ def read_rows(path):
     if path.lower().endswith(".json") or text.lstrip().startswith("["):
         return load_json_arg("@" + path)
     return [dict(row) for row in csv.DictReader(io.StringIO(text))]
+
+
+def project_language(ctx, wanted):
+    language = wanted or (ctx.config.get("project", {}).get("languages") or [""])[0]
+    if not language:
+        raise Refused("which language is the voice-over in?", "pass --language, or set project.languages in ads/config.json")
+    return language
+
+
+def voices_command(ctx, command, args):
+    if command == "search":
+        language = project_language(ctx, args.language)
+        tones = [t.strip() for t in (args.tone or "").split(",") if t.strip()]
+        found = elevenlabs.search(ctx, language, args.gender, args.age, args.accent, args.use_case, tones, args.query, args.limit,
+                                  library=not args.no_library)
+        if args.previews:
+            found["voices"] = elevenlabs.previews(ctx, found["voices"])
+        if args.json:
+            return emit(found)
+        for note in found["notes"]:
+            print("note: %s" % note)
+        for row in found["voices"]:
+            print("%-22s %-8s %-8s %-30s %s" % (row["name"], row["source"], row["voice_id"], row["why"], row.get("preview_file")
+                                                or row.get("preview_url") or ""))
+        if not found["voices"]:
+            print("no voice found: loosen the brief, or run voices design")
+        return None
+    if command == "pick":
+        language = elevenlabs._lang(args.language)
+        entry = {"voice_id": args.voice_id, "name": args.name, "source": "account"}
+        if args.owner:
+            if not args.name:
+                raise Refused("a library voice needs --name: the name it gets in your account")
+            sent = elevenlabs.add(ctx, args.owner, args.voice_id, args.name, yes=args.yes)
+            if sent["dry_run"]:
+                sent["would_save"] = {"voices": {language: dict(entry, source="library", public_owner_id=args.owner)}}
+                return emit(sent)
+            entry = {"voice_id": sent["voice_id"] or args.voice_id, "name": args.name, "source": "library",
+                     "public_owner_id": args.owner}
+        elif not args.name:
+            entry["name"] = elevenlabs.voice_name(ctx, args.voice_id)
+        ctx.config.setdefault("voices", {})[language] = entry
+        save_config(ctx.ws, ctx.config)
+        return emit({"saved_in": "ads/config.json", "language": language, "voice": entry})
+    if command == "design":
+        return emit(elevenlabs.design(ctx, args.description, args.text, yes=args.yes))
+    return emit(elevenlabs.save_design(ctx, args.generated_id, args.name, args.description, yes=args.yes))
 
 
 def run(args):
@@ -502,8 +596,8 @@ def run(args):
         if args.pick:
             picked = {}
             for kind in ([args.kind] if args.kind else creative.KINDS):
-                for provider in providers:
-                    if provider in creative.SUPPORT[kind] and not (provider == "openai" and kind == "analysis"):
+                for provider in [p for p in creative.SUPPORT[kind] if p in providers]:
+                    if not (provider == "openai" and kind == "analysis"):
                         try:
                             picked[kind] = {"provider": provider, "model": creative.pick(ctx, provider, kind, save=True)}
                             break
@@ -525,7 +619,14 @@ def run(args):
         return emit(creative.video(ctx, args.prompt, args.provider, args.model, args.aspect, args.seconds, args.resolution,
                                    args.image, args.out, args.name))
     if group == "speech":
-        return emit(creative.speech(ctx, args.text, args.provider, args.model, args.voice, args.out))
+        return emit(creative.speech(ctx, args.text, args.provider, args.model, args.voice, args.out, args.language, args.gender,
+                                    args.age, args.accent, args.tone, args.use_case, args.stability, args.seed, args.captions,
+                                    args.draft))
+    if group == "voices":
+        return voices_command(ctx, command, args)
+    if group == "mux":
+        return emit(creative.mux(ctx, args.video, args.voice, args.music, args.music_db, args.keep_sound, args.burn_captions,
+                                 args.out))
     if group == "music":
         return emit(creative.music(ctx, args.prompt, args.provider, args.model, args.out))
     if group == "analyze":

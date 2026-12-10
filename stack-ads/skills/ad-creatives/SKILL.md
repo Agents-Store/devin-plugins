@@ -5,7 +5,7 @@ description: This skill should be used when the user asks to "generate ad creati
 
 # Ad creatives
 
-Produce the visual and audio assets of a campaign with OpenAI, Gemini and fal.ai: images in every size the placements need, short video, voice-over and music. Each file is generated from a written prompt, checked before anyone uploads it, and recorded with the model and prompt that made it.
+Produce the visual and audio assets of a campaign with OpenAI, Gemini, fal.ai and ElevenLabs: images in every size the placements need, short video, voice-over and music. Each file is generated from a written prompt, checked before anyone uploads it, and recorded with the model and prompt that made it.
 
 Inputs: `ads/brief.md` (product, audience, proof), `ads/brand.json` (colours, tone, logo), `ads/plan/media-plan.md` (campaigns and placements), `ads/plan/copy/` (the angles and the approved claims). Outputs: files in `ads/creatives/`, the automatic `ads/creatives/manifest.jsonl`, and the list `ads/plan/creatives.md`.
 
@@ -14,7 +14,7 @@ References: sizes, safe zones and asset counts per placement in [specs.md](refer
 ## Step 1: Check providers and models
 
 ```bash
-python3 ads/tools/ads.py doctor --live --only openai,gemini,fal
+python3 ads/tools/ads.py doctor --live --only openai,gemini,fal,elevenlabs
 python3 ads/tools/ads.py models --pick
 ```
 
@@ -26,7 +26,7 @@ One working key is enough. Model ids change every few months and none is built i
 | Transparent cut-out | OpenAI (`--transparent`) |
 | Video with sound, 3 to 15 seconds, vertical or horizontal | Gemini |
 | Square or longer video, a specific video model, avatars, background removal, upscaling | fal.ai |
-| Voice-over | Gemini; OpenAI or fal.ai as alternatives |
+| Voice-over | ElevenLabs; Gemini, OpenAI or fal.ai as alternatives |
 | Music bed | Gemini or fal.ai |
 
 ## Step 2: Write the shot list
@@ -43,7 +43,7 @@ Derive the assets from the media plan instead of generating at random. For each 
 
 This table is a summary; where it and the specs reference differ, the reference wins. Logos are not generated, because image models misdraw them: take the real file from `ads/brand/` and resize it.
 
-Generation costs money, so one rule covers all of it: before any `video` call, before any `fal run` of a video or avatar model, and before an image batch estimated above about one US dollar, show the provider, the model, the count, the length and resolution, and the estimated cost, and wait for a yes to that figure. One clip counts. Ask again when the provider, the resolution or the length changes. Take the prices from the cost section of the providers reference; as orders of magnitude, an image costs cents, an eight-second clip between half a dollar and two dollars, a voice-over about a cent.
+Generation costs money, so one rule covers all of it: before any `video` call, before any `fal run` of a video or avatar model, and before an image batch estimated above about one US dollar, show the provider, the model, the count, the length and resolution, and the estimated cost, and wait for a yes to that figure. One clip counts. Ask again when the provider, the resolution or the length changes. Take the prices from the cost section of the providers reference; as orders of magnitude, an image costs cents, an eight-second clip between half a dollar and two dollars, a voice-over a few cents (ElevenLabs: $0.08 per 1,000 characters on the main model, half on `--draft`; a 20 second voice-over is about 300 characters, about $0.03).
 
 <example>
 Shot list for de_meta_trial_202612 (3 angles), estimate about 1.06 USD
@@ -94,7 +94,22 @@ python3 ads/tools/ads.py speech --text "Rechnung raus, Geld da. Neun Tage schnel
 python3 ads/tools/ads.py music --prompt "Light upbeat acoustic bed, instrumental, no vocals, 20 seconds" --out ads/creatives/bed-upbeat.mp3
 ```
 
-Each of these calls falls under the cost rule of step 2. Gemini video comes in 9:16 or 16:9, 3 to 15 seconds, with generated sound; for 1:1, longer clips or a named model use fal.ai, and for a cut above 15 seconds join clips with `ffmpeg`. Starting a clip from an approved still (`--image`) keeps the product and the look consistent.
+Each of these calls falls under the cost rule of step 2. With an ElevenLabs key the voice-over has its own workflow, below; the `speech` line above then needs `--provider gemini` to use Gemini. Gemini video comes in 9:16 or 16:9, 3 to 15 seconds, with generated sound; for 1:1, longer clips or a named model use fal.ai, and for a cut above 15 seconds join clips with `ffmpeg`. Starting a clip from an approved still (`--image`) keeps the product and the look consistent.
+
+Voice-over with ElevenLabs (the default `speech` provider when its key is set). Ads need a paid plan: the free plan has no commercial licence, and `doctor --live` says which plan the key is on.
+
+1. Brief the voice from the brand and the audience: language, gender, age, tone words (`ads/brand.json`), accent of the market.
+2. Search and listen: `voices search --language de --tone confident --previews` ranks the voices of the account and the public library, says why each ranked and downloads free previews to `ads/creatives/voice-previews/`. Offer the top three to the user to listen to, or take the top hit.
+3. Save the choice once per language with `voices pick --language de --voice-id ID` (a library voice works as it is on a paid plan; `--owner ID --name NAME --yes` also adds it to the account, with no voice slot used). Every later `speech` in that language then uses it, so all creatives sound alike. `--voice auto` without a saved voice takes the top hit and prints two runner-ups.
+4. Write the script at about 2.5 words per second of clip (15 seconds: about 38 words). Audio tags in square brackets such as `[excited]` set the delivery on the v3 and v4 models; there is no SSML, so use an ellipsis for a pause; write numbers out and respell or give in IPA a brand name the voice mispronounces.
+5. Draft, then final: `speech --text "..." --language de --captions --draft` costs half; listen, fix the script, then run it again without `--draft`. `--captions` also writes an `.srt`.
+6. Put it on the clip: `mux --video CLIP --voice VOICE.mp3 [--music BED.mp3 --music-db -20] --out FILE` (needs ffmpeg). It normalises the voice to -14 LUFS, ducks the music under it, drops the clip's own sound (`--keep-sound` keeps it low), copies the picture and refuses a voice-over longer than the clip.
+
+```bash
+python3 ads/tools/ads.py voices search --language en --tone confident --previews
+python3 ads/tools/ads.py speech --text "[confident] Invoices out, money in. Example Inc pays you nine days faster." --language en --captions --draft --out ads/creatives/vo-outcome-en.mp3
+python3 ads/tools/ads.py mux --video ads/creatives/outcome-reel.mp4 --voice ads/creatives/vo-outcome-en.mp3 --out ads/creatives/outcome-reel-en.mp4
+```
 
 Anything else runs through fal.ai's catalogue. Find a model, read its input fields, then run it; `{"@upload": "FILE"}` in the input uploads a local file:
 
@@ -110,7 +125,7 @@ Finishing with `ffmpeg`, when it is installed:
 
 ```bash
 ffmpeg -i ads/creatives/outcome-4x5.png -i ads/brand/logo.png -filter_complex "[1:v]scale=220:-1[logo];[0:v][logo]overlay=W-w-48:48" ads/creatives/outcome-4x5-logo.png
-ffmpeg -i ads/creatives/outcome-reel.mp4 -i ads/creatives/vo-outcome-de.wav -map 0:v -map 1:a -c:v copy -shortest ads/creatives/outcome-reel-vo.mp4
+ffmpeg -i ads/creatives/outcome-reel.mp4 -i ads/creatives/vo-outcome-de.wav -map 0:v -map 1:a -c:v copy -shortest ads/creatives/outcome-reel-vo.mp4   # a plain join; mux also sets the loudness and ducks music
 ```
 
 ## Step 5: Check every file before it is used

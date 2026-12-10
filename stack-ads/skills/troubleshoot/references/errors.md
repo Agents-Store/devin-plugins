@@ -13,6 +13,7 @@ Use this file when a toolkit command, an API call or an MCP server returns an er
 - OpenAI
 - Gemini
 - fal.ai
+- ElevenLabs
 - Firecrawl
 - Apify
 - DataForSEO
@@ -234,6 +235,24 @@ Reference: `https://fal.ai/docs/documentation/model-apis/errors.md`
 | 429 `concurrent_requests_limit` (sync API); 429 on submit | new accounts run 2 requests at once (up to 40 with paid use); `fal_max_queue_length` reached | use the queue, back off; raise the queue length |
 | 500, 503, 504, `runner_*`, `generation_timeout`, `request_timeout` | server, runner or partner API | retry when `X-Fal-Needs-Retry` is 1; not billed |
 | a model id that worked last month is not found | the endpoint is deprecated or retired | `models --provider fal --pick`; see deadlines |
+
+## ElevenLabs
+
+Reference: `https://elevenlabs.io/docs/eleven-api/resources/errors`, checked 2026-12-09. The body is `{"detail": {"type", "code", "message", "request_id"}}`; a validation error (422) carries a list of `{loc, msg, type}` instead. The toolkit prints the code, the message and the request id.
+
+| What you see | Cause | Fix |
+|---|---|---|
+| 401 `invalid_api_key`, `missing_api_key` | wrong, deleted or expired key | new key at `https://elevenlabs.io/app/developers/api-keys` in `ELEVENLABS_API_KEY`; `doctor --live --only elevenlabs` |
+| 402 `insufficient_credits` | no characters left on the plan | top up, upgrade or wait for the monthly reset; the doctor line shows the characters left; do not retry in a loop |
+| 403 `insufficient_permissions` | the key is restricted and lacks a permission | edit the key: Text to Speech, Voices (read and write), Models (read), User (read), Voice Library add, Voice Generation |
+| 403 `subscription_required`, `voice_access_denied` | the free plan cannot use Voice Library voices through the API, or the voice is paid-only | pick a voice of the account (`voices search --no-library`), or move to a paid plan; the free plan has no commercial licence either |
+| 404 `voice_not_found` | a removed or withdrawn voice, or a wrong id (a library voice itself speaks without being added, on a paid plan) | `voices pick --voice-id ID --owner OWNER --name NAME --language L --yes` (no voice slot), or search again |
+| 404 `model_not_found` | the saved model was retired | `models --provider elevenlabs --pick` |
+| 409 on `voices save` | a design preview is still being generated | wait a few seconds, send the same command again |
+| 429 `concurrent_limit_exceeded` | more requests at once than the plan allows | wait a few seconds; send clips one by one |
+| 400 or 422 `text_too_long`, `invalid_voice_settings`, a `loc` path | the text or a setting is out of range | fix the field the message names; `--stability` takes 0 to 1 |
+| `mux` refuses: the voice-over lasts longer than the clip | the script is too long for the clip | shorten it to about 2.5 words per second of clip, or use a longer clip |
+| `mux --burn-captions` refuses: no subtitles filter | this ffmpeg build has no libass | install a build with libass, or upload the `.srt` as captions on the platform |
 
 ## Firecrawl
 

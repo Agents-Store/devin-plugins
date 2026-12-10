@@ -1,4 +1,4 @@
-"""Creative generation through OpenAI, Gemini and fal.ai: images, video, voice, music, analysis.
+"""Creative generation through OpenAI, Gemini, fal.ai and ElevenLabs: images, video, voice, music, analysis.
 
 No model id is built in. Providers retire models every few months, so a model
 comes from --model, from ads/config.json, or from asking the provider what it
@@ -15,6 +15,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
+from . import elevenlabs
 from .core import (AdsError, HttpError, Refused, append_jsonl, b64_file, download, guess_type, join_url, multipart, now,
                    read_file, request, save_config, slug)
 
@@ -25,10 +26,10 @@ FAL_API = "https://api.fal.ai/v1"
 FAL_STORAGE = "https://rest.fal.ai/storage/upload/initiate"
 FAL_SCHEMA = "https://fal.ai/api/openapi/queue/openapi.json"
 
-PROVIDERS = ("gemini", "openai", "fal")
-PROVIDER_KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY", "fal": "FAL_KEY"}
+PROVIDERS = ("gemini", "openai", "fal", "elevenlabs")
+PROVIDER_KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY", "fal": "FAL_KEY", "elevenlabs": "ELEVENLABS_API_KEY"}
 KINDS = ("image", "video", "speech", "music", "analysis")
-SUPPORT = {"image": ("gemini", "openai", "fal"), "video": ("gemini", "fal"), "speech": ("gemini", "openai", "fal"),
+SUPPORT = {"image": ("gemini", "openai", "fal"), "video": ("gemini", "fal"), "speech": ("elevenlabs", "gemini", "openai", "fal"),
            "music": ("gemini", "fal"), "analysis": ("gemini", "openai")}
 FAL_CATEGORY = {"image": "text-to-image", "video": "text-to-video", "speech": "text-to-speech", "music": "text-to-audio"}
 # Pixel sizes for OpenAI: both edges are multiples of 16.
@@ -100,6 +101,87 @@ def fit(path, size):
     if done.returncode != 0:
         raise AdsError("ffmpeg could not resize %s: %s" % (path.name, done.stderr.strip()[:200]))
     return target
+
+
+def _need(tool):
+    found = shutil.which(tool)
+    if not found:
+        raise Refused("%s was not found" % tool, "install ffmpeg (it brings ffprobe) with your package manager, "
+                      "for example apt install ffmpeg or brew install ffmpeg")
+    return found
+
+
+def _probe(ffprobe, path, args):
+    done = subprocess.run([ffprobe, "-v", "error"] + args + [str(path)], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise AdsError("ffprobe could not read %s: %s" % (Path(path).name, done.stderr.strip()[:200]))
+    return done.stdout.strip()
+
+
+def _seconds(ffprobe, path):
+    text = _probe(ffprobe, path, ["-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1"])
+    try:
+        return float(text)
+    except ValueError:
+        raise AdsError("ffprobe gave no duration for %s" % Path(path).name)
+
+
+def _filter_path(path):
+    return "'%s'" % str(path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+
+
+def mux(ctx, video, voice, music=None, music_db=-20.0, keep_sound=False, burn=None, out=None):
+    """Put a voice-over (and optional music) on a clip at social loudness; the picture is copied, not re-encoded.
+
+    Voice: loudnorm to -14 LUFS, true peak -1.5 dB. Music: gain music_db, then ducked under the voice by sidechain compression.
+    The clip's own sound is dropped unless keep_sound (then it stays low under the voice). The result is as long as the clip.
+    """
+    for label, path in (("video", video), ("voice", voice), ("music", music), ("captions", burn)):
+        if path and not Path(path).is_file():
+            raise Refused("%s file not found: %s" % (label, path))
+    ffmpeg, ffprobe = _need("ffmpeg"), _need("ffprobe")
+    clip, spoken = _seconds(ffprobe, video), _seconds(ffprobe, voice)
+    if spoken > clip + 0.3:
+        raise Refused("the voice-over lasts %.1f s but the clip %.1f s" % (spoken, clip),
+                      "shorten the script (about 2.5 words per second of clip) or use a longer clip")
+    if burn:
+        filters = subprocess.run([ffmpeg, "-hide_banner", "-filters"], capture_output=True, text=True)
+        if not re.search(r"\bsubtitles\b", filters.stdout or ""):
+            raise Refused("this ffmpeg build has no subtitles filter, so captions cannot be burned in",
+                          "install an ffmpeg built with libass, or upload the .srt file as captions on the platform")
+    has_sound = keep_sound and bool(_probe(ffprobe, video, ["-select_streams", "a", "-show_entries", "stream=index",
+                                                              "-of", "csv=p=0"]))
+    voice_chain = "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11,apad=whole_dur=%.3f" % clip
+    if music:
+        chain = [voice_chain + ",asplit=2[vo][sc]", "[2:a]volume=%gdB[bed]" % music_db,
+                 "[bed][sc]sidechaincompress=threshold=0.05:ratio=8:attack=20:release=300[ducked]"]
+        mix = ["[vo]", "[ducked]"]
+    else:
+        chain, mix = [voice_chain + "[vo]"], ["[vo]"]
+    if has_sound:
+        chain.append("[0:a]volume=-18dB[own]")
+        mix.append("[own]")
+    if len(mix) > 1:
+        chain.append("%samix=inputs=%d:duration=first:normalize=0[a]" % ("".join(mix), len(mix)))
+    else:
+        chain[0] = voice_chain + "[a]"
+    target = Path(out) if out else target_path(Path(video).parent, Path(video).stem + "-voiced", ".mp4", named=True)
+    cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-i", str(voice)]
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", str(music)]
+    cmd += ["-filter_complex", ";".join(chain), "-map", "0:v:0", "-map", "[a]"]
+    if burn:
+        cmd += ["-vf", "subtitles=%s" % _filter_path(burn), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"]
+    else:
+        cmd += ["-c:v", "copy"]
+    cmd += ["-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-t", "%.3f" % clip, "-movflags", "+faststart", str(target)]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise AdsError("ffmpeg could not build %s: %s" % (target.name, done.stderr.strip()[-300:]))
+    record(ctx, target, "video", "ffmpeg", None, "voice-over mux", derived_from=str(video), voice_file=str(voice),
+           music_file=music, music_db=music_db if music else None, captions_burned=bool(burn) or None)
+    return {"file": str(target), "seconds": round(clip, 2), "voice_seconds": round(spoken, 2), "music": bool(music),
+            "kept_original_sound": has_sound, "captions_burned": bool(burn), "loudness": "voice -14 LUFS, true peak -1.5 dB"}
 
 
 def default_provider(ctx, kind, wanted=None):
@@ -203,6 +285,8 @@ def list_models(ctx, provider, kind=None, query=None):
                 rows.append({"provider": provider, "id": item.get("endpoint_id"), "kind": found,
                              "name": meta.get("display_name"), "category": category,
                              "license": meta.get("license_type"), "retires_at": item.get("retires_at")})
+    elif provider == "elevenlabs":
+        rows = elevenlabs.models(ctx)
     else:
         raise Refused("unknown provider %s" % provider)
     if kind:
@@ -222,6 +306,8 @@ def pick(ctx, provider, kind, save=False):
                        "check billing and tier of the account, or pass --model")
     if provider == "fal":
         chosen = rows[0]["id"]
+    elif provider == "elevenlabs":
+        chosen = elevenlabs.pick_speech(rows)
     elif provider == "openai" and kind == "analysis":
         raise Refused("pick an OpenAI text model yourself: prices differ a lot",
                       "run models --provider openai --kind analysis, then pass --model")
@@ -686,7 +772,80 @@ def _audio(ctx, kind, text, provider, model, voice, out):
     return {"provider": provider, "model": model, "files": [str(path)]}
 
 
-def speech(ctx, text, provider=None, model=None, voice=None, out=None):
+def _elevenlabs_voice(ctx, voice, language, gender, age, accent, tone, use_case):
+    """The voice to speak with and who else was close: an id, a name, the saved voice of the language, or the top search hit."""
+    if voice and voice != "auto":
+        if elevenlabs.looks_like_id(voice):
+            return {"voice_id": voice, "name": None, "source": "given"}, []
+        row = elevenlabs.find_account_voice(ctx, voice)
+        return {"voice_id": row["voice_id"], "name": row["name"], "source": "account"}, []
+    saved = (ctx.config.get("voices") or {}).get(language)
+    if saved and saved.get("voice_id"):
+        return {"voice_id": saved["voice_id"], "name": saved.get("name"), "source": "saved for %s" % language}, []
+    found = elevenlabs.search(ctx, language, gender, age, accent, use_case or elevenlabs.DEFAULT_USE_CASE, tone, limit=3)
+    if not found["voices"]:
+        raise AdsError("no voice fits %s" % language, "run voices search with other filters, or voices design for a new voice; "
+                       + "; ".join(found["notes"]))
+    top = found["voices"][0]
+    chosen = {"voice_id": top["voice_id"], "name": top["name"], "source": top["source"], "why": top["why"],
+              "public_owner_id": top.get("public_owner_id")}
+    close = [{"voice_id": r["voice_id"], "name": r["name"], "source": r["source"], "why": r["why"],
+              "preview_url": r.get("preview_url")} for r in found["voices"][1:3]]
+    chosen["preview_url"] = top.get("preview_url")
+    return chosen, close
+
+
+def _elevenlabs_speech(ctx, text, model, voice, out, language, gender, age, accent, tone, use_case, stability, seed,
+                       captions, draft):
+    explicit_language = language
+    language = (language or (ctx.config.get("project", {}).get("languages") or [None])[0] or "")
+    language = elevenlabs._lang(language)
+    if (not voice or voice == "auto") and not language:
+        raise Refused("which language is the voice-over in?",
+                      "pass --language, or set project.languages in ads/config.json; or pass --voice with a voice id")
+    chosen_model = resolve_model(ctx, "speech", "elevenlabs", model)
+    if draft and not model:
+        chosen_model = elevenlabs.draft_model(elevenlabs.models(ctx), chosen_model)
+    chosen, close = _elevenlabs_voice(ctx, voice, language, gender, age, accent, tone, use_case)
+    try:
+        result = elevenlabs.tts(ctx, chosen["voice_id"], text, chosen_model, language=explicit_language, stability=stability,
+                                seed=seed, timestamps=captions)
+    except AdsError as exc:
+        if chosen["source"] == "library":
+            raise AdsError(exc.message, "this voice comes from the public Voice Library: if it was withdrawn, search again; if the plan "
+                           "refuses it unadded, add it: run voices pick --voice-id %s --owner %s --name NAME --language %s --yes (no voice slot is used)"
+                           % (chosen["voice_id"], chosen.get("public_owner_id") or "OWNER_ID", language))
+        raise
+    path = Path(out) if out else target_path(out_dir(ctx, None), slug(text, 32), ".mp3")
+    if path.suffix != ".mp3":
+        path = path.with_suffix(".mp3")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(result["audio"])
+    files = [str(path)]
+    record(ctx, path, "speech", "elevenlabs", chosen_model, text, voice=chosen["voice_id"], voice_name=chosen.get("name"),
+           language=language, characters=result["character_cost"] or len(text))
+    if captions and result["alignment"]:
+        srt_path = path.with_suffix(".srt")
+        srt_path.write_text(elevenlabs.srt(result["alignment"]), encoding="utf-8")
+        files.append(str(srt_path))
+    return {"provider": "elevenlabs", "model": chosen_model, "language": language or None, "voice": chosen,
+            "runner_ups": close, "characters": result["character_cost"] or len(text), "request_id": result["request_id"],
+            "files": files}
+
+
+def speech(ctx, text, provider=None, model=None, voice=None, out=None, language=None, gender=None, age=None, accent=None,
+           tone=None, use_case=None, stability=None, seed=None, captions=False, draft=False):
+    provider = default_provider(ctx, "speech", provider)
+    if provider == "elevenlabs":
+        tones = [t.strip() for t in (tone.split(",") if isinstance(tone, str) else tone or []) if t.strip()]
+        return _elevenlabs_speech(ctx, text, model, voice, out, language, gender, age, accent, tones, use_case, stability, seed,
+                                  captions, draft)
+    given = [name for name, value in (("--language", language), ("--gender", gender), ("--age", age), ("--accent", accent),
+                                      ("--tone", tone), ("--use-case", use_case), ("--stability", stability),
+                                      ("--seed", seed), ("--captions", captions), ("--draft", draft)) if value]
+    if given:
+        raise Refused("%s work with --provider elevenlabs only" % ", ".join(given),
+                      "set ELEVENLABS_API_KEY and add --provider elevenlabs, or drop the flag")
     return _audio(ctx, "speech", text, provider, model, voice, out)
 
 
@@ -705,6 +864,8 @@ def analyze(ctx, prompt, file=None, link=None, provider=None, model=None):
 
 
 def check(ctx, provider):
+    if provider == "elevenlabs":
+        return elevenlabs.check(ctx)
     if provider == "openai":
         rows = list_models(ctx, "openai")
         return "%d image and %d speech models available" % (sum(r["kind"] == "image" for r in rows),
