@@ -1,0 +1,14 @@
+[
+ {"query": "Show me an example of a remote browser session where I sign in and the agent fills a form", "should_trigger": true},
+ {"query": "Walk me through a worked scenario of using two subagents to edit things in an admin panel through the remote browser", "should_trigger": true},
+ {"query": "Give me a step by step example of the sign-in link flow of remote-browser-ops", "should_trigger": true},
+ {"query": "What does a read-only audit of a cloud console look like with the remote browser? Show an example", "should_trigger": true},
+ {"query": "покажи пример сессии удалённого браузера, где я вхожу по ссылке, а агент заполняет форму", "should_trigger": true},
+ {"query": "пример пошагово: как агент делает скриншот страницы без входа в аккаунт", "should_trigger": true},
+ {"query": "Start a throwaway Chrome and give me a link to sign in", "should_trigger": false},
+ {"query": "Click the Save button in the signed-in browser", "should_trigger": false},
+ {"query": "Show me an example of a Playwright test", "should_trigger": false},
+ {"query": "Walk me through publishing a skill to the skills library", "should_trigger": false},
+ {"query": "Stop all my browser sessions", "should_trigger": false},
+ {"query": "Give an example of a Dockerfile for a Node app", "should_trigger": false}
+]

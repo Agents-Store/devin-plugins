@@ -1,0 +1,31 @@
+{
+  "skill_name": "examples",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Show me an example of how a remote browser session goes when I have to sign in to a console with 2FA and the agent then edits a form. Use the plugin's walkthrough. Answer in text.",
+      "expected_output": "Walks through start, link with password, the person signing in, a check, driving a form with a read-back, a screenshot, and stop.",
+      "files": [],
+      "expectations": [
+        "The walkthrough begins with rbrowser start for a named session and shows the screen address and the session label",
+        "The walkthrough has the agent give the person the link, login and password with the plain-words warning",
+        "The walkthrough has the person sign in themselves including the 2FA code, and the agent checks the tab afterwards",
+        "The walkthrough fills a field with the type command and shows the value read back",
+        "The walkthrough ends with rbrowser stop and states that the sign-in is gone from the server",
+        "All names in the walkthrough are demo data such as example.com and Acme Notes"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Show me the example where two subagents edit tags in an admin panel in parallel. How many sessions are used, and what does an agent do at a deletion step?",
+      "expected_output": "Two sessions with separate names, each subagent bound to its own; a subagent stops and reports at a deletion step; the orchestrator stops all.",
+      "files": [],
+      "expectations": [
+        "The answer says two sessions are used, one per subagent, each with its own name",
+        "The answer says each subagent drives only through its own session",
+        "The answer says the subagent stops and reports at a deletion confirmation instead of clicking it",
+        "The answer ends with a stop of each session by name by the orchestrator, and does not recommend stop --all-mine (it also ends other agents' sessions of the same user)"
+      ]
+    }
+  ]
+}

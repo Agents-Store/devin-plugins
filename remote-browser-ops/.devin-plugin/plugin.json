@@ -1,0 +1,21 @@
+{
+  "name": "remote-browser-ops",
+  "version": "1.0.0",
+  "description": "A throwaway Chrome for an agent on a remote Linux server. A person signs in to it through a password-protected screen link (a quick tunnel), then the agent or a subagent drives the signed-in browser over CDP with short, predictable commands, and removes everything at the end. For consoles that only a person can sign in to: store consoles, cloud consoles, SaaS admin panels.",
+  "author": {
+    "name": "AGENTS.STORE"
+  },
+  "license": "MIT",
+  "keywords": [
+    "browser",
+    "chrome",
+    "cdp",
+    "playwright",
+    "remote",
+    "sign-in",
+    "tunnel",
+    "docker",
+    "console",
+    "ops"
+  ]
+}

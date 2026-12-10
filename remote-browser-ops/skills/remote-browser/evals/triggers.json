@@ -1,0 +1,16 @@
+[
+ {"query": "I need you to change settings in a web console that only I can sign in to, and you run on a server with no display. How do we do it?", "should_trigger": true},
+ {"query": "Open a browser on the server and give me a link so I can sign in myself, then you continue in the console", "should_trigger": true},
+ {"query": "Claude in Chrome is not available because this agent is headless; how can I let it work inside my signed-in admin panel?", "should_trigger": true},
+ {"query": "The Playwright MCP server will not start as root on this machine, but I need an agent to click through a cloud console after I sign in", "should_trigger": true},
+ {"query": "Start a throwaway Chrome with a password-protected screen link and a tunnel for the sign-in", "should_trigger": true},
+ {"query": "открой браузер на сервере и дай ссылку, я зайду сам, а дальше продолжишь ты", "should_trigger": true},
+ {"query": "поработай в консоли магазина приложений под моим входом, я готов подтвердить вход по ссылке", "should_trigger": true},
+ {"query": "Fill in the form on the page in the browser that is already signed in", "should_trigger": false},
+ {"query": "Write an end-to-end Playwright test for the login page of my own app", "should_trigger": false},
+ {"query": "Scrape the list of products from a public website", "should_trigger": false},
+ {"query": "Give me a tunnel so my teammate can see my local dev server", "should_trigger": false},
+ {"query": "How do I set up a VNC desktop on my server for myself?", "should_trigger": false},
+ {"query": "Use Claude in Chrome to read my open tabs", "should_trigger": false},
+ {"query": "сделай скриншот публичной страницы сайта", "should_trigger": false}
+]

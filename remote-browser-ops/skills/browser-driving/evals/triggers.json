@@ -1,0 +1,16 @@
+[
+ {"query": "The user signed in to the console through our remote browser session. Fill in the store listing form: set the app name and short description", "should_trigger": true},
+ {"query": "Click the Save button on the settings page of the remote browser session and verify it saved", "should_trigger": true},
+ {"query": "My click did not work on the console page, the button name is not found. How do I find the right accessible name?", "should_trigger": true},
+ {"query": "Take a screenshot of the page in the signed-in browser and show me what is on it", "should_trigger": true},
+ {"query": "Read the values of the table on the billing page in the remote browser and report them", "should_trigger": true},
+ {"query": "заполни форму в консоли в браузере, в который я уже вошёл по ссылке", "should_trigger": true},
+ {"query": "нажми кнопку «Сохранить» на странице в удалённом браузере и проверь результат", "should_trigger": true},
+ {"query": "Start a throwaway Chrome on the server and give me a link so I can sign in", "should_trigger": false},
+ {"query": "Write a Playwright test that opens my own web app and checks the login form", "should_trigger": false},
+ {"query": "Use Claude in Chrome to open my Gmail and summarise the unread mail", "should_trigger": false},
+ {"query": "Scrape the product list of a public shop website into a CSV", "should_trigger": false},
+ {"query": "Stop the browser session and remove the containers", "should_trigger": false},
+ {"query": "How do I install the Chrome DevTools MCP server?", "should_trigger": false},
+ {"query": "подними браузер на сервере и дай ссылку, чтобы я зашёл сам", "should_trigger": false}
+]

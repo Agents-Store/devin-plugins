@@ -11,7 +11,7 @@ git clone <this-repo>
 cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 ```
 
-## Плагины (49)
+## Плагины (50)
 
 | Плагин | Описание | Skills | Agents | Commands | MCP |
 |---|---|---|---|---|---|
@@ -44,6 +44,7 @@ cp -r agents-store-devin-plugins/<plugin-name> ~/.devin/plugins/<plugin-name>
 | [plane-ops](./plane-ops) | Plane Agile Ops knowledge plugin: sprint planning, task decomposition, estimation, backlog management, velocity tracking, retrospectives, standups, intake triag | 17 | 2 | 44 | — |
 | [postgresql-external-dev](./postgresql-external-dev) | PostgreSQL knowledge for low-code stacks. Schema design for external database connections (compatible SQL patterns for NocoDB and NocoBase — table creation, col | 8 | 1 | 0 | — |
 | [project-template-dev](./project-template-dev) | Manage project template hierarchy with unified improvement workflow. Route fixes to plugins or parent templates automatically, quick-capture ideas for later, an | 10 | 1 | 8 | — |
+| [remote-browser-ops](./remote-browser-ops) | A throwaway Chrome for an agent on a remote Linux server. A person signs in to it through a password-protected screen link (a quick tunnel), then the agent or a | 3 | 1 | 3 | — |
 | [restic-dev](./restic-dev) | restic backup plugin for Agents Store. Set up encrypted daily backups on any Linux server to S3-compatible storage (Cloudflare R2): server recon + restic instal | 11 | 1 | 3 | — |
 | [sendpulse-ops](./sendpulse-ops) | Sendpulse multi-channel marketing plugin. Manage chatbots (Telegram, WhatsApp, Instagram, Messenger, Viber, TikTok), CRM (contacts, deals, pipelines, boards, ta | 12 | 2 | 15 | ✓ |
 | [seo-dev](./seo-dev) | SEO development plugin for Agents Store. Technical SEO, structured data (JSON-LD), metadata API, Core Web Vitals, sitemaps, and content optimization patterns fo | 10 | 1 | 1 | — |
