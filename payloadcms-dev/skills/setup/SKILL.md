@@ -40,7 +40,7 @@ pnpm create payload-app@latest --no-agent --use-pnpm \
 # --db-connection-string '<uri>' replaces --db-accept-recommended; --no-deps / --no-git skip install / git init
 ```
 
-The scaffolder writes (the templates pin Payload 3.95.x with Next 16.4.6 — see the `nextjs-integration` skill for the supported `next` ranges):
+The scaffolder writes (the templates pin Payload 3.96.x with Next 16.4.6 — see the `nextjs-integration` skill for the supported `next` ranges):
 - `src/app/(frontend)/` — your public Next.js frontend.
 - `src/app/(payload)/` — the Payload admin panel at `/admin`.
 - `src/payload.config.ts` — central Payload configuration.
