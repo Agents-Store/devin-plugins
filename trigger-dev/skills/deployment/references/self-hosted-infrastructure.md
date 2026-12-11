@@ -9,7 +9,7 @@ Trigger.dev v4 self-hosted consists of two Docker Compose stacks (or the Helm ch
 - **PostgreSQL** — Primary database
 - **Redis** — Queue and caching layer
 - **ClickHouse** — Analytics store, required for TRQL queries, dashboards, metrics and LLM cost data. Needs ClickHouse 25.8 or newer; the bundled image is the official `clickhouse/clickhouse-server` (26.2 at the time of writing)
-- **Electric** — Realtime sync service
+- **Electric** — Realtime sync service (servers up to 4.9.4; 4.9.5 removed it and the webapp serves realtime itself, so drop the service when upgrading)
 - **s2** (plus the one-shot `s2-init`) — Realtime streams v2 (the default; powers AI-agent token streaming and run streams); fall back to Redis streams with `REALTIME_STREAMS_DEFAULT_VERSION=v1`
 - **Container Registry** — Built-in registry for deployed task images
 - **MinIO** — S3-compatible object storage for task packets and artifacts
@@ -150,7 +150,7 @@ Pin Docker image versions for stability. The default tag is `latest`; use the ve
 
 ```bash
 # In .env
-TRIGGER_IMAGE_TAG=v4.9.4
+TRIGGER_IMAGE_TAG=v4.9.6
 ```
 
 Lock the CLI and SDK to the same version (see the **deployment** skill). Only the latest version line receives patches, so plan upgrades. 4.5.0 is the last server version that officially supports v3 (SDK v3) tasks: 4.5.1 and later reject v3 triggers and deploys, so pin exactly `v4.5.0` or migrate to v4 first. Bundled services have their own tags (`CLICKHOUSE_IMAGE_TAG`, `POSTGRES_IMAGE_TAG`, `REDIS_IMAGE_TAG`, ...); bring-your-own ClickHouse (`CLICKHOUSE_URL`) must be 25.8 or newer.
@@ -186,13 +186,15 @@ The server must be at least as new as the SDK version a feature is documented fo
 | 4.7.2 | `runtime: "node"` (or unset) follows the current Node.js LTS |
 | 4.7.3 | `POST /api/v1/sessions` (create or resume a session) needs both session-write and task-trigger permission: scoped keys and public tokens must grant `write:sessions` (or the session) and the right to trigger its task |
 | 4.7.4 | The webapp can require custom deploy base images per runtime (`DEPLOY_BASE_IMAGES`, `DEPLOY_BUILD_BASE_IMAGES`); older CLIs are then rejected. Magic links sign in only from the browser that asked for them (`MAGIC_LINK_SAME_BROWSER_REQUIRED=false` turns it off) |
-| 4.7.7, 4.8.5 | Security releases of the task runtime (Node.js): update the CLI and redeploy |
+| 4.7.7, 4.8.5, 4.9.6 | Security releases of the task runtime (Node.js; 4.9.6 carries the December 2026 fixes): update the CLI and redeploy |
 | 4.8.2 | The legacy `clickhouse` event store is retired: with `EVENT_REPOSITORY_DEFAULT_STORE=clickhouse`, switch to `clickhouse_v2` and copy older events as the self-hosting guide describes, or they no longer show. Query dashboard APIs reject run tokens and public access tokens without user delegation (API keys with query scopes still work) |
 | 4.8.3 | CLI and MCP logins are bound to the machine that started them (a code to paste when the browser is elsewhere, `login --code`); older CLIs must upgrade to log in. `runtime: "bun"` is deprecated; deploys with it are rejected from 2027-01-05, use `"bun-1.4"` |
 | 4.8.4 | A CLI or MCP login expires after 7 days without use (`CLI_LOGIN_IDLE_TIMEOUT_DAYS`, `0` turns it off for new logins) |
 | 4.8.9 | Task events stored in ClickHouse now expire after about 37 days instead of about a year; `EVENTS_CLICKHOUSE_RETENTION_DAYS` keeps them longer |
 | 4.9.0 | Remote MCP on a self-hosted server needs the `hasRemoteMcp` feature flag; with `MCP_SERVER_ENABLED` already on, turn the flag on after upgrading or MCP tools refuse organization calls |
 | 4.9.4 | The webapp and supervisor images contain no npm, npx, corepack, yarn or pnpm (migrations and the supervisor start still work); the webapp image runs on Debian 13; the supervisor starts with `node /app/apps/supervisor/dist/index.js` |
+| 4.9.5 | Electric is gone, even as a fallback: the webapp serves realtime from your PostgreSQL, Redis and ClickHouse, so remove the Electric service and clean up the Postgres replication slots it used. `ELECTRIC_ORIGIN`, `REALTIME_BACKEND_NATIVE_ENABLED` and `REALTIME_BACKEND_DEFAULT` are no longer read, and run replication to ClickHouse (`RUN_REPLICATION_ENABLED`) must be on for subscriptions by tag or batch. Hosted webhooks, private connections, the task event store, the realtime backend and the deploy build path now follow their environment variables only (for example `WEBHOOK_ENABLED`, `EVENT_REPOSITORY_DEFAULT_STORE`); organization and global overrides stop applying |
+| 4.9.6 | `deploy` with a login or a personal or organization access token uses a deploy-only key for the target environment that expires within two hours; it needs a server that supports deploy keys, and a deploy with an environment API key in `TRIGGER_ACCESS_TOKEN` is unchanged. `runs`, `report`, `promote`, `tasks trigger` and the `webhooks` secret commands send your login token and let the API check permissions |
 
 ## Creating Additional Worker Groups
 
@@ -241,7 +243,7 @@ services:
 | Webapp machine | 3 | 6 GB | 4+ vCPU, 8+ GB |
 | Worker machine | 4 | 8 GB | 4+ vCPU, 8+ GB |
 
-The webapp machine hosts: webapp, PostgreSQL, Redis, ClickHouse, Electric, s2, registry, MinIO.
+The webapp machine hosts: webapp, PostgreSQL, Redis, ClickHouse, Electric (up to 4.9.4), s2, registry, MinIO.
 The worker machine hosts: supervisor and spawned task containers.
 
 ## What self-hosted does not have

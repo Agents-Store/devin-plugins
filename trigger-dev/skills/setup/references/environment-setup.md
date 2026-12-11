@@ -87,7 +87,7 @@ Trigger.dev v4 self-hosted has two main Docker Compose stacks:
 - **PostgreSQL** — Primary database
 - **Redis** — Queue and caching
 - **ClickHouse** — Required for TRQL queries, dashboards, metrics and LLM cost data; needs ClickHouse 25.8 or newer (the bundled image is the official `clickhouse/clickhouse-server`, currently 26.2)
-- **Electric** — Realtime sync service
+- **Electric** — Realtime sync service (servers up to 4.9.4; 4.9.5 removed it and the webapp serves realtime itself, so drop the service when upgrading)
 - **s2** (plus a one-shot `s2-init`) — realtime streams v2, the default; set `REALTIME_STREAMS_DEFAULT_VERSION=v1` for the Redis-backed v1 streams
 - **Container Registry** — Stores deployed task images
 - **MinIO** — Object storage for task packets and artifacts
@@ -164,7 +164,7 @@ Pin Docker image versions in your `.env`:
 
 ```bash
 # A version you actually run; the default is `latest`
-TRIGGER_IMAGE_TAG=v4.9.4
+TRIGGER_IMAGE_TAG=v4.9.6
 ```
 
 Lock the CLI and SDK to the same version. Patches are released only for the latest version line. 4.5.0 is the last server version that officially supports v3 tasks; 4.5.1 and later reject v3 triggers and deploys. If you pin or bring your own ClickHouse (`CLICKHOUSE_IMAGE_TAG`, `CLICKHOUSE_URL`), it must be 25.8 or newer.

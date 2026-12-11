@@ -264,7 +264,7 @@ docker compose logs -f supervisor
 docker compose ps
 
 # Version lock (in .env): use the version you run; the default is `latest`
-TRIGGER_IMAGE_TAG=v4.9.4
+TRIGGER_IMAGE_TAG=v4.9.6
 ```
 
 ## Package.json Scripts

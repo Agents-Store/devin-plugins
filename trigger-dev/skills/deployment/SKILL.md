@@ -106,7 +106,7 @@ npx trigger.dev@<server-version> deploy \
   --env-file .env
 ```
 
-With Options B and C the key decides the environment: from CLI 4.7.5 `--env` must match the key's environment (a dev secret key with `--env prod` is rejected), and without `--env` the deploy goes to the key's environment.
+With Options B and C the key decides the environment: from CLI 4.7.5 `--env` must match the key's environment (a dev secret key with `--env prod` is rejected), and without `--env` the deploy goes to the key's environment. From CLI 4.9.6, a deploy with a login (Option A) or a personal or organization access token no longer fetches the environment's secret key: it gets a deploy-only key for the target environment or Preview branch that expires within two hours and uses it for the whole deploy. That needs a server that supports deploy keys; a key in `TRIGGER_ACCESS_TOKEN` behaves as before.
 
 If the CLI says "Project not found" even though the project exists, the CLI profile token likely lacks access to the project's organization. Use Option B or C to authenticate with an environment-scoped key instead.
 
@@ -272,7 +272,7 @@ For **self-hosted**, add a `docker login` step (and Docker Buildx) before `deplo
 
 Pin the CLI: put `trigger.dev` in `devDependencies` at the version of the SDK (on self-hosted, the version of the server) and call it through a script. `deploy` aborts in CI when the CLI and the `@trigger.dev/*` packages differ.
 
-**Security: redeploy after a runtime security release.** The task image's Node.js or Bun comes from the CLI version that built the deploy, and a running deployment keeps it until you deploy again. 4.7.7 (October 2026 Node.js fixes), 4.8.5 (November 2026 Node.js HTTP/2 and TLS fixes) and 4.9.4 (Bun 1.4.5) are such releases; SDK and CLI 4.8.2+ also stop pulling a `ws` version with published advisories. Raise the CLI and SDK to 4.9.4 or later (`npx trigger.dev@<version> update`) and redeploy every environment.
+**Security: redeploy after a runtime security release.** The task image's Node.js or Bun comes from the CLI version that built the deploy, and a running deployment keeps it until you deploy again. 4.7.7 (October 2026 Node.js fixes), 4.8.5 (November 2026 Node.js HTTP/2 and TLS fixes), 4.9.4 (Bun 1.4.5) and 4.9.6 (December 2026 Node.js security releases: node-22 runs 22.24.0, node-24 runs 24.24.0, node-26 runs 26.15.0, and the default `node` moves to 24.24.0) are such releases; SDK and CLI 4.8.2+ also stop pulling a `ws` version with published advisories. Raise the CLI and SDK to 4.9.6 or later (`npx trigger.dev@<version> update`) and redeploy every environment.
 
 ```json
 {
