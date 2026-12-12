@@ -153,13 +153,14 @@ Rules: opting in to automation without `enableAiMax` gives `AI_MAX_MUST_BE_ENABL
 
 ## 4. Performance Max
 
-Validated, not launched: on 2026-11-25 Google accepted a plan of this shape in the dry run (`maximizeConversions`, one location, one search theme, no audience signal). Nothing was created from it, so the `launch plan` validation stays its test.
+Validated, not launched: on 2026-11-25 Google accepted a plan of this shape in the dry run (`maximizeConversions`, one location, one search theme, no audience signal). Nothing was created from it, so the `launch plan` validation stays its test. The image extraction opt-out in the sample was added later and has not been through that validation.
 
 Docs: https://developers.google.com/google-ads/api/performance-max/getting-started and https://developers.google.com/google-ads/api/performance-max/create-campaign. A plan step is applied whole or not at all. Aspect ratios are checked when an asset is linked (`ASPECT_RATIO_NOT_ALLOWED`), not when it is created.
 
 - Needs conversion tracking on the account. Bidding is only `maximizeConversionValue` (optional `targetRoas`, 3.5 = 350 percent) or `maximizeConversions` (optional `targetCpaMicros`). No portfolio strategy. Leave `advertisingSubChannelType` unset.
 - Budget: daily and `explicitlyShared: false`. At most 100 Performance Max campaigns per account and 100 asset groups per campaign.
 - Brand guidelines are on by default (`brandGuidelinesEnabled`, immutable, settable only at creation): the business name and logo are linked to the campaign with `campaignAssetOperation` (`BUSINESS_NAME` once, `LOGO` one to five, optional `LANDSCAPE_LOGO`), not to the asset group. Put these operations directly after the campaign operation. With guidelines off they go on the asset group.
+- Since 2026-12-04 a new Performance Max campaign has image extraction on by default: Google takes images from the landing page and uses them in ads. The sample opts out (`GENERATE_IMAGE_EXTRACTION`, `OPTED_OUT` in `assetAutomationSettings`), so no page image joins the files the user approved. Drop that entry only when the user asks for extraction and confirms the rights to the pictures on the page.
 - Order in one mutate: budget, all asset operations, campaign, campaign assets, asset group, asset group assets (one consecutive block), then optional criteria and signals. The asset group and its minimum assets travel in the same request.
 - Identical bytes in two create operations give `DUPLICATE_ASSET`: create an image once and link it once per use, and use different files for the logo and the square image.
 
@@ -195,6 +196,7 @@ An asset cannot be deleted: the API has `create` and `update` for it and no `rem
   {"assetOperation": {"create": {"resourceName": "customers/{customer}/assets/-19", "name": "Example square 1200x1200", "imageAsset": {"data": {"@base64": "ads/creatives/square-1200x1200.png"}}}}},
   {"campaignOperation": {"create": {"resourceName": "customers/{customer}/campaigns/-2", "name": "Example PMax US", "status": "PAUSED", "advertisingChannelType": "PERFORMANCE_MAX",
     "campaignBudget": "customers/{customer}/campaignBudgets/-1", "maximizeConversionValue": {}, "brandGuidelinesEnabled": true,
+    "assetAutomationSettings": [{"assetAutomationType": "GENERATE_IMAGE_EXTRACTION", "assetAutomationStatus": "OPTED_OUT"}],
     "containsEuPoliticalAdvertising": "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING"}}},
   {"campaignAssetOperation": {"create": {"campaign": "customers/{customer}/campaigns/-2", "asset": "customers/{customer}/assets/-10", "fieldType": "BUSINESS_NAME"}}},
   {"campaignAssetOperation": {"create": {"campaign": "customers/{customer}/campaigns/-2", "asset": "customers/{customer}/assets/-11", "fieldType": "LOGO"}}},
@@ -213,7 +215,7 @@ If a validation error names the geo operation or the campaign assets, move that 
 
 ## 5. Demand Gen
 
-Run live on 2026-11-25 with the multi-asset image ad, the second sample of this section: created paused, read back, removed. The video ad, the first sample, passed Google's validation the same day and was not created.
+Run live on 2026-11-25 with the multi-asset image ad, the second sample of this section: created paused, read back, removed. The video ad, the first sample, passed Google's validation the same day and was not created; its text overlay opt-out was added later and has not been through that validation.
 
 Docs: https://developers.google.com/google-ads/api/docs/demand-gen/create-campaign
 
@@ -224,6 +226,8 @@ Docs: https://developers.google.com/google-ads/api/docs/demand-gen/create-campai
 | Channel | `DEMAND_GEN`; no sub type. Conversion goals must exist. |
 | Bidding | Maximize clicks (`targetSpend`), `maximizeConversions`, `targetCpa` (`{"targetCpaMicros": "..."}`), target ROAS. |
 | Ad group | Do not set `type`. Channels go in `demandGenAdGroupSettings.channelControls.selectedChannels`. |
+| Display | Switched on the ad group only (`selectedChannels.display`). Since December 2026 `networkSettings.targetContentNetwork: false` on a Demand Gen campaign fails with `OPERATION_NOT_PERMITTED_FOR_CONTEXT`: send no `networkSettings` for it. |
+| Text on videos | A new video ad is opted in to `OVERLAY_TEXT_ON_VIDEOS` by default: Google lays text such as the headlines over the video. The video sample opts out in `adGroupAdAssetAutomationSettings`, on the ad group ad beside `ad`; drop that entry only when the user wants the overlay. |
 | Video ad | `videos`, `logoImages` and `businessName` (an object `{"text": "..."}`) are all required; plus headlines, long headlines and descriptions. |
 | Multi-asset ad | `businessName` (a plain string, 25 characters), 1 to 5 headlines (30), 1 to 5 descriptions (90), 1 to 5 `logoImages` (1:1, 128x128 minimum), and at least one marketing image (1.91:1) or square image. |
 | Images, videos | Reference an asset as `{"asset": "customers/{customer}/assets/-11"}`. A video asset needs an existing YouTube video: `youtubeVideoAsset.youtubeVideoId`, 11 characters. An image asset needs a `name` (section 4). |
@@ -246,7 +250,8 @@ Docs: https://developers.google.com/google-ads/api/docs/demand-gen/create-campai
     "ad": {"name": "Example video ad", "finalUrls": ["https://example.com/"], "demandGenVideoResponsiveAd": {
       "businessName": {"text": "Example Brand"}, "videos": [{"asset": "customers/{customer}/assets/-10"}], "logoImages": [{"asset": "customers/{customer}/assets/-11"}],
       "headlines": [{"text": "Shoes built to run"}], "longHeadlines": [{"text": "Light, fast, comfortable running shoes"}],
-      "descriptions": [{"text": "Free returns for 30 days"}]}}}}}
+      "descriptions": [{"text": "Free returns for 30 days"}]}},
+    "adGroupAdAssetAutomationSettings": [{"assetAutomationType": "OVERLAY_TEXT_ON_VIDEOS", "assetAutomationStatus": "OPTED_OUT"}]}}}
 ]
 ```
 
