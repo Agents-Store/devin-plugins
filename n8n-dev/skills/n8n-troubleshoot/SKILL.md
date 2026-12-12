@@ -136,6 +136,8 @@ See the `n8n-expression-syntax` skill for detailed expression guidance.
 
 ### Node Type Version Mismatch
 
+`typeVersion 2.3 exceeds maximum supported version 2.2` for a Webhook node (or 2.8 and 2.7 for Form Trigger) on an n8n 3.5 instance means n8n-mcp is older than 2.107.0: upgrade n8n-mcp and leave the node version as it is.
+
 When a workflow references a node version that does not exist:
 - Use `n8n_autofix_workflow` with typeversion correction
 - Manually update the `typeVersion` field in the workflow JSON

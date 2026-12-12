@@ -37,7 +37,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 
 > `npx n8n-mcp` always pulls the latest release. For a reproducible setup pin it: `npx n8n-mcp@<version>` (find the current one with `npm view n8n-mcp version`).
 >
-> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them.
+> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them. An n8n 3.5 instance needs n8n-mcp 2.107.0 or newer: older releases reject its default Webhook 2.3 and Form Trigger 2.8 node versions.
 
 ### Native MCP (`n8n-native-mcp`)
 
@@ -70,6 +70,8 @@ Official MCP server built into n8n. Optimized for SDK-based workflow **creation*
 | Agents tools, renamed native tools, `n8n_test_workflow` `prepare`/`pinned`/`direct`, column actions | 2.34.0 |
 
 Agents are **Preview**.
+
+**Run a patched release.** n8n's security advisories of 2026-12-10 include two of high severity: a member who can create and run workflows could execute code on the host, and a member who can create or share credentials could run script in another user's browser. Upgrade to **3.5.6** or newer, or **2.50.9** on the 2.x line.
 
 ---
 

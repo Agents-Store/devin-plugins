@@ -61,7 +61,7 @@ get_node({nodeType: "nodes-langchain.lmChatOpenAi", detail: "standard"})
 
 ## Step 3: Create Workflow
 
-The model name below is **an illustration only**. Take the real one from the `@builderHint` of `get_node_types` (native MCP) or from `get_node` and `n8n_explore_node_resources` (external MCP) — model names change faster than this document.
+The model name below is **an illustration only**. Take the real one from the node's model list — `explore_node_resources` (native MCP) or `n8n_explore_node_resources` (external MCP), with the connected credential — and do not rely on the node's default: model names change faster than this document.
 
 <!-- example-only -->
 ```javascript
@@ -217,7 +217,7 @@ n8n_update_partial_workflow({
 - Agent `text` parameter is the user's input message; with a Webhook trigger set `promptType: "define"` (the default `auto` reads `chatInput` from a connected Chat Trigger)
 - The AI Agent node is the **Tools Agent**: the old `agent` modes (Conversational, OpenAI Functions, ReAct, SQL) belong to node version 1, which n8n 3.0 removes — wire tools, memory and the model through the `ai_*` connections instead
 - This is an AI Agent node in a workflow, not a first-class n8n Agent (see the **n8n-native-mcp** skill for those)
-- Model names are placeholders — take them from `@builderHint` / `get_node`, never from memory
+- Model names are placeholders — take them from the node's live model list, never from memory or the node default
 - Agent output is in `$json.output`
 - LLM credentials (OpenAI key) are configured via n8n credential system, not in node parameters
 - Use `get_node({nodeType: "nodes-langchain.agent", mode: "docs"})` for comprehensive AI Agent documentation

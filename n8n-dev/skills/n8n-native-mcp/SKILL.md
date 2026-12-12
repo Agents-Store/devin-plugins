@@ -373,7 +373,7 @@ A webhook that processes data and sends a Slack message.
 3. `search_nodes(queries: ["webhook", "slack", "set", "if"])` — returns `n8n-nodes-base.webhook`, `n8n-nodes-base.slack` (resource `message`, operation `send`), `n8n-nodes-base.set`, `n8n-nodes-base.if`.
 4. `get_node_types(nodeIds: [{ "nodeId": "n8n-nodes-base.webhook" }, { "nodeId": "n8n-nodes-base.slack", "resource": "message", "operation": "send" }, { "nodeId": "n8n-nodes-base.set" }, { "nodeId": "n8n-nodes-base.if" }])`.
 5. `list_credentials(type: "slackApi")` — use the real credential, or `newCredential('Slack Bot')` in the code when none exists yet.
-6. **Write the code** from the SDK patterns and the exact parameter names. **Follow every `@builderHint`** in the type definitions — for example the recommended model default for an LLM node. The hint reflects current best practice, so take model names from it, not from memory.
+6. **Write the code** from the SDK patterns and the exact parameter names. **Follow every `@builderHint`** in the type definitions. On an LLM node's model field the hint says how to choose rather than which model: keep a working or requested model, otherwise pick a current one from the node's model list (`explore_node_resources`, with the connected credential). Do not take a model name from memory or from the node's default.
 7. `validate_workflow(code: "<your SDK code>")` — fix and repeat until clean.
 8. `create_workflow_from_code(code, name, description, versionName)` — report `targetProject` / `targetFolder`.
 9. `prepare_workflow_pin_data` → `test_workflow`, or `execute_workflow(executionMode: "manual", ...)` — then `get_workflow_execution` for the result.
