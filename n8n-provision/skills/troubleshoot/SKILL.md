@@ -58,6 +58,7 @@ If the instance is unreachable, check:
 | `executeCommand` or `localFileTrigger` fails to import or load | Both are switched off by default since n8n 2.0 (`NODES_EXCLUDE`) | Prefer a different node. The instance owner can re-enable them with `NODES_EXCLUDE="[]"` — a security decision, not an import fix |
 | Create fails with an unknown or read-only property | The payload carried `id`, `meta`, `tags`, `active` or `versionId`; the create schema rejects unknown properties and those are read-only | Rebuild the payload from `name`, `nodes`, `connections` and `settings` only |
 | Invalid parameter value | Node parameter has wrong type or invalid option | Check node documentation for valid parameter values |
+| `typeVersion 2.3 exceeds maximum supported version 2.2` on a Webhook node (2.8 and 2.7 on a Form Trigger) | n8n-mcp older than 2.107.0 does not know the versions n8n 3.5 added | On an n8n 3.5 instance, upgrade n8n-mcp to 2.107.0 or later and validate again. Do not apply the autofix `typeversion-correction` that lowers the version |
 | Expression syntax error | `{{ }}` expression contains invalid JavaScript | Fix the expression. Common: missing `.` accessor, wrong variable name |
 | Duplicate node names | Two nodes have the same `name` field | Rename one node to be unique within the workflow |
 | Missing required field | A required node parameter is not set | Add the missing parameter. Use `~~template_get` for the complete definition |
