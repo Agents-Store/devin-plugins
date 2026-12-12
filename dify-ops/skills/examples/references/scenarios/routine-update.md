@@ -4,7 +4,7 @@
 
 User runs Dify 1.16.1. The repository is checked out on `main` (the branch that tracks upstream) while the customizations live on `dev`; a custom host port is set in `.env`. The vector store is Qdrant (`VECTOR_STORE=qdrant`), so the Weaviate migration gate does not apply. They want the latest stable release.
 
-> The walkthrough was recorded when 1.17.1 was the latest tag, so the env sync behaves as the script of that release does (it rebuilds `.env` and drops keys). With a target of 1.19.0 or newer the script only appends, nothing is dropped, and the "dropped keys" step finds nothing; the same update also needs Compose >= 2.35.0, a non-empty `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN` (1.18.0) and, on 1.20.0, `shared.env` renamed to `api-worker.env`.
+> The walkthrough was recorded when 1.17.1 was the latest tag, so the env sync behaves as the script of that release does (it rebuilds `.env` and drops keys). With a target of 1.19.0 or newer the script only appends, nothing is dropped, and the "dropped keys" step finds nothing; the same update also needs Compose >= 2.35.0, a non-empty `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN` (1.18.0) on 1.20.0 `shared.env` renamed to `api-worker.env`, and from 1.21.0 a non-empty `DIFY_AGENT_API_TOKEN` of your own.
 
 ## Starting State
 

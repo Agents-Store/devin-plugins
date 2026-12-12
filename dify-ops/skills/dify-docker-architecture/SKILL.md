@@ -8,7 +8,7 @@ description: >
   "dify architecture", "dify compose".
 ---
 
-Layout and service names below follow Dify 1.20.x (checked against the `1.20.0` tag). Older releases have fewer services, a monolithic `.env.example` (before 1.14.1) and no `.defaults` files (before 1.19.0); read the target release's own files when in doubt.
+Layout and service names below follow Dify 1.21.x (checked against the `1.21.0` tag). Older releases have fewer services, a monolithic `.env.example` (before 1.14.1) and no `.defaults` files (before 1.19.0); read the target release's own files when in doubt.
 
 ## Directory Layout
 
@@ -66,7 +66,7 @@ Requires **Docker Compose >= 2.35.0** since 1.19.0 (`docker compose version`): b
 | `worker` | `langgenius/dify-api` | — | Celery async task worker |
 | `worker_beat` | `langgenius/dify-api` | — | Celery Beat scheduler |
 | `web` | `langgenius/dify-web` | 3000 (internal) | Next.js frontend UI |
-| `plugin_daemon` | `langgenius/dify-plugin-daemon` (`-local` tag, `0.6.15-local` in 1.20.0) | 5002 (internal) | Plugin execution service |
+| `plugin_daemon` | `langgenius/dify-plugin-daemon` (`-local` tag, `0.6.17-local` in 1.21.0) | 5002 (internal) | Plugin execution service |
 | `agent_backend` | `langgenius/dify-agent-backend` | internal | Agent runs (since 1.16.0) |
 | `local_sandbox` | `langgenius/dify-agent-local-sandbox` | 5004 (internal) | Agent shell sandbox (since 1.16.0) |
 | `agent_ssrf_proxy` | `ubuntu/squid` | 3128 (internal) | Forward proxy for the agent sandbox (since 1.16.1) |
@@ -78,6 +78,7 @@ Requires **Docker Compose >= 2.35.0** since 1.19.0 (`docker compose version`): b
 | `db_mysql` | `mysql:8.0` | 3306 (internal) | MySQL (profile `mysql`, when `DB_TYPE=mysql`) |
 | `weaviate` | `cr.weaviate.io/semitechnologies/weaviate:1.39.13` (1.39.2 in 1.17.1) | 8080 (internal) | Default vector database, selected by `VECTOR_STORE`; one service per supported store |
 | `certbot` | `certbot/certbot` | — | Certificate renewal (profile `certbot`) |
+| `worker_external_agents` | `langgenius/dify-api` | internal | Dedicated Celery worker for External Agents (A2A), profile `external-agents`, off by default (since 1.21.0); the feature itself also needs `EXTERNAL_AGENTS_ENABLED=true` in `api-worker.env` |
 | `knowledge_fs`, `knowledge_fs_*_worker`, `worker_knowledge_fs_upgrade` | `langgenius/dify-knowledge-fs-api`, `langgenius/dify-api` | internal | Optional KnowledgeFS integration, profile `knowledge-fs`, off by default (since 1.18.0); needs its own database and settings before use, see `references/knowledge-fs.md` |
 
 **Notes:**
@@ -134,7 +135,7 @@ Main settings by area. Before 1.19.0 they sat in the root file; now their defaul
 | **Vector DB** | `VECTOR_STORE`, `WEAVIATE_ENDPOINT`, `WEAVIATE_API_KEY` | Default: weaviate. Other stores in `envs/vectorstores/` |
 | **URLs** | `CONSOLE_API_URL`, `CONSOLE_WEB_URL`, `SERVICE_API_URL`, `APP_API_URL`, `APP_WEB_URL` | Shared by web, API and workers through `envs/core-services/urls.env` (copy of `urls.defaults`, 1.20.0), base URLs without `/console/api`, `/api` or `/v1`; empty means the current origin |
 | **Plugin Daemon** | `PLUGIN_DAEMON_PORT`, `PLUGIN_DAEMON_URL`, `EXPOSE_PLUGIN_DEBUGGING_PORT`, `PLUGIN_DAEMON_KEY`, `PLUGIN_DIFY_INNER_API_KEY` | Daemon 5002, debugging 5003; the two keys are shared by several services, so they go in the root `.env` (1.19.0) |
-| **Agent** | `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN`, `DIFY_AGENT_API_TOKEN`, `DIFY_AGENT_SERVER_SECRET_KEY` | The sandbox token is required and non-empty from 1.18.0 (root `.env`); the other two ship development defaults — change them in production |
+| **Agent** | `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN`, `DIFY_AGENT_API_TOKEN`, `DIFY_AGENT_SERVER_SECRET_KEY` | The sandbox token is required and non-empty from 1.18.0 (root `.env`); the other two ship development defaults — change them in production. From 1.21.0 the agent control plane fails closed: `agent_backend` answers HTTP 503 on `/runs*` and its other protected routes when `DIFY_AGENT_API_TOKEN` is empty, and the `api` and `worker` services read the same value as `AGENT_BACKEND_API_TOKEN` (the defaults files map one to the other). Under Compose a blank or missing value falls back to the development token, so set your own `DIFY_AGENT_API_TOKEN` once in the root `.env`; a standalone or Kubernetes deployment has no fallback and must set matching non-empty values on both sides |
 | **Nginx** | `EXPOSE_NGINX_PORT`, `EXPOSE_NGINX_SSL_PORT`, `NGINX_PORT` | Host ports are the `EXPOSE_*` pair; `NGINX_PORT` is the container-internal port |
 | **Compose** | `COMPOSE_PROFILES` | Default `${VECTOR_STORE:-weaviate},${DB_TYPE:-postgresql},collaboration` |
 
@@ -153,6 +154,7 @@ real_ip_header X-Forwarded-For;        # Cloudflare directly in front of nginx: 
 real_ip_recursive on;
 ```
 
+- **A custom reverse proxy or Ingress replaces the bundled nginx:** since 1.21.0 it must also forward `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` to the API service (`api:5001` in Compose), which MCP clients use to reach `/mcp/knowledge`; the bundled template already has both routes.
 - **The API is exposed without nginx:** set `RESPECT_XFORWARD_HEADERS_ENABLED=false` in the root `.env`, which wins over the defaults file.
 
 For Cloudflare the address ranges alone identify its network, not your zone: restrict origin access too (a Tunnel or Authenticated Origin Pulls). Source: https://github.com/langgenius/dify/releases/tag/1.18.0 (upgrade guide step 6) and https://github.com/langgenius/dify/blob/1.20.0/docker/README.md, section "Client IP and trusted proxies".

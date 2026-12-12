@@ -43,7 +43,7 @@ git merge "$TARGET"
 cd docker/
 bash dify-env-sync.sh   # run it through the masking filter; a script of 1.18.0 or older DROPS keys that are not in the new .env.example, 1.19.0 and newer only appends
 # then list dropped key names against <backup-dir>/.env and restore the ones you need (env-sync skill)
-# 1.18.0 and newer: DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN must be set; 1.20.0: rename envs/core-services/shared.env to api-worker.env
+# 1.18.0 and newer: DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN must be set; 1.20.0: rename envs/core-services/shared.env to api-worker.env; 1.21.0: DIFY_AGENT_API_TOKEN must be your own non-empty value
 
 # Pull and start
 docker compose pull

@@ -78,7 +78,7 @@ git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
 
 ```bash
 git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -10
-gh release view <tag> -R langgenius/dify --json body -q .body   # sections vary by release: Environment Variable (or Configuration and Integration) Changes, Database Migrations, Upgrade Guide
+gh release view <tag> -R langgenius/dify --json body -q .body   # sections vary by release: Breaking Changes, Environment Variable (or Configuration and Integration) Changes, Database Migrations, Upgrade Guide
 ```
 
 Read the upgrade notes of **every** release between the running version and the target. Upgrade steps differ per release.
@@ -217,13 +217,14 @@ Database migrations run at start-up: with `MIGRATION_ENABLED=true` the entrypoin
 
 One manual step exists for targets from 1.15 up to 1.17.0 on an install that was upgraded from before 1.15: `docker compose exec -T api flask data-migrate legacy-model-types` (a dry run), review the output, then rerun it with `--apply` and send the output to a file in the backup directory. Targets from 1.17.1 on do it inside the automatic migration and need no command.
 
-## Upgrade Notes Worth Knowing (1.18.0 to 1.20.0)
+## Upgrade Notes Worth Knowing (1.18.0 to 1.21.0)
 
 Dify's release notes decide; these are the points that bite an install that follows this workflow (read the notes of every release in between, see above):
 
 - **1.18.0** — `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN` must be set and non-empty: the local Agent sandbox of 1.18.0 requires an authentication token. Generate it with `openssl rand -hex 32`, keep it in the root `.env`, keep it unchanged afterwards. The API, workers, agent backend and sandbox images must all move to the same release. Leave `PASSWORD_PEPPER` as it was (empty stays empty; a new pepper is not a transparent migration and needs a password-reset plan). The bundled nginx now overwrites `X-Forwarded-For`: behind a load balancer configure its trusted real-IP handling, or all visitors share one rate-limit bucket.
 - **1.19.0** — Docker Compose >= 2.35.0. `.env.example` shrank to the settings that need a human; defaults moved into tracked `envs/**/*.defaults`. `PLUGIN_DAEMON_KEY` and `PLUGIN_DIFY_INNER_API_KEY` belong in the root `.env`. New tracing tasks use the queue `ops_trace_v2`: a custom `CELERY_QUEUES` or `CELERY_WORKER_QUEUES` list must include it, and a rolling upgrade (old and new workers side by side) must keep old consumers on `ops_trace` until their work is done; a single-stack update with the stack down needs no more.
 - **1.20.0** — `envs/core-services/shared.env` is no longer loaded (rename it to `api-worker.env`). New `urls.defaults` / `urls.env` for the public URLs. `OPENAPI_ENABLED` defaults to `true`. `init_permissions` now also prepares `volumes/plugin_daemon`, so recreate the stack with `docker compose up -d` and let it exit with 0 first. Custom reverse proxies need the `/callbacks/human-input/v2/im/` route and custom Celery queue lists need `human_input_delivery` and `human_input_contact_sync`.
+- **1.21.0** — `DIFY_AGENT_API_TOKEN` must be non-empty: protected agent routes answer HTTP 503 without it, and under Compose a blank value falls back to a development token, so set your own once in the root `.env` (`api` and `worker` read it as `AGENT_BACKEND_API_TOKEN`). `flask export-app-messages` is gone, use `flask export-app-logs` (CSV). With `DB_TYPE=mysql` the isolation level is pinned to `READ COMMITTED`, which needs `binlog_format=ROW` or `MIXED`. `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW` is removed. Eight new database migration revisions run at start-up, so the first start takes longer. The plugin daemon moves to `0.6.17-local`; Weaviate stays at `1.39.13`. Custom reverse proxies need the two `/.well-known/oauth-*` routes. If the install runs RAG pipelines, let the `pipeline` and `priority_pipeline` queues drain on the old workers before replacing them (`docker/README.md`, "Drain RAG pipeline jobs before upgrading credential handling"). External Agents (`worker_external_agents`, profile `external-agents`) and Dify App Builder are opt-in and off by default.
 
 ## Post-update Verification
 

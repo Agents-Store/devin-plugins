@@ -75,7 +75,7 @@ bash dify-env-sync.sh 2>&1 | awk '
   { next }'                                                  # a continuation line of a multi-line value (a PEM key): never printed
 ```
 
-The filter uses only POSIX awk and was checked with gawk, mawk and busybox awk; the output format of the script is the same in 1.17.1 and 1.20.0. Never run the script bare inside an agent session. If it fails, fall back to the manual algorithm.
+The filter uses only POSIX awk and was checked with gawk, mawk and busybox awk; the output format of the script is the same in 1.17.1 and 1.21.0. Never run the script bare inside an agent session. If it fails, fall back to the manual algorithm.
 
 ### Restore the Dropped Keys
 
@@ -206,6 +206,8 @@ A key-by-key comparison does not catch these; check them after every update to 1
 | `EXPOSE_NGINX_PORT`, `EXPOSE_NGINX_SSL_PORT` | Host ports; `NGINX_PORT` is the container-internal port | Read `EXPOSE_NGINX_PORT` for the URL, never `NGINX_PORT` |
 | `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN` | Required from 1.18.0 (the local Agent sandbox needs a non-empty token); the root example ships it empty | Must be non-empty; if empty or absent write `openssl rand -hex 32` into the root `.env` without printing it, and keep it unchanged on later updates |
 | `envs/core-services/shared.env` | Retired: from 1.20.0 no service loads it (1.19.0 still reads it before `api-worker.env`) | Rename it to `api-worker.env`; if that exists, merge only missing keys and keep existing values, empty ones included |
+| `DIFY_AGENT_API_TOKEN` | From 1.21.0 the agent control plane fails closed: an empty token makes `agent_backend` answer HTTP 503 (a standalone or Kubernetes deployment has no fallback), and `AGENT_BACKEND_API_TOKEN` on `api` and `worker` takes the same value from it; under Compose a missing or blank value falls back to a development token | In production not the `*-for-dev-only` fallback: if the root `.env` has no such line or it is empty, offer to write `openssl rand -hex 32` there without printing it; a standalone or Kubernetes deployment sets matching values on both sides |
+| `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW` | Removed in 1.21.0: Chatflow now follows `NEXT_PUBLIC_ENABLE_AGENT_V2` (`true` by default) | If `.env` or `envs/core-services/web.env` sets it to `false`, tell the user New Agent in Chatflow is now on unless `NEXT_PUBLIC_ENABLE_AGENT_V2` is turned off, then drop the key |
 | `PLUGIN_DAEMON_KEY`, `PLUGIN_DIFY_INNER_API_KEY` | From 1.19.0 shared by several services, so they are root `.env` inputs | If set in a service override file, move them to the root `.env`; set in one place only they cause HTTP 401 between the daemon and its clients |
 | `PASSWORD_PEPPER` | Setting a new one is not a transparent migration (1.18.0) | Never add or change it during an update |
 | `OPENAPI_ENABLED` | Default became `true` in 1.20.0, which exposes `/openapi/v1/*` | Set `false` in `.env` when personal access tokens and `difyctl` are not used |
