@@ -7,7 +7,7 @@ description: This skill should be used when the user wants to "use PostgREST", "
 
 PostgREST turns a PostgreSQL schema into a REST API: every table and view in an exposed schema gets endpoints, every function becomes `/rpc/<name>`. Use it when the caller is an HTTP client — an n8n HTTP Request node, a background task, `curl` — and an MCP connection is not available or not wanted. For SQL, schema inspection and administration over MCP, see `postgres-mcp-tools`. Tables you design with this plugin's `create-tables` and `relations` skills are served as they are.
 
-**Version.** This reference was run against PostgREST 16.3 and applies to 14–16; 16.4 to 16.6 (current on 2026-11-28) only fix bugs, and 16.5 adds a `Prefer: timezone` check (error `PGRST129` for a value over 24 characters on unpatched PostgreSQL). Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/16.3`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, and changes two things you may meet in an old config — see **Upgrading to 16**.
+**Version.** This reference was run against PostgREST 16.3 and applies to 14–16; 16.4 to 16.8 (current on 2026-12-12) only fix bugs. Two of the fixes change what a client sees: 16.5 adds a `Prefer: timezone` check (error `PGRST129` for a value over 24 characters on unpatched PostgreSQL), and from 16.7 the `PGRST205` (table not found) error no longer suggests a similar table name in `hint`. Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/16.3`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, and changes two things you may meet in an old config — see **Upgrading to 16**.
 
 **Base URL:** `${POSTGRESQL_API_URL}` (no trailing slash)
 **Auth:** `Authorization: Bearer ${POSTGRESQL_API_TOKEN}`
@@ -126,7 +126,7 @@ A `STABLE` or `IMMUTABLE` function can also be called with `GET /rpc/calculate_t
 | `lte` | Less or equal | `?amount=lte.50` |
 | `like` | LIKE pattern (`*` is the wildcard) | `?name=like.*john*` |
 | `ilike` | Case-insensitive LIKE | `?name=ilike.*john*` |
-| `in` | In list | `?status=in.(active,pending)` |
+| `in` | In list (`in.("")` matches an empty string from 16.8; older releases return no rows for it) | `?status=in.(active,pending)` |
 | `is` | IS (null, true, false) | `?deleted_at=is.null` |
 | `not` | Negate | `?status=not.eq.deleted` |
 | `cs` | Contains (arrays/JSON) | `?tags=cs.{urgent}` |
