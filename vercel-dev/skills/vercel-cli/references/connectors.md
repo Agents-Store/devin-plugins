@@ -13,10 +13,10 @@ vercel connect list --all-projects
 vercel connect list --type slack
 vercel connect list --query linear --limit 10
 vercel connect attach <connector-id-or-uid> -e production -e preview --yes
-vercel connect detach <connector-id-or-uid> --yes
+vercel connect detach <connector-id-or-uid> --project <project> --confirm-name <project>   # only after the user approved
 vercel connect token <connector-id-or-uid> --format=json
 vercel connect open <connector-id-or-uid>
-vercel connect delete <connector-id-or-uid> --disconnect-all --yes
+vercel connect delete <connector-id-or-uid> --disconnect-all --confirm-name <connector-id>   # only after the user approved
 ```
 
 ## `connect token` — Subject and Scopes

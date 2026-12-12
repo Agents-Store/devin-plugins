@@ -143,12 +143,12 @@ Use `vercel integration-resource` (alias: `vercel ir`):
 vercel ir disconnect <resource>                        # disconnect from current project
 vercel ir disconnect <resource> <project>              # disconnect from specific project
 vercel ir disconnect <resource> --all                  # disconnect from all projects
-vercel ir disconnect <resource> --yes                  # skip confirmation
+vercel ir disconnect <resource> <project> --confirm-name <resource>   # only after the user approved
 ```
 
 Disconnecting removes environment variables from the project but does not delete the resource.
 
-**Note:** `--format=json` requires `--yes` on destructive commands (`ir disconnect`, `ir remove`, `integration remove`) — the CLI rejects JSON output with interactive prompts.
+**Note:** `--format=json` needs the approval flag on destructive commands (`ir disconnect`, `ir remove`, `integration remove`) — the CLI rejects JSON output with interactive prompts. Since CLI 69, an agent cannot approve these with `--yes` (deprecated there): after the user approves, pass `--confirm-name <resource-or-slug>`. With `--all` or `--disconnect-all`, an agent also passes the `--effects-digest` the preview printed.
 
 ## Billing
 
@@ -207,7 +207,7 @@ Alias: `vercel ir rm`
 ```bash
 vercel ir remove <resource>                            # delete (must not be connected)
 vercel ir remove <resource> --disconnect-all           # disconnect all projects, then delete
-vercel ir remove <resource> --disconnect-all --yes     # skip confirmation
+vercel ir remove <resource> --disconnect-all --confirm-name <resource>   # only after the user approved
 ```
 
 **This permanently deletes the resource from the provider. Cannot be undone.**
@@ -216,14 +216,14 @@ vercel ir remove <resource> --disconnect-all --yes     # skip confirmation
 
 ```bash
 vercel integration remove <slug>                       # uninstall (all resources must be deleted first)
-vercel integration remove <slug> --yes                 # skip confirmation
+vercel integration remove <slug> --confirm-name <slug> # only after the user approved
 ```
 
 ### Cleanup Workflow
 
 ```bash
 vercel integration list --all --integration <slug>                # find all resources
-vercel ir remove <resource-1> --disconnect-all --yes   # delete each resource
-vercel ir remove <resource-2> --disconnect-all --yes
-vercel integration remove <slug> --yes                 # then uninstall
+vercel ir remove <resource-1> --disconnect-all --confirm-name <resource-1>   # delete each resource, after approval
+vercel ir remove <resource-2> --disconnect-all --confirm-name <resource-2>
+vercel integration remove <slug> --confirm-name <slug>                       # then uninstall
 ```

@@ -120,7 +120,7 @@ vercel bisect --run ./test-script.sh    # automated testing
 
 ```bash
 vercel cache purge --type cdn --yes      # purge CDN cache
-vercel cache invalidate --tag mytag --yes # invalidate by cache tag
+vercel cache invalidate --tag mytag      # invalidate by cache tag
 ```
 
 See `references/project-infra.md` for destructive cache deletion and other project infrastructure commands.

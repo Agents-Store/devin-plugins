@@ -6,7 +6,7 @@ Use these commands for infrastructure attached to a Vercel project: cache, cron 
 
 ```bash
 vercel cache purge --type cdn --yes
-vercel cache invalidate --tag mytag --yes
+vercel cache invalidate --tag mytag
 vercel cache dangerously-delete --tag old-data --yes
 ```
 
@@ -38,7 +38,7 @@ Deploy hook URLs can trigger deployments. Treat them as secrets when presenting 
 ```bash
 vercel git connect
 vercel git connect https://github.com/user/repo.git
-vercel git disconnect --yes
+vercel git disconnect --project <project> --confirm-name <project>   # only after the user approved
 ```
 
 Verify the linked project and scope before changing Git connections.
@@ -52,7 +52,7 @@ vercel global-config inspect flags --json
 vercel global-config items flags --json
 vercel global-config update flags --patch '{"items":[{"operation":"upsert","key":"enabled","value":false}]}' --json
 vercel global-config tokens flags --add read-only --json
-vercel global-config delete flags --yes    # only after the user approved
+vercel global-config delete flags --confirm-name flags --scope <team-slug>   # only after the user approved
 ```
 
 Token values and config contents may be sensitive. Avoid broad dumps unless needed.

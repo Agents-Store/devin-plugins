@@ -136,7 +136,7 @@ vercel routes move "My Route" --position before:<id>     # move before another
 
 ```bash
 vercel routes publish                    # promote staged changes to production
-vercel routes discard-staging            # discard all staged changes
+vercel routes discard-staging            # discard all staged changes (CLI 69: after approval, add --confirm-name <project>)
 vercel routes list-versions              # view version history
-vercel routes restore <version-id>       # roll back to a previous version
+vercel routes restore <version-id>       # roll back to a previous version (CLI 69: after approval, add --confirm-name <project>)
 ```

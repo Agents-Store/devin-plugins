@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
 
 **Symptom:** Build fails with `TypeError: Invalid URL` or similar — env vars like `NEXT_PUBLIC_*` are `undefined` during build.
 
-**Root cause:** The Preview environment has no value for them. Vercel CLI 68.6.0 takes `vercel env add <name> --environment <env> [--git-branch <BRANCH>] [--value <VALUE>] [--yes]`, so a Git branch is not required (read from the `vercel env add` help, not re-run on a project without Git integration). The positional environment of older versions is deprecated. If `vercel env add ... --environment preview` still fails on your CLI, use the `--build-env`/`--env` fallback below.
+**Root cause:** The Preview environment has no value for them. Vercel CLI 69.0.0 takes `vercel env add <name> --environment <env> [--git-branch <BRANCH>] [--value <VALUE>] [--yes]`, so a Git branch is not required (read from the `vercel env add` help, not re-run on a project without Git integration). The positional environment of older versions is deprecated. If `vercel env add ... --environment preview` still fails on your CLI, use the `--build-env`/`--env` fallback below.
 
 **Fix:** Add the variables to Preview non-interactively:
 ```bash
