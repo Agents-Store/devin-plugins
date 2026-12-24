@@ -245,11 +245,11 @@ alternates: {
 }
 ```
 
-For paginated content:
+For paginated content, each page points to itself (not to page 1):
 ```tsx
 alternates: {
-  canonical: '/blog',
-  // No rel=prev/next needed — Google ignores them since 2019
+  canonical: page > 1 ? `/blog?page=${page}` : '/blog',
+  // Google no longer uses rel=prev/next
 }
 ```
 

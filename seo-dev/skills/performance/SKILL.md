@@ -40,7 +40,7 @@ import Image from 'next/image'
 
 Mark only the LCP element this way — one image per page. If different images are the LCP element at different viewport sizes (a mobile hero and a desktop hero), do **not** use `loading="eager"` or `preload` on them: both images would download on every device. Keep the default lazy loading and set `fetchPriority="high"` only — the Next.js docs' recommendation for that case. Prioritizing everything prioritizes nothing.
 
-**`priority` was replaced in Next.js 16.** The `priority` prop of `next/image` is deprecated since 16.0 in favor of `preload`, which inserts a `<link rel="preload">` for the image in `<head>`. The Next.js docs recommend `loading="eager"` or `fetchPriority="high"` in most cases; use `preload={true}` only when one image is the LCP element at every viewport size and you do not also set `loading` or `fetchPriority`. Do not use `preload` or `loading="eager"` when different images win LCP on different screens (both would download); use `fetchPriority="high"` alone. On Next.js 15 and earlier the prop is still `priority`, and `fetchPriority="high"` works there too.
+**`priority` was replaced in Next.js 16.** The `priority` prop of `next/image` is deprecated since 16.0 in favor of `preload`, which inserts a `<link rel="preload">` for the image in `<head>`. The Next.js docs recommend `loading="eager"` or `fetchPriority="high"` in most cases; use `preload={true}` only when one image is the LCP element at every viewport size and you do not also set `loading`. `preload` sets no fetch priority by itself; add `fetchPriority="high"` if the image must also win over other requests. Do not use `preload` or `loading="eager"` when different images win LCP on different screens (both would download); use `fetchPriority="high"` alone. On Next.js 15 and earlier the prop is still `priority`, and `fetchPriority="high"` works there too.
 
 ### Optimize Image Formats
 
@@ -252,7 +252,9 @@ Never insert banners, cookie notices, or ads above existing content. Reserve spa
 
 Serve static pages, revalidate in the background. Check `next.config.ts` for `cacheComponents` first — the two caching models use different APIs.
 
-Previous model (`cacheComponents` off, still the default):
+Since Next.js 16.4, Cache Components is recommended for every app: `create-next-app` turns it on, and it becomes the default in Next.js 17. An existing app stays on the previous model until it sets the flag.
+
+Previous model (`cacheComponents` off):
 
 ```tsx
 // app/blog/[slug]/page.tsx — works only without cacheComponents
@@ -265,7 +267,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
 }
 ```
 
-With `cacheComponents: true`, the segment config `revalidate` is removed. Cache the data function instead and set its lifetime with `cacheLife`:
+With `cacheComponents: true` (set `partialPrefetching: true` next to it), the segment config `revalidate` is removed. Cache the data function instead and set its lifetime with `cacheLife`:
 
 ```tsx
 // lib/posts.ts — Cache Components (cacheComponents: true)
@@ -308,7 +310,7 @@ In a Server Action, prefer `updateTag(tag)` when the user must see their own cha
 | **Google Search Console** | Field | Real user data over time |
 | **Lighthouse** (DevTools) | Lab | Detailed development audit |
 | **Web Vitals Extension** | Field | Real-time monitoring during dev |
-| **`next build --profile`** | Lab | Identify slow build/render paths |
+| **`next build --analyze`** / **`next analyze`** (16.4+) | Lab | Find what makes the JavaScript bundles large |
 
 ## Quick Wins Checklist
 

@@ -225,13 +225,23 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - run: npm ci && npm run build
-      - uses: treosh/lighthouse-ci-action@v12
+      - uses: treosh/lighthouse-ci-action@v13
         with:
+          configPath: ./lighthouserc.json   # starts the app; without a server the localhost URLs fail
           urls: |
             http://localhost:3000/
             http://localhost:3000/blog
           budgetPath: ./lighthouse-budget.json
           uploadArtifacts: true
+```
+
+`lighthouserc.json` — Lighthouse CI starts the built app before it collects:
+```json
+{
+  "ci": {
+    "collect": { "startServerCommand": "npm run start" }
+  }
+}
 ```
 
 Lighthouse budget file:

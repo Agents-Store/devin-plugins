@@ -20,7 +20,7 @@ Page not appearing in Google?
 ├─ Is there a canonical pointing elsewhere?
 │  └─ Check alternates.canonical — must point to self
 ├─ Is the staging env blocking crawlers?
-│  └─ Check robots.ts — VERCEL_ENV or NODE_ENV check
+│  └─ Check robots.ts — VERCEL_ENV or your own SITE_ENV (NODE_ENV is 'production' on staging too)
 ├─ Is the page behind JavaScript only?
 │  └─ Use Server Components — content must be in initial HTML
 ├─ Is the page returning non-200 status?
@@ -80,7 +80,7 @@ PageSpeed Insights score < 90?
 │  ├─ Large DOM?
 │  │  └─ Target < 1500 nodes. Use virtual scrolling for long lists
 │  └─ Large bundle?
-│     └─ Run NEXT_BUNDLE_ANALYZE=true next build. Remove unused deps
+│     └─ Run `next analyze` or `next build --analyze` (16.4+; `next experimental-analyze` on 16.1-16.3). Remove unused deps
 ├─ CLS > 0.1?
 │  ├─ Images without dimensions → Add width/height to all Image components
 │  ├─ Font flash (FOUT) → Use next/font (self-hosted, no FOUT)
@@ -103,7 +103,7 @@ Google reporting duplicate content?
 │  └─ Query parameters → Canonical to base URL (without params)
 ├─ Same content across pages?
 │  ├─ Category/tag pages with overlap → Canonical to primary page
-│  ├─ Pagination → Canonical to page 1 (or self-referencing)
+│  ├─ Pagination → Self-referencing canonical per page (not page 1)
 │  └─ Translated content without hreflang → Add hreflang alternates
 ├─ Syndicated or republished content?
 │  └─ Add canonical pointing to the original source
@@ -182,7 +182,7 @@ Page has `robots: { index: false }` in metadata. If intentional, ignore. If not,
 
 ### "Page with redirect"
 
-Page returns a 301/302 redirect. Google follows the redirect and indexes the destination instead.
+Page returns a redirect (301 / 308 or 302 / 307). Google follows it: after a permanent one it shows the destination, after a temporary one it keeps showing the source URL.
 
 **Fix**: If the redirect is correct, no action needed. If not, fix the redirect in `next.config.ts`.
 

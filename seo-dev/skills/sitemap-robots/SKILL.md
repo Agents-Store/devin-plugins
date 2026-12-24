@@ -155,7 +155,11 @@ import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yourdomain.com'
-  const isProduction = process.env.VERCEL_ENV === 'production'
+  // NODE_ENV is 'production' on staging and preview builds too, so it cannot tell them apart.
+  // Vercel sets VERCEL_ENV; on any other host set SITE_ENV=production on the production deploy
+  // only (at build time: robots.ts is prerendered), or production itself is blocked.
+  const isProduction =
+    process.env.VERCEL_ENV === 'production' || process.env.SITE_ENV === 'production'
 
   if (!isProduction) {
     return { rules: { userAgent: '*', disallow: ['/'] } }
@@ -197,7 +201,7 @@ Crawlers to manage in `robots.txt`. Separate training crawlers from search and u
 | `Google-Extended` | Control token for Gemini training and grounding. Does **not** affect Google Search inclusion, ranking or AI Overviews | Block (unless opted in) |
 | `Applebot-Extended` | Apple AI training | Block (unless opted in) |
 
-Anthropic documents its three crawlers at support.claude.com (Anthropic's crawler article, updated 2026-04); each one is controlled by its own `User-agent` entry in robots.txt. Differentiate beneficial crawlers (drive traffic) from training scrapers (use your content without attribution).
+Anthropic documents its three crawlers at support.claude.com (Anthropic's crawler article, dated 2026-11); each one is controlled by its own `User-agent` entry in robots.txt. Differentiate beneficial crawlers (drive traffic) from training scrapers (use your content without attribution).
 
 ## Multilingual Sitemap (Hreflang)
 

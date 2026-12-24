@@ -235,7 +235,7 @@ generateSlug('Next.js SEO: A Complete Guide!')  // → 'nextjs-seo-a-complete-gu
 
 ## Content Formatting for AI Overviews
 
-Google states there are no additional requirements to appear in AI Overviews or AI Mode, and no special optimization, markup, or AI-specific text files are needed: a page must be indexed and eligible to be shown in Google Search with a snippet. What helps is ordinary, readable, people-first content. The "answer first" (BLUF, Bottom Line Up Front) layout below is a general readability practice, not a documented ranking or citation factor:
+Google states there are no additional requirements to appear in AI Overviews or AI Mode, and no special optimization, markup, or AI-specific text files are needed: a page must be indexed and eligible to be shown in Google Search with a snippet, and the site must be included in Search generative AI features in Search Console (the control for AI Overviews and AI Mode; the `Google-Extended` robots.txt token does not govern them). What helps is ordinary, readable, people-first content. The "answer first" (BLUF, Bottom Line Up Front) layout below is a general readability practice, not a documented ranking or citation factor:
 
 1. **Lead with the answer** — first 2-3 sentences should directly answer the query
 2. **Use clear headers** — structured sections that match search intent

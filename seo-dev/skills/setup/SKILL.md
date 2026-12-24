@@ -32,6 +32,8 @@ Report which items are missing before proceeding.
 
 ## Step 2: Install Dependencies
 
+First check the installed `next` version (`npm ls next`). Releases below 16.4.5 (15.x: below 15.5.29) have published security advisories, several in image optimization and `next/og` — the features SEO work leans on. Recommend the upgrade before adding images or OG generation.
+
 Only one package is needed — `schema-dts` provides TypeScript types for Schema.org structured data (zero bundle impact, types only):
 
 ```bash
@@ -73,7 +75,11 @@ import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://yourdomain.com'
-  const isProduction = process.env.NODE_ENV === 'production'
+  // Not NODE_ENV: it is 'production' on staging and preview builds too.
+  // Vercel sets VERCEL_ENV; on any other host set SITE_ENV=production on the production deploy
+  // only (at build time: robots.ts is prerendered), or production itself is blocked.
+  const isProduction =
+    process.env.VERCEL_ENV === 'production' || process.env.SITE_ENV === 'production'
 
   if (!isProduction) {
     return { rules: { userAgent: '*', disallow: ['/'] } }
@@ -83,14 +89,16 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       { userAgent: '*', allow: '/', disallow: ['/api/', '/admin/'] },
       { userAgent: 'GPTBot', disallow: ['/'] },
+      { userAgent: 'ClaudeBot', disallow: ['/'] },
       { userAgent: 'CCBot', disallow: ['/'] },
+      { userAgent: 'Google-Extended', disallow: ['/'] },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
   }
 }
 ```
 
-Block AI training crawlers (GPTBot, CCBot) by default — most sites do not want their content used for AI training. Remove these rules if the site explicitly opts in.
+Block AI training crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended) by default — most sites do not want their content used for AI training. Remove these rules if the site explicitly opts in.
 
 ## Step 5: Create sitemap.ts
 

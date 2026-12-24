@@ -24,7 +24,7 @@ Rules:
 - Hyphens between words (not underscores)
 - No trailing slashes (or always trailing — be consistent)
 - No dates in URLs unless content is time-sensitive (news)
-- No query parameters for indexable pages
+- No query parameters for indexable pages (pagination such as `?page=2` is the usual exception)
 
 Configure trailing slash behavior in `next.config.ts`:
 ```ts
@@ -65,13 +65,14 @@ export async function generateMetadata({ searchParams }: {
   return {
     title: pageNum > 1 ? `Blog - Page ${pageNum}` : 'Blog',
     alternates: {
-      canonical: '/blog',  // All pages canonicalize to the first page
+      // Each page of the series is its own canonical
+      canonical: pageNum > 1 ? `/blog?page=${pageNum}` : '/blog',
     },
   }
 }
 ```
 
-Google ignores `rel="prev"` and `rel="next"` since 2019. Use canonical to the first page, or let Google discover pagination naturally.
+Google no longer uses `rel="prev"` and `rel="next"`. Give every page of a series its own URL and a self-referencing canonical — Google advises against using the first page as the canonical of the others — and link the pages with ordinary `<a href>` links so crawlers can follow them.
 
 ## Indexability
 
@@ -123,7 +124,7 @@ Common causes and solutions:
 | HTTP vs HTTPS | 301 redirect HTTP → HTTPS |
 | Trailing slash inconsistency | Pick one, redirect the other |
 | URL parameters (`?sort=price`) | Canonical to base URL |
-| Pagination (`?page=2`) | Canonical to page 1 or self-referencing |
+| Pagination (`?page=2`) | Self-referencing canonical on each page, not page 1 |
 | Same content, different paths | Canonical to primary URL |
 
 ## Redirects
@@ -138,12 +139,12 @@ const nextConfig = {
       {
         source: '/old-blog/:slug',
         destination: '/blog/:slug',
-        permanent: true,       // 301 — use for permanent URL changes
+        permanent: true,       // sends 308 — use for permanent URL changes
       },
       {
         source: '/temp-promo',
         destination: '/products',
-        permanent: false,      // 302 — use for temporary redirects
+        permanent: false,      // sends 307 — use for temporary redirects
       },
     ]
   },
@@ -166,9 +167,10 @@ async rewrites() {
 ```
 
 ### Redirect Rules
-- **301 (permanent)**: URL permanently moved. Link equity transfers. Use for domain changes, slug changes, removed pages.
-- **302 (temporary)**: URL temporarily moved. No link equity transfer. Use for A/B tests, maintenance, seasonal content.
-- Avoid redirect chains (A → B → C). Maximum 2 hops.
+- **Permanent (301 / 308)**: URL permanently moved. Google takes it as a strong signal that the target is canonical. Use for domain changes, slug changes, removed pages with a replacement.
+- **Temporary (302 / 307)**: URL temporarily moved. A weak canonical signal; Google keeps showing the source URL. Use for A/B tests, maintenance, seasonal content.
+- Next.js `redirects()` sends 308 for `permanent: true` and 307 for `permanent: false` (both keep the request method), so expect those codes rather than 301 / 302 when you test.
+- Avoid redirect chains (A → B → C): point each old URL straight at the final one. Googlebot follows up to 10 hops by default, but every hop costs a request.
 - Never redirect to a page that itself redirects.
 
 ## International SEO (Hreflang)
@@ -292,7 +294,7 @@ Googlebot crawls the first 2 MB of a supported file, measured on the uncompresse
 | **Index** | Canonical tags on all pages | Critical |
 | **Index** | noindex on non-public pages | High |
 | **Index** | No duplicate content | High |
-| **Redirect** | 301 for permanent moves | High |
+| **Redirect** | Permanent (301 / 308) for permanent moves | High |
 | **Redirect** | No redirect chains | Medium |
 | **i18n** | Hreflang with x-default | High (if multilingual) |
 | **Mobile** | Responsive on all viewports | Critical |

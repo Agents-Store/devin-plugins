@@ -85,7 +85,7 @@ Google uses `WebSite` `name` and `alternateName` for the site name shown in resu
 {
   "@context": "https://schema.org",
   "@type": "Article",
-  "headline": "Your Article Headline (max 110 chars)",
+  "headline": "Your Article Headline (keep it concise)",
   "description": "Short summary of the article in 1-2 sentences.",
   "image": "https://example.com/article-hero.jpg",
   "datePublished": "2026-03-15T09:00:00Z",
@@ -133,7 +133,7 @@ For news articles, change `@type` to `"NewsArticle"`.
     "@type": "Offer",
     "price": "149.99",
     "priceCurrency": "USD",
-    "priceValidUntil": "2026-12-31",
+    "priceValidUntil": "2027-12-31",
     "availability": "https://schema.org/InStock",
     "itemCondition": "https://schema.org/NewCondition",
     "url": "https://example.com/products/ultra-running-shoes-pro",
@@ -162,10 +162,10 @@ Only for genuine, publicly verifiable events:
 {
   "@context": "https://schema.org",
   "@type": "Event",
-  "name": "Annual Tech Summit 2026",
+  "name": "Annual Tech Summit 2027",
   "description": "Two-day conference covering AI, cloud, and developer tools.",
-  "startDate": "2026-06-15T09:00:00+00:00",
-  "endDate": "2026-06-16T18:00:00+00:00",
+  "startDate": "2027-06-15T09:00:00+00:00",
+  "endDate": "2027-06-16T18:00:00+00:00",
   "eventStatus": "https://schema.org/EventScheduled",
   "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
   "location": {
@@ -189,7 +189,7 @@ Only for genuine, publicly verifiable events:
     "price": "299",
     "priceCurrency": "USD",
     "availability": "https://schema.org/InStock",
-    "validFrom": "2026-01-01T00:00:00Z",
+    "validFrom": "2027-01-01T00:00:00Z",
     "url": "https://techevents.example.com/tickets"
   },
   "image": "https://techevents.example.com/summit-banner.jpg"
