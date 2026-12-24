@@ -56,6 +56,8 @@ To clear a field on update pass `assignees=[]` or `labels=[]`, or `start_date=nu
 | `label(action=list\|create)` | Labels |
 | `state(action=list)` | Resolve state UUIDs for filtering and updating |
 
+Since Plane 1.5.2, `expand` results (`assignees`, creators, members, project lead) read with a workspace guest's token carry no `email` for other users: identify people by `id` and `display_name`.
+
 ## Creating a Work Item
 
 ```

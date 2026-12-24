@@ -37,6 +37,8 @@ Plane pages accept a restricted HTML subset in `description_html`. The Plane edi
 
 **Avoid:** inline `<style>`, `<script>`, `<iframe>`, raw markdown, any custom `data-*` attributes (see gotchas below).
 
+**Inline `style` attributes:** since Plane 1.5.2 only `color`, `background-color`, `text-align`, `width` and `min-width` are kept. Other CSS (borders, margins, fonts, positioning, `url()` backgrounds) is removed when the content is saved, so updating an older page can drop styling it had.
+
 ## List Rendering Gotchas — Critical
 
 Plane's editor is strict about list structure. Several "valid HTML" patterns silently produce broken, disjointed, or empty-bullet output. These were verified by roundtrip testing (submit HTML → retrieve stored ProseMirror doc → compare). Follow these rules or your published page will look wrong.
