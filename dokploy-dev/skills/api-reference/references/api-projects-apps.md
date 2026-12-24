@@ -51,7 +51,7 @@ Applications are deployable services within a project — Docker images, GitHub 
 |--------|------|-------------|-------------|
 | GET | `/application.one` | application.one | Get application by ID with full config |
 | GET | `/application.search` | application.search | Search applications — free-text param is `q` (plus `name`, `appName`, `repository`, `projectId`, `environmentId`, `limit`, `offset`); an unknown `query` key is silently ignored |
-| GET | `/application.readAppMonitoring` | application.readAppMonitoring | Get monitoring data (CPU, memory, network) |
+| GET | `/application.readAppMonitoring` | application.readAppMonitoring | Get monitoring data (CPU, memory, network). Removed in 0.31.13: use `server.getAgentContainerMetrics` (`appName`, `range`) |
 | GET | `/application.readTraefikConfig` | application.readTraefikConfig | Read the Traefik routing config for this app |
 
 ### Create & delete

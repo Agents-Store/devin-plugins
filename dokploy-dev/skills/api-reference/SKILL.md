@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Index version: **v0.30.7** | **604 endpoints across 57 routers** (OpenAPI 3.1.0). For the **complete, exhaustive operation index** (every endpoint with its params, generated from the live REST schema) see [api-full-index-resources.md](references/api-full-index-resources.md) and [api-full-index-platform.md](references/api-full-index-platform.md). The themed files below give curated usage patterns for the most-used domains.
 
-**Server 0.31.8 is newer than these files.** Its REST API has 692 operations: 90 are not indexed here (among them the new routers `cloudServer`, `ownershipTransfer`, `projectExportImport`, `sandbox`, `sensitiveAction`, `serverSecurity`, `telemetryProvider`), and `ai.get` and `stripe.startFreeTrial` were removed. Parameters of other operations changed too — for a 0.31 server, confirm them in its own OpenAPI document (see below).
+**Server 0.32.0 is newer than these files.** Its REST API has 735 operations in 67 categories: 139 are not indexed here (among them the new routers `azureDevops`, `cloudServer`, `mcp`, `ownershipTransfer`, `projectExportImport`, `resourceLimitProfile`, `sandbox`, `sensitiveAction`, `serverSecurity`, `telemetryProvider`), and 8 indexed ones were removed: `ai.get`, `stripe.startFreeTrial` and, since 0.31.13, `application.readAppMonitoring`, `server.getServerMetrics`, `settings.cleanMonitoring`, `notification.receiveNotification`, `user.getContainerMetrics`, `user.getMetricsToken`. Parameters of other operations changed too (in 0.32.0 `certificates.create` dropped `autoRenew`, and `server.create`/`update` and `schedule.create`/`update` dropped `description`) — for a newer server, confirm them in its own OpenAPI document (see below).
 
 ## Connection
 | Setting | Value |

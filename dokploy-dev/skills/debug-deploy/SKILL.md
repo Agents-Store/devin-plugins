@@ -237,7 +237,7 @@ If the fix didn't take, **go back to Step 1**. Do not chain more fixes on top of
 
 ## When to escalate
 
-- **Persistent 502 with everything green** → server resource exhaustion. Check `server-getServerMetrics` and `settings-checkInfrastructureHealth`.
+- **Persistent 502 with everything green** → server resource exhaustion. Check `docker-getServerHealth` and `settings-checkInfrastructureHealth`. `server-getServerMetrics` fails on 0.31.13+; metrics history is REST `GET /api/server.getAgentMetrics?range=24h` (monitoring agent required).
 - **Cluster / Swarm deploy failures** → `cluster-getNodes`, `swarm-getNodeInfo`. Out-of-quorum nodes break Swarm deploys silently.
 - **Traefik returns nothing for any domain** → `settings-readTraefikConfig` and the dynamic config under `/etc/dokploy/traefik/dynamic/`. A malformed dynamic config takes the whole router down.
-- **API endpoints returning 401 mid-session** → API key was rotated or revoked. Regenerate in **Settings > API/Tokens**.
+- **API endpoints returning 401 mid-session** → API key was rotated or revoked. Create a new key in **Settings → Profile → API keys**.

@@ -7,7 +7,7 @@ description: "This skill should be used when deploying applications, managing pr
 
 The official `@dokploy/mcp` server exposes **604 tools across 57 categories (`@dokploy/mcp` 0.30.7, built from Dokploy v0.30.7)**. Each tool is prefixed with `mcp__plugin_dokploy-dev_dokploy__`. This skill covers every category developers and operators use day-to-day: projects, applications, domains, compose, six database types, deployment history, the cross-cutting recovery chain, the AI router, Docker introspection and host diagnostics, networks, vault and DNS providers, settings/cleanup/health, schedules, patches, volume backups, and preview deployments. **Responses are redacted by default (`DOKPLOY_REDACT_ENV=true` since `@dokploy/mcp` 0.30.0) — read "Redaction" below before diagnosing env or credential problems.** Categories not fully tabled here are listed at the end with a pointer to the matching reference file.
 
-**Server newer than the MCP package.** Dokploy server 0.31.8 is current, while the latest published `@dokploy/mcp` is 0.30.7 (checked 2026-12-05). Operations added in 0.31 have no MCP tool — call them over REST — and `ai-get` fails on a 0.31 server (use `ai-one`).
+**Server newer than the MCP package.** Dokploy server 0.32.0 is current, while the latest published `@dokploy/mcp` is 0.30.7 (checked 2026-12-24). Operations added since have no MCP tool — call them over REST. Some listed tools call endpoints that newer servers removed, so they fail there: `ai-get` (0.31+, use `ai-one`); `application-readAppMonitoring`, `server-getServerMetrics`, `settings-cleanMonitoring`, `user-getContainerMetrics`, `user-getMetricsToken` and `notification-receiveNotification` (0.31.13+).
 
 To reduce the exposed tool surface, set these in the `.mcp.json` `env` block (a category is the operation prefix, matched case-insensitively — `previewDeployment`, `volumeBackups`, `dockerVolume` …):
 
@@ -81,7 +81,7 @@ Projects are the top-level container. Every application, database, and compose s
 
 - `project-all` returns an array of project objects, each containing `projectId`, `name`, `description`, and nested arrays of applications, databases, and compose stacks.
 - `project-remove` is destructive — it deletes all applications, databases, and compose stacks within the project. Confirm with the user before calling.
-- `project-duplicate` creates a full copy including all nested resources. Use it for staging/production environment cloning.
+- `project-duplicate` copies the services' configuration, not their data. On 0.32.0+ a duplicated service gets its own new, empty data volume; bind mounts and volumes with other names stay shared with the original. **Before 0.32.0 the copy mounted the original's data volume** — two databases writing to one data directory corrupt it, so upgrade before duplicating anything that holds a database.
 
 ---
 
@@ -153,10 +153,12 @@ Connect an application to a Git source. Only one provider can be active at a tim
 
 | Tool | Description | Parameters |
 |---|---|---|
-| `mcp__plugin_dokploy-dev_dokploy__application-readAppMonitoring` | Read monitoring metrics (CPU, memory, network) | `appName` (required — the app's container/service name, not `applicationId`) |
+| `mcp__plugin_dokploy-dev_dokploy__application-readAppMonitoring` | Read monitoring metrics (CPU, memory, network). **Fails on 0.31.13+** (endpoint removed, see below) | `appName` (required — the app's container/service name, not `applicationId`) |
 | `mcp__plugin_dokploy-dev_dokploy__application-readLogs` | Read the app container's runtime stdout/stderr (v0.29.0+) | `applicationId` (required), `tail` (1–10000, default 100), `since` (`all` or `<n>{s\|m\|h\|d}`), `search` (substring) |
 | `mcp__plugin_dokploy-dev_dokploy__application-readTraefikConfig` | Read current Traefik routing config | `applicationId` |
 | `mcp__plugin_dokploy-dev_dokploy__application-updateTraefikConfig` | Update Traefik routing rules | `applicationId`, `traefikConfig` (YAML string) |
+
+**Metrics on 0.31.13+** come from the Dokploy monitoring agent, over REST only: `GET /api/server.getAgentContainerMetrics?appName=<appName>&range=1h` for one service and `GET /api/server.getAgentMetrics?range=1h` for a server (`range`: `1h`, `12h`, `24h`, `7d`, `30d`; add `serverId` for a remote server). The agent must be deployed on that server.
 
 ### Deployment & Queue Management (8 tools)
 
@@ -455,7 +457,7 @@ Choosing the discovery tool: for a **standalone application** use `getContainers
 
 ## Docker Networks (9 tools + per-service attachment, v0.30.0+)
 
-Dokploy now tracks Docker networks (bridge or overlay, per server) and attaches them **per service**. Every application and compose service still joins the shared `dokploy-network` by default (that is how Traefik reaches it); a service can detach it and join only the networks it needs. Changes apply on the next deploy. This declarative model **replaces Isolated Deployment** (the `isolatedDeployment` flag of `compose-update` and the `compose-isolatedDeployment` rewrite tool, both deprecated).
+Dokploy now tracks Docker networks (bridge or overlay, per server) and attaches them **per service**. Applications and databases join the shared `dokploy-network` by default. Dokploy adds a compose service to it when a domain points at that service (that is how Traefik reaches it); since 0.31.9 a service without a domain (worker, migration job) can opt in with `attachDokployNetwork: true` in its `serviceNetworks` entry, for example to reach a Dokploy-managed database by name. A service can also detach it and join only the networks it needs. Changes apply on the next deploy. This declarative model **replaces Isolated Deployment** (the `isolatedDeployment` flag of `compose-update` and the `compose-isolatedDeployment` rewrite tool, both deprecated).
 
 | Tool | Description | Key Parameters |
 |---|---|---|
@@ -474,7 +476,7 @@ Attach per service by passing these fields to the update tool of the service typ
 | Service | Tool | Fields |
 |---|---|---|
 | Application, each database (`postgres`/`mysql`/`mariadb`/`mongo`/`redis`/`libsql`) | `{type}-update` | `networkIds` (array of tracked `networkId`s, or `null`), `detachDokployNetwork` (boolean), `networkSwarm` (raw swarm attachment objects `{ Target, Aliases, DriverOpts }`) |
-| Compose stack | `compose-update` | `serviceNetworks`: array of `{ serviceName, networkIds, detachDokployNetwork }` (all three required per entry) |
+| Compose stack | `compose-update` | `serviceNetworks`: array of `{ serviceName, networkIds, detachDokployNetwork }` (all three required per entry), plus optional `attachDokployNetwork` (0.31.9+; newer than the 0.30.7 MCP schema, so send it over REST) |
 
 Example — attach a tracked network to an application (REST; the CLI cannot send array fields):
 
@@ -557,7 +559,7 @@ The `settings-*` namespace is the catch-all for server-wide operations. Highest-
 | `mcp__plugin_dokploy-dev_dokploy__settings-cleanStoppedContainers` | Remove exited containers | None |
 | `mcp__plugin_dokploy-dev_dokploy__settings-cleanUnusedImages` | Remove dangling/untagged images | None |
 | `mcp__plugin_dokploy-dev_dokploy__settings-cleanUnusedVolumes` | **Destroys orphan volumes** — risky | None |
-| `mcp__plugin_dokploy-dev_dokploy__settings-cleanMonitoring` | Reset monitoring data | None |
+| `mcp__plugin_dokploy-dev_dokploy__settings-cleanMonitoring` | Reset monitoring data. Only for servers older than 0.31.13 | None |
 | `mcp__plugin_dokploy-dev_dokploy__settings-cleanAll` | Aggressive. Admin-only; **runs in the background** and returns `{ status: "scheduled", message }` immediately (check the effect with `dockerDiskUsage-getDiskUsage` afterwards). It runs `docker container prune`, `docker image prune --all`, `docker builder prune --all` and `docker system prune --all`; volumes are excluded and monitoring data is untouched (`settings-cleanMonitoring` is separate) | optional `serverId` |
 | `mcp__plugin_dokploy-dev_dokploy__settings-cleanAllDeploymentQueue` | Force-clear every stuck deploy across all resources | None |
 | `mcp__plugin_dokploy-dev_dokploy__settings-readTraefikConfig` | Top-level Traefik static config | None |
@@ -827,7 +829,8 @@ The `read-logs` skill and `/dokploy-dev:compose-logs <name>` command run this lo
 | `"Queue is full"` | Too many pending deployments | Call `application-cleanQueues` to clear stuck deployments |
 | `"Database connection refused"` | Database not deployed or port not exposed | Call `{type}-deploy` first, then `{type}-saveExternalPort` if external access is needed |
 | MCP timeout | Network issue or Dokploy server overloaded | Retry the call; check server health with `curl $DOKPLOY_URL/api/settings.health` |
-| `"Unauthorized"` | Invalid or expired API key | Regenerate the API key in the Dokploy dashboard and update `userConfig` |
+| `"Unauthorized"` | Invalid or expired API key | Create a new key in **Settings → Profile → API keys** and update `DOKPLOY_API_KEY` |
+| `403` on a write with a valid key | Restricted API key (0.32.0+) or the owner lacks the permission | A read-only key refuses every write; restricted keys also refuse `user.*` and `organization.*`. Use a key whose access type covers the task |
 | `"UNAUTHORIZED"` from REST API | Wrong auth header format | Dokploy uses `x-api-key: <token>` header, NOT `Authorization: Bearer <token>`. This applies to both trpc endpoints and direct REST calls |
 
 ---

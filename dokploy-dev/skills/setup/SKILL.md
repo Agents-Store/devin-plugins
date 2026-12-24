@@ -20,7 +20,7 @@ The plugin needs two values — the Dokploy **base URL** (no `/api` suffix) and 
 | **CLI** (`@dokploy/cli`) | Reads the SAME `DOKPLOY_URL`/`DOKPLOY_API_KEY` env vars (or a CWD `.env`); falls back to `config.json` written by `dokploy auth -u <url> -t <token>` | `DOKPLOY_URL`, `DOKPLOY_API_KEY` (or run `dokploy auth`) |
 
 - `DOKPLOY_URL` = the server **base URL without `/api`** (e.g. `https://dokploy.example.com`). MCP and REST endpoints live at `/api/…` under it.
-- `DOKPLOY_API_KEY` = an access token from **Settings > API/Tokens** (or **Settings > Profile**). The **same token** works for MCP, REST, and the CLI.
+- `DOKPLOY_API_KEY` = an API key from **Settings → Profile → API keys**. The **same key** works for MCP, REST, and the CLI.
 
 Before verifying, confirm `DOKPLOY_URL` and `DOKPLOY_API_KEY` resolve to real values in the session environment. If either is missing, the MCP server fails with **"Invalid URL"** (empty `DOKPLOY_URL`) or **401** (bad key).
 
@@ -35,9 +35,12 @@ The official `@dokploy/mcp` server exposes 604 tools across 57 categories. If th
 ### How to obtain an API key
 
 1. Log in to the Dokploy dashboard.
-2. Navigate to **Settings > API/Tokens**.
-3. Click **Generate Token**.
-4. Copy the token immediately — it is shown only once.
+2. Open **Settings → Profile** and find the **API keys** block (a member needs the API/CLI permission to see it).
+3. Click **Add API key** and set the name, expiry and organization.
+4. On 0.32.0+, pick the access type.
+5. Copy the key immediately — it is shown only once.
+
+**Access types (0.32.0+).** `Full access` does everything the owner can, and keys created earlier keep it. `Read-only`, `Custom` and `Custom role` (Enterprise) are restricted keys that can be limited to selected projects, environments and services. They are refused on `user.*`, `organization.*` and other account-level routers, so `dokploy auth` (it calls `user.get`) fails with them — pass `DOKPLOY_URL` / `DOKPLOY_API_KEY` as env vars instead. A read-only key sees services, deployments and logs with secrets redacted, and every write returns `403`. Delete restricted keys before downgrading below 0.32.0: older versions ignore the restriction and treat them as full access.
 
 ---
 
@@ -105,7 +108,7 @@ dokploy auth -u https://dokploy.example.com -t $DOKPLOY_API_KEY
 Or simply export `DOKPLOY_URL` / `DOKPLOY_API_KEY` — the CLI reads the **same env vars** as MCP/REST, and env wins over `config.json`.
 
 - **Server URL** — the Dokploy instance URL (e.g. `https://dokploy.example.com`). Do NOT include `/api` suffix for CLI auth.
-- **Access token** — the same token used for `DOKPLOY_API_KEY` (Settings > API/Tokens). `dokploy auth` validates it against `/api/trpc/user.get` and saves it to the CLI's `config.json`.
+- **Access token** — the same key used for `DOKPLOY_API_KEY` (Settings → Profile → API keys). `dokploy auth` validates it against `/api/trpc/user.get` and saves it to the CLI's `config.json`, so on 0.32.0+ it needs a full-access key.
 
 After authentication, re-run:
 
@@ -151,8 +154,8 @@ Report: "API access verified. Dokploy server is healthy."
 
 | Status Code | Cause | Fix |
 |---|---|---|
-| `401` | Invalid or expired API key | Generate a new token in **Settings > API/Tokens**. Also verify you used the `x-api-key` header (NOT `Authorization: Bearer`) |
-| `403` | Token lacks required permissions | Check token scope — it must have admin access |
+| `401` | Invalid or expired API key | Create a new key in **Settings → Profile → API keys**. Also verify you used the `x-api-key` header (NOT `Authorization: Bearer`) |
+| `403` | The key or its owner lacks the permission | Check the key's access type (0.32.0+): a read-only key refuses every write, restricted keys refuse `user.*` and `organization.*` |
 | `404` | Wrong URL path | `dokploy_url` must be the base URL **without** `/api` (e.g. `https://dokploy.example.com`). Append `/api/<endpoint>` in curl calls |
 | `000` or connection refused | Server unreachable | Check URL, DNS, firewall rules, and that Dokploy is running |
 | `429` | API key rate limit exceeded (0.31) | Wait for the `Retry-After` seconds, then retry |
@@ -160,7 +163,7 @@ Report: "API access verified. Dokploy server is healthy."
 
 ### Additional API verification (optional)
 
-To confirm full read/write access, call a non-destructive endpoint:
+To confirm that the key can read your projects, call a non-destructive endpoint (this does not prove write access):
 
 ```bash
 curl -s "$DOKPLOY_URL/api/project.all" \
@@ -207,7 +210,7 @@ If any step fails, provide the specific fix instructions from the relevant secti
 ## What This Skill Does NOT Cover
 
 - **Application deployment workflows** — See the `mcp-patterns` skill for MCP tool sequences to deploy apps, provision databases, and manage domains.
-- **API endpoint details** — See the `api-reference` skill for the REST API surface (index of the 604 endpoints in Dokploy v0.30.7, with notes on 0.31) with parameters and response schemas.
+- **API endpoint details** — See the `api-reference` skill for the REST API surface (index of the 604 endpoints in Dokploy v0.30.7, with notes on later releases) with parameters and response schemas.
 - **Reading logs / debugging deploys** — See the `read-logs` and `debug-deploy` skills (and `/dokploy-dev:logs`, `/dokploy-dev:compose-logs`, `/dokploy-dev:debug`).
 - **CLI command recipes** — See the `cli-recipes` skill for common CLI workflows like deploying from a local directory, managing Docker Compose stacks, and backup operations.
 - **Troubleshooting deployment issues** — See the `troubleshoot` skill for diagnosing failed deployments, container crashes, and Traefik routing problems.

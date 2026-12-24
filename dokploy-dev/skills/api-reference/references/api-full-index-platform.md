@@ -4,7 +4,7 @@ Auto-generated from the live **REST** OpenAPI document of Dokploy v0.30.7 (`GET 
 
 > Multipart operations (`application-dropDeployment`, `docker-uploadFileToContainer`) list their form fields, but their MCP tools have an empty schema and the CLI commands declare no options — upload with REST `curl -F`.
 
-> A snapshot of v0.30.7, the surface of the published `@dokploy/mcp` and `@dokploy/cli`. Dokploy 0.31 servers add and change operations: confirm against the server's own OpenAPI document.
+> A snapshot of v0.30.7, the surface of the published `@dokploy/mcp` and `@dokploy/cli`. Dokploy 0.31 and later servers add, change and remove operations: confirm against the server's own OpenAPI document.
 >
 > Regenerate from REST, never through MCP: with `DOKPLOY_REDACT_ENV` on (the default since `@dokploy/mcp` 0.30.0) the MCP `settings-getOpenApiDocument` tool returns 27 operations as bare `[REDACTED]` (every `*-saveEnvironment`, `*-changePassword`, `*-refreshToken`, `user-createApiKey` …) and strips the schema of secret-named fields (`env`, `password`, `token`, …) from 73 more.
 
@@ -46,7 +46,7 @@ _Server settings / health / cleanup — 52 operations._
 | POST | `settings-cleanAllDeploymentQueue` | — |
 | POST | `settings-cleanDockerBuilder` | serverId |
 | POST | `settings-cleanDockerPrune` | serverId |
-| POST | `settings-cleanMonitoring` | — |
+| POST | `settings-cleanMonitoring` | removed in 0.31.13 |
 | POST | `settings-cleanSSHPrivateKey` | — |
 | POST | `settings-cleanStoppedContainers` | serverId |
 | POST | `settings-cleanUnusedImages` | serverId |
@@ -103,7 +103,7 @@ _Managed remote servers — 19 operations._
 | GET | `server-count` | — |
 | POST | `server-create` | name*, description*, ipAddress*, port*, username*, sshKeyId*, serverType*, enableDockerCleanup |
 | GET | `server-getDefaultCommand` | serverId* |
-| GET | `server-getServerMetrics` | url*, token*, dataPoints* |
+| GET | `server-getServerMetrics` | url*, token*, dataPoints* — removed in 0.31.13 |
 | GET | `server-getServerTime` | — |
 | GET | `server-getServices` | serverId* |
 | GET | `server-one` | serverId* |
@@ -266,7 +266,7 @@ _Notifications (Slack/Discord/Telegram/Email/…) — 41 operations._
 | POST | `notification-createTelegram` | appBuildError*, databaseBackup*, dokployBackup*, volumeBackup*, dokployRestart*, name*, appDeploy*, dockerCleanup*, serverThreshold*, botToken*, chatId*, messageThreadId* |
 | GET | `notification-getEmailProviders` | — |
 | GET | `notification-one` | notificationId* |
-| POST | `notification-receiveNotification` | ServerType, Type*, Value*, Threshold*, Message*, Timestamp*, Token* |
+| POST | `notification-receiveNotification` | ServerType, Type*, Value*, Threshold*, Message*, Timestamp*, Token* — removed in 0.31.13 |
 | POST | `notification-remove` | notificationId* |
 | POST | `notification-testCustomConnection` | endpoint*, headers |
 | POST | `notification-testDiscordConnection` | webhookUrl*, decoration |
@@ -308,9 +308,9 @@ _Users / API keys / sessions / permissions — 26 operations._
 | GET | `user-get` | — |
 | GET | `user-getBackups` | — |
 | GET | `user-getBookmarkedTemplates` | — |
-| GET | `user-getContainerMetrics` | url*, token*, appName*, dataPoints* |
+| GET | `user-getContainerMetrics` | url*, token*, appName*, dataPoints* — removed in 0.31.13 |
 | GET | `user-getInvitations` | — |
-| GET | `user-getMetricsToken` | — |
+| GET | `user-getMetricsToken` | removed in 0.31.13 |
 | GET | `user-getPermissions` | — |
 | GET | `user-getServerMetrics` | — |
 | GET | `user-getUserByToken` | token* |

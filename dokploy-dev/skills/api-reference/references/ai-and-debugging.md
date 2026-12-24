@@ -78,7 +78,7 @@ All `readLogs` endpoints are **GET** with plain query-string params (`?applicati
 | GET | `/api/application.readLogs` | `applicationId` (req), `tail`, `since`, `search` | App container **runtime** stdout/stderr |
 | GET | `/api/compose.readLogs` | `composeId` (req), **`containerId` (req)**, `tail`, `since`, `search` | **One** compose container's runtime logs |
 | GET | `/api/{db}.readLogs` | `{db}Id` (req), `tail`, `since`, `search` | DB container runtime logs (`{db}` ∈ postgres/mysql/mariadb/mongo/redis/libsql) |
-| GET | `/api/application.readAppMonitoring` | `appName` | CPU / memory / network for an application |
+| GET | `/api/application.readAppMonitoring` | `appName` | CPU / memory / network for an application. Removed in 0.31.13: use `/api/server.getAgentContainerMetrics` (`appName`, `range`) |
 | GET | `/api/application.readTraefikConfig` | `applicationId` | Traefik router/service entries |
 | POST | `/api/application.updateTraefikConfig` | `applicationId`, `traefikConfig` | Overwrite Traefik config |
 
@@ -173,7 +173,7 @@ Rollback points live on the resource object — `application-one` and `compose-o
 | POST | `/api/settings.cleanStoppedContainers` | Remove exited containers |
 | POST | `/api/settings.cleanUnusedImages` | Remove dangling images |
 | POST | `/api/settings.cleanUnusedVolumes` | **Destructive** — orphan volumes |
-| POST | `/api/settings.cleanMonitoring` | Reset monitoring data |
+| POST | `/api/settings.cleanMonitoring` | Reset monitoring data (removed in 0.31.13) |
 | POST | `/api/settings.cleanAll` | Admin-only, **background**: returns `{ status: "scheduled" }` at once; runs containers prune, `image prune --all`, builder prune and `system prune --all` (no volumes, no monitoring data). Optional `serverId` |
 | POST | `/api/settings.updateLogCleanup` | Tune log rotation |
 | POST | `/api/settings.reloadTraefik` / `.reloadServer` | Restart subsystems |

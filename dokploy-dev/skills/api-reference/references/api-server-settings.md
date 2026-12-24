@@ -22,13 +22,13 @@ Manage remote servers connected to Dokploy for multi-server deployments.
 | GET | `/server.validate` | server.validate | Validate server SSH connectivity |
 | GET | `/server.withSSHKey` | server.withSSHKey | Get server details including SSH key |
 | GET | `/server.getDefaultCommand` | server.getDefaultCommand | Get the default setup command for a server |
-| GET | `/server.getServerMetrics` | server.getServerMetrics | Get CPU, memory, disk metrics |
+| GET | `/server.getServerMetrics` | server.getServerMetrics | Get CPU, memory, disk metrics. Removed in 0.31.13: use `server.getAgentMetrics` (`range`, optional `serverId`) |
 | GET | `/server.getServerTime` | server.getServerTime | Get current time on the server |
 | GET | `/server.getServices` | server.getServices | **v0.30.0+** services deployed on one server (`serverId`) |
 | POST | `/server.create` | server.create | Register a new remote server |
 | POST | `/server.remove` | server.remove | Unregister a server |
 | POST | `/server.setup` | server.setup | Run initial setup (install Docker, Traefik) |
-| POST | `/server.setupMonitoring` | server.setupMonitoring | Install monitoring stack on server |
+| POST | `/server.setupMonitoring` | server.setupMonitoring | Install monitoring stack on server (0.31.13+: the monitoring agent, body field `agentConfig` instead of `metricsConfig`) |
 | POST | `/server.update` | server.update | Update server configuration |
 
 ### Key parameters
@@ -41,7 +41,7 @@ Manage remote servers connected to Dokploy for multi-server deployments.
   "port": "number (default: 22)",
   "username": "string (default: root)",
   "sshKeyId": "string (required — SSH key for connection)",
-  "description": "string | null (required)",
+  "description": "string | null (required before 0.32.0; removed in 0.32.0)",
   "serverType": "deploy | build (required)",
   "enableDockerCleanup": "boolean (v0.30+, default true; also on server.update)"
 }
@@ -95,7 +95,7 @@ Global Dokploy instance configuration, Traefik management, and system operations
 | POST | `/settings.cleanAllDeploymentQueue` | settings.cleanAllDeploymentQueue | Clear all deployment queues |
 | POST | `/settings.cleanDockerBuilder` | settings.cleanDockerBuilder | Remove Docker builder cache |
 | POST | `/settings.cleanDockerPrune` | settings.cleanDockerPrune | Docker system prune |
-| POST | `/settings.cleanMonitoring` | settings.cleanMonitoring | Remove monitoring data |
+| POST | `/settings.cleanMonitoring` | settings.cleanMonitoring | Remove monitoring data (removed in 0.31.13) |
 | POST | `/settings.cleanSSHPrivateKey` | settings.cleanSSHPrivateKey | Remove stored SSH keys |
 | POST | `/settings.cleanStoppedContainers` | settings.cleanStoppedContainers | Remove all stopped containers |
 | POST | `/settings.cleanUnusedImages` | settings.cleanUnusedImages | Remove dangling Docker images |
@@ -189,7 +189,7 @@ Notification provider management. Dokploy supports 12 notification channels, eac
 | GET | `/notification.all` | notification.all | List all notification providers |
 | GET | `/notification.one` | notification.one | Get a notification provider by ID |
 | GET | `/notification.getEmailProviders` | notification.getEmailProviders | List configured email providers |
-| POST | `/notification.receiveNotification` | notification.receiveNotification | Webhook endpoint for incoming notifications |
+| POST | `/notification.receiveNotification` | notification.receiveNotification | Webhook endpoint for incoming notifications (removed in 0.31.13) |
 
 ### Per-provider operations
 
@@ -279,9 +279,9 @@ User management, API keys, permissions, and metrics.
 | GET | `/user.getInvitations` | user.getInvitations | List pending invitations |
 | GET | `/user.checkUserOrganizations` | user.checkUserOrganizations | Check organization memberships |
 | GET | `/user.getBackups` | user.getBackups | List user's backup configs |
-| GET | `/user.getContainerMetrics` | user.getContainerMetrics | Get container-level metrics |
+| GET | `/user.getContainerMetrics` | user.getContainerMetrics | Get container-level metrics. Removed in 0.31.13: use `server.getAgentContainerMetrics` |
 | GET | `/user.getServerMetrics` | user.getServerMetrics | Get server-level metrics for user |
-| GET | `/user.getMetricsToken` | user.getMetricsToken | Get the metrics authentication token |
+| GET | `/user.getMetricsToken` | user.getMetricsToken | Get the metrics authentication token (removed in 0.31.13) |
 | GET | `/user.getUserByToken` | user.getUserByToken | Look up user by API token |
 | GET | `/user.listSessions` | user.listSessions | **v0.30.0+** list your active sessions |
 | GET | `/user.listPasskeys` | user.listPasskeys | **v0.30.0+** list your registered passkeys |
@@ -290,7 +290,7 @@ User management, API keys, permissions, and metrics.
 
 | Method | Path | operationId | Description |
 |--------|------|-------------|-------------|
-| POST | `/user.createApiKey` | user.createApiKey | Generate a new API key |
+| POST | `/user.createApiKey` | user.createApiKey | Generate a new API key (0.32.0+: optional `access` of type `readOnly`, `custom` or `role`; omitted = full access) |
 | POST | `/user.deleteApiKey` | user.deleteApiKey | Revoke an API key |
 | POST | `/user.generateToken` | user.generateToken | Generate an auth token |
 | POST | `/user.assignPermissions` | user.assignPermissions | Assign project permissions to a user |

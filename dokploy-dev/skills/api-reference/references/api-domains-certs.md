@@ -83,7 +83,7 @@ Manage SSL/TLS certificates for custom domains.
   "name": "string (required)",
   "certificateData": "string (PEM certificate content)",
   "privateKey": "string (PEM private key content)",
-  "autoRenew": "boolean",
+  "autoRenew": "boolean (before 0.32.0 only)",
   "organizationId": "string (required)",
   "serverId": "string (optional)"
 }

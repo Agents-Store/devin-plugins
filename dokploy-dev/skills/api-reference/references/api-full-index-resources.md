@@ -4,7 +4,7 @@ Auto-generated from the live **REST** OpenAPI document of Dokploy v0.30.7 (`GET 
 
 > Multipart operations (`application-dropDeployment`, `docker-uploadFileToContainer`) list their form fields, but their MCP tools have an empty schema and the CLI commands declare no options — upload with REST `curl -F`.
 
-> A snapshot of v0.30.7, the surface of the published `@dokploy/mcp` and `@dokploy/cli`. Dokploy 0.31 servers add and change operations: confirm against the server's own OpenAPI document.
+> A snapshot of v0.30.7, the surface of the published `@dokploy/mcp` and `@dokploy/cli`. Dokploy 0.31 and later servers add, change and remove operations: confirm against the server's own OpenAPI document.
 >
 > Regenerate from REST, never through MCP: with `DOKPLOY_REDACT_ENV` on (the default since `@dokploy/mcp` 0.30.0) the MCP `settings-getOpenApiDocument` tool returns 27 operations as bare `[REDACTED]` (every `*-saveEnvironment`, `*-changePassword`, `*-refreshToken`, `user-createApiKey` …) and strips the schema of secret-named fields (`env`, `password`, `token`, …) from 73 more.
 
@@ -114,7 +114,7 @@ _Applications — 32 operations._
 | POST | `application-markRunning` | applicationId* |
 | POST | `application-move` | applicationId*, targetEnvironmentId* |
 | GET | `application-one` | applicationId* |
-| GET | `application-readAppMonitoring` | appName* |
+| GET | `application-readAppMonitoring` | appName* — removed in 0.31.13 |
 | GET | `application-readLogs` | applicationId*, tail, since, search |
 | GET | `application-readTraefikConfig` | applicationId* |
 | POST | `application-redeploy` | applicationId*, title, description |

@@ -203,7 +203,7 @@ curl -s "$DOKPLOY_URL/api/destination.all" \
   -H "x-api-key: $DOKPLOY_API_KEY"
 ```
 
-Destinations can be S3-compatible storage (AWS S3, MinIO, etc.) configured in the Dokploy dashboard under **Settings > Destinations**.
+Destinations can be S3-compatible storage (AWS S3, MinIO, etc.) configured in the Dokploy dashboard under **Settings → S3 Destinations**.
 
 ---
 
@@ -281,7 +281,7 @@ postgresql://postgres:<password>@<host>:<port>/postgres
 | Connection refused externally | No external port set | Complete Step 4 |
 | Connection refused internally | Database not deployed | Complete Step 3 |
 | Authentication failed | Wrong password | Check password with `mcp__plugin_dokploy-dev_dokploy__postgres-one` |
-| Backup not running | Destination not configured | Create a destination in **Settings > Destinations** first |
+| Backup not running | Destination not configured | Create a destination in **Settings → S3 Destinations** first |
 | Container keeps restarting | Corrupted data volume | Check container logs, consider recreating the database |
 
 See the `troubleshoot` skill for detailed diagnostic procedures.
