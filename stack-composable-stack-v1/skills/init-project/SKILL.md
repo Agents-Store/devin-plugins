@@ -79,6 +79,8 @@ Required variables:
 
 ## Step 2: Verify MCP Connections
 
+The `trigger-dev` and `n8n-mcp-external` servers start through `npx`, so they need a current Node.js on the machine that runs Claude. The Trigger.dev CLI needs 22.22 or later (since 4.9.7; Node.js 18 and 20 no longer qualify), and `n8n-mcp` declares `^22.23.4 || ^24.22.1 || >=26.12.1`. Node.js 24.22.1 or a later 24.x satisfies both; check with `node --version`.
+
 Test each service connection in order.
 
 ### 2a. NocoDB (Data layer)
@@ -196,6 +198,7 @@ These provide tool-specific knowledge. The stack plugin provides the architectur
 | Issue | Cause | Fix |
 |-------|-------|-----|
 | MCP connection refused | Service not running or wrong URL | Verify URL in `.env`, check service health |
+| `trigger-dev` or `n8n-mcp-external` does not start | Node.js older than the server requires (see Step 2) | Upgrade Node.js, then restart Claude Code |
 | 401 on NocoDB | Invalid MCP token | Regenerate the MCP token in NocoDB and update `NOCODB_MCP_TOKEN` |
 | 401 on n8n | Expired API key | Create new API key in n8n settings |
 | Trigger.dev timeout | Wrong `TRIGGER_API_URL` | Verify the self-hosted instance URL |
