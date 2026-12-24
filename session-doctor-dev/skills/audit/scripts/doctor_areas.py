@@ -185,19 +185,71 @@ def model_env(launch_env, layers, own_env):
 EFFORT_ORDER = ("low", "medium", "high", "xhigh", "max")
 
 
-def effort_cap(layers, fam):
-    """Lowest maxEffortLevel any settings file sets for the model family, with that file's scope.
+MODEL_VERSION = re.compile(r"(opus|sonnet|haiku|fable)-(\d{1,2})(?:-(\d{1,2}))?(?!\d)")
+# From these versions on, a top-level effortLevel in user settings is ignored.
+NO_USER_EFFORT = {"opus": (5, 5), "sonnet": (5, 5), "haiku": (5, 5), "fable": (5, 2)}
+
+
+def canonical_model(model):
+    """claude-<family>-<version> for a model ID (dated, [1m] or provider-specific), else None."""
+    match = MODEL_VERSION.search(str(model or ""))
+    return "claude-" + "-".join(part for part in match.groups() if part) if match else None
+
+
+def ignores_user_effort(model):
+    name = str(model or "").split("[")[0]
+    match = MODEL_VERSION.search(name)
+    if match:
+        return (int(match.group(2)), int(match.group(3) or 0)) >= NO_USER_EFFORT[match.group(1)]
+    # a bare alias runs the newest version; an ID with other digits (claude-3-...) is older
+    return bool(family(name)) and not re.search(r"\d", name)
+
+
+def model_entry(data, model):
+    """(key, entry) of the model's modelSettings entry, or (None, {}).
+
+    Claude Code keys entries by canonical model ID; alias, dated, [1m] and provider IDs share it.
+    A family name is read last, for hand-written entries.
+    """
+    block = data.get("modelSettings")
+    if not isinstance(block, dict):
+        return None, {}
+    wanted = canonical_model(model)
+    same = [key for key in block if wanted and canonical_model(key) == wanted]
+    for key in [wanted, model] + same + [family(model)]:
+        if key and isinstance(block.get(key), dict):
+            return key, block[key]
+    return None, {}
+
+
+def effort_setting(layers, model):
+    """(setting, level, scope) of the effortLevel that decides for the model.
+
+    Files are read from the highest precedence down; in each, the model's own entry comes first,
+    then a top-level key that applies to the model.
+    """
+    for scope in SETTINGS_PRECEDENCE:
+        for layer in layers:
+            if layer["scope"] != scope:
+                continue
+            key, entry = model_entry(layer["data"], model)
+            if entry.get("effortLevel"):
+                return "modelSettings.%s.effortLevel" % key, entry["effortLevel"], scope
+            top_level = layer["data"].get("effortLevel")
+            if top_level and not (scope == "user" and ignores_user_effort(model)):
+                return "effortLevel", top_level, scope
+    return None, None, None
+
+
+def effort_cap(layers, model):
+    """Lowest maxEffortLevel any settings file sets for the model, with that file's scope.
 
     A model's own modelSettings entry replaces the top-level key inside the same file; "max" sets no cap.
     """
     best, best_scope = None, None
     for layer in layers:
         data = layer["data"]
-        try:
-            entry = (data.get("modelSettings") or {}).get(fam) or {}
-            level = entry.get("maxEffortLevel") or data.get("maxEffortLevel")
-        except (AttributeError, TypeError):
-            continue
+        level = model_entry(data, model)[1].get("maxEffortLevel") or data.get("maxEffortLevel")
         if level not in EFFORT_ORDER or level == "max":
             continue
         if best is None or EFFORT_ORDER.index(level) < EFFORT_ORDER.index(best):
@@ -225,7 +277,7 @@ def collect_models(ctx):
     current = main[0]["model"] if main else (t.model_identity or {}).get("modelId")
     asked = (current or (flags.get("--model") or [None])[-1]
              or (menv.get("ANTHROPIC_MODEL") or {}).get("value") or settings_model)
-    fam = family("sonnet" if asked == "opusplan" else asked)
+    target = "sonnet" if asked == "opusplan" else asked
     if t.slash_commands.get("model"):
         model_source = "/model in session"
     elif flags.get("--model"):
@@ -239,26 +291,20 @@ def collect_models(ctx):
     else:
         model_source = "built-in default"
 
-    def per_model(d):
-        block = d.get("modelSettings") or {}
-        return (block.get(fam) or block.get(asked) or {}).get("effortLevel")
-
-    level, level_scope = effective(ctx.layers, per_model)
-    version = re.search(r"opus-(\d+)-(\d+)", str(asked or ""))
-    new_opus = fam == "opus" and (not version or (int(version.group(1)), int(version.group(2))) >= (5, 5))
-    top_scopes = ("managed", "local", "project") if new_opus else SETTINGS_PRECEDENCE
-    top_level, top_scope = effective(ctx.layers, lambda d: d.get("effortLevel"), top_scopes)
-    cap, cap_scope = effort_cap(ctx.layers, fam)
-    if "CLAUDE_CODE_EFFORT_LEVEL" in menv:
+    setting, level, level_scope = effort_setting(ctx.layers, target)
+    cap, cap_scope = effort_cap(ctx.layers, target)
+    lock, _ = effective(ctx.layers, lambda d: d.get("lockedEffortLevel"), ("managed",))
+    lock = lock if lock in EFFORT_ORDER else None
+    if lock:
+        effort_source = "managed settings lockedEffortLevel=%s" % lock
+    elif "CLAUDE_CODE_EFFORT_LEVEL" in menv:
         effort_source = "CLAUDE_CODE_EFFORT_LEVEL (%s)" % menv["CLAUDE_CODE_EFFORT_LEVEL"]["source"]
     elif t.slash_commands.get("effort"):
         effort_source = "/effort in session"
     elif flags.get("--effort"):
         effort_source = "--effort flag (%s)" % flags["--effort"][-1]
-    elif level:
-        effort_source = "settings modelSettings.%s.effortLevel=%s (%s)" % (fam, level, level_scope)
-    elif top_level:
-        effort_source = "settings effortLevel=%s (%s)" % (top_level, top_scope)
+    elif setting:
+        effort_source = "settings %s=%s (%s)" % (setting, level, level_scope)
     else:
         effort_source = "model default"
     model_settings = {layer["scope"]: layer["data"]["modelSettings"] for layer in ctx.layers
@@ -274,6 +320,7 @@ def collect_models(ctx):
         "effort_now": ctx.env.get("CLAUDE_EFFORT"),
         "model_source": model_source, "effort_source": effort_source,
         "effort_cap": {"level": cap, "scope": cap_scope} if cap else None,
+        "effort_lock": lock,
         "settings_model": {"value": settings_model, "scope": model_scope} if settings_model else None,
         "model_settings": model_settings,
         "flags": {k: flags[k][-1] for k in ("--model", "--effort", "--permission-mode", "--fallback-model")
@@ -298,7 +345,7 @@ def check_models(r):
     main = models.get("main") or []
     total = sum(m["turns"] for m in main)
     heavy = sum(m["turns"] for m in main if m["effort"] in ("max", "xhigh"))
-    if total >= 5 and heavy * 5 >= total * 4:
+    if total >= 5 and heavy * 5 >= total * 4 and not models.get("effort_lock"):  # a lock is not a choice
         out.append(finding("low", "EFFORT_ALWAYS_MAX", "Almost every turn runs at max/xhigh effort",
                            "%d of %d main turns" % (heavy, total),
                            "Keep a lower default (/effort high or medium) and raise it for hard steps "
@@ -388,8 +435,14 @@ def collect_instructions(ctx):
         if parent == directory:
             break
         directory = parent
+    # Since Claude Code 2.1.347, another CLAUDE_CONFIG_DIR stops ~/.claude instructions from loading.
+    home = os.path.realpath(os.path.expanduser("~"))
+    other_profile = (bool(ctx.env.get("CLAUDE_CONFIG_DIR"))
+                     and os.path.realpath(ctx.cfg) != os.path.realpath(os.path.join(home, ".claude")))
     for directory in reversed(chain):
         for name in ("CLAUDE.md", os.path.join(".claude", "CLAUDE.md"), "CLAUDE.local.md"):
+            if other_profile and name.startswith(".claude") and os.path.realpath(directory) == home:
+                continue
             candidates.append(os.path.join(directory, name))
     loaded_real = {os.path.realpath(f["path"]) for f in loaded if f.get("path")}
     excludes = [(str(p), layer["scope"]) for layer in ctx.layers for p in layer["data"].get("claudeMdExcludes") or []]
@@ -554,6 +607,11 @@ def collect_plugins(ctx):
     return ctx.plugins
 
 
+# Hook types that never run on these events.
+UNSUPPORTED_HOOKS = {"SessionStart": ("prompt", "agent", "http"),
+                     "Setup": ("prompt", "agent", "http", "mcp_tool")}
+
+
 @collector("hooks")
 def collect_hooks(ctx):
     configured = []
@@ -566,8 +624,7 @@ def collect_hooks(ctx):
                 for hook in (group.get("hooks") or []) if isinstance(group, dict) else []:
                     kind = hook.get("type") if isinstance(hook, dict) else None
                     configured.append({"source": source, "event": event, "type": kind,
-                                       "invalid": event in ("SessionStart", "Setup")
-                                       and kind in ("prompt", "agent", "http")})
+                                       "invalid": kind in UNSUPPORTED_HOOKS.get(event, ())})
 
     for layer in ctx.layers:
         take(layer["scope"], layer["data"].get("hooks"))
@@ -599,7 +656,7 @@ def check_hooks(r):
     for hook in invalid[:3]:
         out.append(finding("medium", "HOOK_INVALID", "Hook type not supported on %s" % hook["event"],
                            "%s defines a %s hook on %s" % (hook["source"], hook["type"], hook["event"]),
-                           "Only command and mcp_tool hooks run on SessionStart/Setup: fix or disable it"))
+                           "SessionStart runs command and mcp_tool hooks, Setup only command hooks: fix or disable it"))
     invalid_events, seen = {h["event"] for h in invalid}, set()
     for err in hooks.get("errors") or []:
         if err.get("event") in invalid_events and "not supported" in (err.get("stderr") or ""):
