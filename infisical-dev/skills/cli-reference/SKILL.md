@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Infisical CLI Reference
 
-Command, flag, and environment-variable reference, checked against the CLI `--help` output of release 0.45.19 (2026-12-04) and https://infisical.com/docs/cli/reference. Some newer subcommands are only named here; read their `--help`. For task-oriented usage see the `cli-recipes`, `secret-scanning`, and `ci-cd-auth` skills.
+Command, flag, and environment-variable reference, checked against the CLI `--help` output of release 0.45.22, the source changes of 0.46.00 (both 2026-12-15) and https://infisical.com/docs/cli/reference. Some newer subcommands are only named here; read their `--help`. For task-oriented usage see the `cli-recipes`, `secret-scanning`, and `ci-cd-auth` skills.
 
 Flags and commands that need a recent binary are tagged with the version that introduced them; run `infisical --version` and `infisical <cmd> --help` before relying on one.
 
@@ -95,7 +95,7 @@ User logins are stored as a **profile** (see `profile`). Machine-identity logins
 
 `--silent` and `--domain` are global flags (see above).
 
-`infisical login status [--json] [--token=<t>]` — exit `0` if at least one valid session, `1` otherwise.
+`infisical login status [--json] [--token=<t>]` — exit `0` if at least one valid session, `1` otherwise. From 0.46.00, an unreadable system keyring no longer ends the command when it already found a token session (such as `INFISICAL_TOKEN`): it reports that session and prints a warning on stderr (with `--json`, also in a `warnings` array).
 
 `infisical logout [--all] [--local-only]` — revoke the profile's session on the server and delete its stored credentials; since 0.44.2 it also removes the offline backup of fetched secrets (the profile itself stays; `--local-only` skips the server call; `--all` covers every profile).
 
