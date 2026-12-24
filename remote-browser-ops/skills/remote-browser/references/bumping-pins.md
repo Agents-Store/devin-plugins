@@ -20,9 +20,12 @@ with its lock file. Look every version up on the vendor's page, never from memor
 3. For `playwright-core`: set the exact version in `scripts/driver/package.json`, then regenerate the lock file in an
    empty temporary directory: copy `package.json` there and run `npm install --package-lock-only --ignore-scripts`,
    then copy `package-lock.json` back. Check the `integrity` field is present.
-4. Run `tests/plugins/remote-browser-ops/rbrowser.test.sh`, then one real smoke run: `rbrowser start --name bump --no-tunnel When the tunnel pin changed, also start one session with `--allowed-mail someone@example.com` (a placeholder address; do not request a code) and check that `start` succeeds, which proves the public address still answers with the gate, then stop it.
+4. Run `tests/plugins/remote-browser-ops/rbrowser.test.sh`, then one real smoke run: `rbrowser start --name bump --no-tunnel
    --url https://example.com/`, `rbrowser drive bump aria`, `rbrowser drive bump shot x`, `rbrowser stop bump`; once more
    with the tunnel and check the screen answers 401 without the login and 200 with it.
+   When the tunnel pin changed, also start one session with `--allowed-mail someone@example.com` (a placeholder address;
+   do not request a code) and check that `start` succeeds, which proves the public address still answers with the gate,
+   then stop it.
 5. Update the `[upstream]` block in `tests/plugins/remote-browser-ops/plugin-test.toml` (`reviewed` date, `pinned`
    versions), bump the plugin version in `plugin.json` and `marketplace.json`, add a `LEARNINGS.md` entry if anything
    behaved differently.
