@@ -76,8 +76,10 @@ chatwoot auth login
 export CHATWOOT_API_KEY="your_access_token"
 ```
 
-Use CLI **v0.7.0 or newer**: it sends the hyphenated `api-access-token` header (earlier versions
-get `401` behind nginx/Caddy, see above) and locks each conversation during writes. The install
+Use CLI **v0.8.1 or newer**: since v0.7.0 it sends the hyphenated `api-access-token` header
+(earlier versions get `401` behind nginx/Caddy, see above) and locks each conversation during
+writes, and since v0.8.0 email replies go to everyone on the thread and can be previewed with
+`--dry-run` (see `cli-recipes`). The install
 script fetches the latest release; pinning a version is covered in the
 [CLI install docs](https://developers.chatwoot.com/cli#install).
 

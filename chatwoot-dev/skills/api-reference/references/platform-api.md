@@ -4,7 +4,7 @@ Installation-level super-admin API for multi-account provisioning. Auth: `api-ac
 
 Authoritative schemas: `openapi/platform_swagger.json` (9 paths, 18 operations). Grep it for request bodies, query params, and response shapes.
 
-Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.20.3 of 2026-12-02 is newer and adds no operation), `swagger/tag_groups/platform_swagger.json`, 18 operations; `POST /users/{id}/token` arrived in v4.19.0 (v4.18.0 has 17 and lacks it).
+Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.21.0 of 2026-12-17 is newer and adds no Platform operation), `swagger/tag_groups/platform_swagger.json`, 18 operations; `POST /users/{id}/token` arrived in v4.19.0 (v4.18.0 has 17 and lacks it).
 
 ```bash
 jq -r '.paths | keys[]' openapi/platform_swagger.json
@@ -27,6 +27,8 @@ USER_TOKEN=$(curl -s -X POST \
 | DELETE | `/accounts/{account_id}/account_users` | `delete-an-account-user` | Delete an Account User |
 | GET | `/accounts/{account_id}/account_users` | `list-all-account-users` | List all Account Users |
 | POST | `/accounts/{account_id}/account_users` | `create-an-account-user` | Create an Account User |
+
+From v4.21.0, adding a **new** member works only for a user your platform app manages (normally one it created with `POST /users`). Any other `user_id` gets `401` `{"error": "Non permissible resource"}` (`platform/api/v1/account_users_controller.rb`).
 
 ## Accounts
 

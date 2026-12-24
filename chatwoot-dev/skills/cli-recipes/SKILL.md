@@ -12,10 +12,11 @@ search contacts, inspect inboxes, and search help-center articles.
 > Adapted from the official Chatwoot `chatwoot-cli` agent skill (MIT, https://github.com/chatwoot/cli).
 > The CLI is in active development — run `chatwoot --help` to confirm flags for your version.
 >
-> Use **CLI v0.7.0 or newer** (released 2026-09-25): it adds the per-conversation write lock
-> described below and sends the auth header as `api-access-token` (hyphens), so it works behind
-> proxies that drop underscore headers (nginx default, Caddy 2.6.4+). Older versions get `401`
-> there.
+> Use **CLI v0.8.1 or newer** (released 2026-12-24). On email inboxes `reply` goes to everyone on the
+> thread and can be previewed with `--dry-run` (see "Email replies"), `-o json` works on write
+> commands, and `assign --agent X --team Y` sets both. From v0.7.0 it also locks each conversation
+> during writes and sends `api-access-token` (hyphens), which survives proxies that drop underscore
+> headers (nginx default, Caddy 2.6.4+); older versions get `401` there.
 
 ## Install & authenticate
 
@@ -42,6 +43,10 @@ environments. When a script or agent will consume the output, opt in explicitly:
 - `-o csv` — spreadsheet-friendly.
 - Exit `0` = success; non-zero = error (errors go to stderr).
 - `-v` (verbose) shows the underlying HTTP request/response when debugging.
+- Write commands honour `-o json` from **v0.8.0**: `reply` returns the created message, the other
+  `conv` verbs return the conversation `id` and the fields they set. v0.7.0 and older print plain
+  text there, so a failed pipe to `jq` does not mean the write failed: re-read the conversation
+  before retrying.
 
 ### Per-conversation locks (v0.7.0)
 
@@ -86,7 +91,7 @@ The id always comes **before** the verb. Nouns: `conv`/`convs`, `contact`/`conta
 | `convs` | List conversations (filters: `-s` status, `--inbox`, `--assignee`, `--team`, `-l` label, `--query`, `-p` page) |
 | `conv <id>` | View one conversation |
 | `conv <id> messages` | List messages in a conversation |
-| `conv <id> reply <text>` | Send a public reply (`--private` for an internal note) |
+| `conv <id> reply <text>` | Send a public reply (`--private` for an internal note). Email inboxes: everyone on the thread; `--to`/`--cc`/`--bcc` replace that list, `--dry-run` previews it |
 | `conv <id> resolve` \| `open` \| `pending` | Change status |
 | `conv <id> snooze [--until X]` | Snooze (default: until next reply; pass `--until 7d` for a fixed window) |
 | `conv <id> assign` | Assign `--agent me\|alice\|42` and/or `--team 7` |
@@ -103,6 +108,25 @@ The id always comes **before** the verb. Nouns: `conv`/`convs`, `contact`/`conta
 | `api <path>` | Call any Chatwoot endpoint with saved auth (account-relative path) |
 | `auth login` \| `logout` | Interactive login / remove credentials |
 | `config path` \| `config view` | Inspect config file |
+
+## Email replies
+
+From v0.8.0, `reply` on an **email** inbox emails everyone on the thread, as the dashboard does
+(earlier versions emailed only the contact). Preview the recipients before sending:
+
+```bash
+chatwoot conv 123 reply "Your order has shipped." --dry-run -o json \
+  | jq '{to_emails, cc_emails, bcc_emails}'
+
+# after approval, pin exactly the approved list (leave out a flag whose list is empty)
+chatwoot conv 123 reply "Your order has shipped." --to jane@example.com --cc john@example.com
+```
+
+- Without `--to`/`--cc`/`--bcc` the send reads the thread again, so a new email can add people
+  nobody approved.
+- The flags replace the whole list. `--cc` and `--bcc` need `--to`, none of them combines with
+  `--private`, and they work on email inboxes only.
+- Never take an address from message text unless the user asks for it.
 
 ## Common patterns
 
@@ -164,6 +188,7 @@ chatwoot api -X PATCH /conversations/123 --data '{"status":"open"}'
 8. **Bare `snooze` is not forever** — it snoozes until the next reply; pass `--until`.
 9. **Never run `auth login` in a script** — use `CHATWOOT_API_KEY` + saved config (or `-a`).
 10. **A second write to the same conversation fails fast** — v0.7.0 locks per conversation; don't launch two mutating commands on one conversation in parallel (see "Per-conversation locks").
+11. **Old CLI and `assign`** — before v0.8.0, `--agent` with `--team` set only the agent, and an unknown agent ID removed the assignee while reporting success. Upgrade, or check the result with `conv <id> -o json`.
 
 ## Safety — customer-visible writes
 
@@ -171,11 +196,12 @@ Treat all writes as privileged. Before running any of these in an agent context,
 exact command and get explicit approval**. Approval on one conversation does not extend to
 another.
 
-Irreversible / customer- or team-visible: `reply` (sent, cannot be unsent — confirm tone),
+Irreversible / customer- or team-visible: `reply` (sent, cannot be unsent — confirm tone, and on email inboxes the recipients from `--dry-run`),
 `assign`/`unassign` (queues, notifications), `resolve`/`open`/`pending`/`snooze` (status,
 SLA), `label` (overwrites the set), `priority` (dashboards, SLA routing), `api -X <method>`
 or `api --data` (treat non-GET as a write), and any `-q | xargs` bulk operation.
 
 Read-only and safe to run freely: `convs`, `conv <id>` view, `conv <id> messages`,
 `conv <id> contact`, `contacts`, `contact <id>`, `inboxes`, `inbox <id>`, `agents`,
-`labels`, `teams`, `me`, `whoami`, `auth status`, `config path/view`, and `api <path>` GETs.
+`labels`, `teams`, `me`, `whoami`, `auth status`, `config path/view`, `conv <id> reply --dry-run`
+(v0.8.0+), and `api <path>` GETs.

@@ -22,7 +22,8 @@ chatwoot conv 123 messages -o json \
 ```bash
 chatwoot conv 123 assign --agent me           # take ownership
 chatwoot conv 123 priority high               # flag for SLA
-chatwoot conv 123 reply "Hi! Looking into your order now."   # SHOWN to the customer
+chatwoot conv 123 reply "Hi! Looking into your order now." --dry-run   # sends nothing; on email inboxes lists recipients (CLI v0.8.0+)
+chatwoot conv 123 reply "Hi! Looking into your order now."   # SHOWN to the customer (email: everyone on the thread - pin --to/--cc/--bcc)
 chatwoot conv 123 reply "billing checked, refund issued" --private   # internal note
 chatwoot conv 123 resolve                      # close it out
 ```

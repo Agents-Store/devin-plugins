@@ -40,3 +40,5 @@ When an inbox uses identity verification, the contact endpoints (create, show, u
 | GET | `/inboxes/{inbox_identifier}/contacts/{contact_identifier}/conversations/{conversation_id}/messages` | `list-all-conversation-messages` | List all messages |
 | POST | `/inboxes/{inbox_identifier}/contacts/{contact_identifier}/conversations/{conversation_id}/messages` | `create-a-message` | Create a message |
 | PATCH | `/inboxes/{inbox_identifier}/contacts/{contact_identifier}/conversations/{conversation_id}/messages/{message_id}` | `update-a-message` | Update a message |
+
+From v4.21.0 `update-a-message` accepts only a message that asks the contact for input: a non-private outgoing or template message with `content_type` `input_text`, `input_textarea`, `input_email`, `input_select`, `form` or `input_csat`. Other message ids are not found (`404`).

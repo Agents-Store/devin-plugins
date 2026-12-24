@@ -77,6 +77,9 @@ block (for another proxy, look for its setting on underscore headers).
 | `convs` returns "too few" | Defaults to your open queue | Add `--assignee all` and the right `-s` status |
 | Labels got wiped | `label` replaces the set | Fetch existing first and merge; use `set -o pipefail` (see `cli-recipes`) |
 | Keyring error on login | No system keyring (headless Linux) | Use the `CHATWOOT_API_KEY` env var instead of the keyring |
+| Email reply reached more (or fewer) people than expected | v0.8.0+ replies to everyone on the thread; older versions emailed only the contact | Preview with `conv <id> reply "..." --dry-run`, then pin `--to`/`--cc`/`--bcc` |
+| `jq` fails after a `conv` write with `-o json` | v0.7.0 and older print plain text on writes; the change may already be made | Re-read the conversation before retrying; upgrade to v0.8.0+ |
+| `assign --agent X --team Y` set only the agent, or an unknown agent ID left the conversation unassigned | CLI older than v0.8.0 | Upgrade to v0.8.0+ |
 | Want to see the HTTP call | Debugging an odd result | Re-run with `-v` to print request/response |
 
 ## Webhook problems
@@ -99,8 +102,8 @@ limits).
 
 ## Upgrading a self-hosted instance
 
-Breaking requirements of the v4.20 line (source: release notes v4.20.0, v4.20.1, v4.20.2 and v4.20.3,
-github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 or older:
+Breaking requirements of v4.20 and v4.21 (source: release notes v4.20.0 to v4.21.0,
+github.com/chatwoot/chatwoot/releases). Check the rows newer than the version you run:
 
 | Requirement | Applies to | Release note says |
 |-------------|------------|-------------------|
@@ -109,16 +112,18 @@ github.com/chatwoot/chatwoot/releases). Check them before upgrading from v4.19 o
 | libvips 8.13 or newer | Every web and worker host, from v4.20.0 | Required on all of them |
 | Ruby 3.4.13 | Non-Docker installs, from v4.20.1 | Required |
 | `message_type` as a name | API clients creating messages, from v4.20.3 | `outgoing` or `incoming`; integers and numeric strings are rejected |
+| Private Active Storage for exports | Self-hosted instances that export data, from v4.21.0 | New contact exports fail if the storage service or any mirror has `public: true`; finished exports on a public service can no longer be downloaded |
+| `SLACK_SIGNING_SECRET` | Self-hosted instances with the Slack integration, from v4.21.0 | Set it (Super Admin app settings or environment); without it incoming Slack webhooks get `401` |
+| Paginated contact notes | API clients reading contact notes, from v4.21.0 | Read the results from `meta` and `payload`, page by page |
+| Export API deprecations | Integrations using export rerun or the conversations-summary CSV report, from v4.21.0 | Both still work in v4.21 and are due to go later (see `api-reference/references/application-api.md` → Contact export) |
 
 Docker installs get the Ruby version with the image. v4.20.0 is described as a security release
 (30+ fixes) and v4.20.1 as the recommended target. v4.20.2 (2026-11-28) adds at least eight
 application security fixes and Puma and Rack::Protection patches. v4.20.3 (2026-12-02) adds 19
-application security fixes and hardening changes (access controls, notifications, integrations)
-and updated WebSocket dependencies, so upgrade to v4.20.3 rather than stopping at an earlier v4.20
-release. Its notes add no new host requirement (Ruby stays 3.4.13), but integrations that create
-messages must send `message_type` as a name. If you turn on the new
-last-message conversation sort, an existing account needs the one-time backfill described in the
-release notes first.
+more, and v4.21.0 (2026-12-17) adds 45+ application security fixes and hardening changes plus
+dependency updates, so upgrade to v4.21.0 rather than stopping at a v4.20 release. Ruby stays
+3.4.13. If you turn on the last-message conversation sort, an existing account needs the one-time
+backfill described in the release notes first.
 
 ## When to escalate
 

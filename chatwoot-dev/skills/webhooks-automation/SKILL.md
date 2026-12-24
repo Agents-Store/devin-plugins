@@ -30,7 +30,7 @@ Subscribable events documented in the OpenAPI spec:
 `webwidget_triggered`, `conversation_typing_on`, `conversation_typing_off`.
 
 The server's allow-list (`Webhook::ALLOWED_WEBHOOK_EVENTS`, `app/models/webhook.rb` in v4.18.0, v4.20.1,
-v4.20.2 and v4.20.3, checked 2026-12-02) also accepts `inbox_created` and `inbox_updated`. They are **not in the
+v4.20.2, v4.20.3 and v4.21.0, checked 2026-12-24) also accepts `inbox_created` and `inbox_updated`. They are **not in the
 OpenAPI spec**: verify them on your instance before depending on them (a version that predates
 them rejects the subscription in validation). Any name outside the allow-list is rejected.
 
@@ -43,7 +43,7 @@ are published, and an unpublished article sends `article_updated` on every autos
 ### Receivers on a private network
 
 Chatwoot sends webhook deliveries through an SSRF filter (`SafeFetch` over the `ssrf_filter` gem;
-`lib/webhooks/trigger.rb` and `lib/safe_fetch.rb` in v4.18.0 and v4.20.1; the v4.20.2 and v4.20.3 diffs leave both unchanged). A receiver that resolves
+`lib/webhooks/trigger.rb` and `lib/safe_fetch.rb` in v4.18.0 and v4.20.1; the v4.20.2, v4.20.3 and v4.21.0 diffs leave both unchanged). A receiver that resolves
 to a local or private-network address (`localhost`, `10.x`, `192.168.x`, a Docker network name) is
 refused: the delivery does not arrive and the server only logs a warning (`Invalid webhook URL`), so
 the webhook looks fine in the account. A public URL is unaffected. On a **self-hosted** instance set

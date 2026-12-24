@@ -42,7 +42,7 @@ If you must keep the underscore spelling behind nginx, set `underscores_in_heade
 From v4.19.0 Chatwoot also accepts `Authorization: Bearer <token>` with the same user,
 agent-bot and platform tokens, and the upstream OpenAPI says the custom header "will be
 deprecated in a future release" (no date given). v4.18.0 and older read only the custom header,
-so a Bearer request to them returns `401`; v4.20.1 to v4.20.3 (the latest release on 2026-12-02) accept both.
+so a Bearer request to them returns `401`; v4.20.1 to v4.21.0 (the latest release on 2026-12-24) accept both.
 Use `api-access-token` until every instance you target runs v4.19.0 or later.
 
 ## Response envelopes
@@ -95,7 +95,7 @@ Chatwoot Cloud applies per-account and per-IP rate limiting; limits are not guar
 OpenAPI spec and differ on self-hosted. Treat `429` as a signal to add exponential backoff,
 and batch work rather than firing unbounded parallel requests.
 
-What the server code does (`config/initializers/rack_attack.rb` at v4.20.2; a self-hosted admin can
+What the server code does (`config/initializers/rack_attack.rb` at v4.20.2, limits below unchanged in v4.21.0; a self-hosted admin can
 change the values with the named environment variables):
 
 - **One bucket per token, whatever the header.** Per-user limits key on the token, so
@@ -152,7 +152,9 @@ curl -s -X POST \
 - Status values: `open`, `resolved`, `pending`, `snoozed`. Toggle via the conversation
   `toggle_status` endpoint or `PATCH` where supported.
 - Priority: `urgent`, `high`, `medium`, `low`, or null.
-- Assignment uses `assignee_id` (agent) and `team_id` (team) on the assignments endpoint.
+- Assignment uses `assignee_id` (agent) and `team_id` (team) on the assignments endpoint. Send them
+  in **two requests**, team first: when a body has `assignee_id`, `team_id` is ignored. An unknown
+  `assignee_id` is not rejected: it removes the assignee and the response body is `null`.
 
 For exact endpoints see `application-api.md`; for exact bodies query
 `openapi/application_swagger.json`.

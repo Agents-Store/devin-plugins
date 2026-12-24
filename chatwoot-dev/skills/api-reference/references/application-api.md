@@ -4,7 +4,7 @@ Account-scoped agent/admin API. Auth: `api-access-token` header (user access tok
 
 Authoritative schemas: `openapi/application_swagger.json` (76 paths, 125 operations). Grep it for request bodies, query params, and response shapes.
 
-Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.20.3 of 2026-12-02 is newer and adds no operation; it only adds an optional `response_window_days` field to the inbox CSAT settings), `swagger/tag_groups/application_swagger.json`, 125 operations. The two that were `develop`-only before v4.19.0 (`GET /portals/{portal_slug}`, `POST /conversations/{id}/update_last_seen`) arrived in v4.19.0, and `POST /data_exports` in v4.20.0. Match the operation to your instance version before relying on it.
+Spec source: `chatwoot/chatwoot` release tag v4.20.1 (v4.21.0 of 2026-12-17 is newer; its spec has 133 operations, the extra 8 covering data exports, `POST /contacts/export` and the deprecated `GET /api/v2/accounts/{account_id}/reports/conversations_summary`), `swagger/tag_groups/application_swagger.json`, 125 operations. The two that were `develop`-only before v4.19.0 (`GET /portals/{portal_slug}`, `POST /conversations/{id}/update_last_seen`) arrived in v4.19.0, and `POST /data_exports` in v4.20.0. Match the operation to your instance version before relying on it.
 
 ```bash
 jq -r '.paths | keys[]' openapi/application_swagger.json
@@ -74,7 +74,7 @@ To send one, post a message to the conversation with `template_params` (`name`, 
 
 ### Contact export
 
-`POST /data_exports` queues a tracked CSV export of contacts (v4.20.0, operation `contactExportCreate`, `swagger/tag_groups/application_swagger.json` at v4.20.1). It needs an administrator or a user with the `contact_manage` permission; without one the spec answers `401`. The body is optional JSON; options in the query string are ignored, and an unknown option or invalid value returns `422` (`{"message": "..."}`) without creating an export. An empty body exports every contact in the account with the default columns `id`, `name`, `email`, `phone_number`, `labels`.
+`POST /data_exports` queues a tracked CSV export of contacts (v4.20.0, operation `contactExportCreate`, `swagger/tag_groups/application_swagger.json` at v4.20.1). It needs an administrator or a user with the `contact_manage` permission; without one the spec answers `401`. The body is optional JSON; options in the query string are ignored, and an unknown option or invalid value returns `422` (`{"message": "..."}`) without creating an export. An empty body exports every *resolved* contact (one with an email, phone number or identifier; on accounts with the `crm_v2` feature, contacts of type `lead`) with the default columns `id`, `name`, `email`, `phone_number`, `labels`. From v4.21.0 an account can run two exports at a time: a further create answers `409` (`code: export_limit_reached`), and self-hosted instances need private file storage.
 
 | Body field | Rule |
 |------------|------|
@@ -83,7 +83,7 @@ To send one, post a message to the conversation with `template_params` (`name`, 
 | `label` | An existing account label to select contacts when `payload` is absent or empty |
 | `scope_name` | Display name for the selection only; it does not filter |
 
-The `200` response is the export record, not the file: `id`, `name`, `status` (`pending`, `processing`, `completed`, `failed`), `export_options` (the validated options with defaults filled in), `processed_records`, `total_records`, `error_message`, timestamps, and the booleans `stalled`, `downloadable`, `can_rerun`. The CSV becomes available only after processing, so poll the export until `status` is `completed` and `downloadable` is true.
+The `200` response is the export record, not the file: `id`, `name`, `status` (`pending`, `processing`, `completed`, `failed`), `export_options` (the validated options with defaults filled in), `processed_records`, `total_records`, `error_message`, timestamps, and the booleans `stalled`, `downloadable`, `can_rerun` (deprecated in v4.21.0, which adds `can_retry` and `expires_at`; files are kept for 30 days). The CSV becomes available only after processing, so poll the export until `status` is `completed` and `downloadable` is true.
 
 ```bash
 # Export contacts whose email contains example.com (confirm first: it writes a file that holds customer data)
@@ -97,7 +97,17 @@ curl -s -X POST \
   "${CHATWOOT_BASE_URL}/api/v1/accounts/${CHATWOOT_ACCOUNT_ID}/data_exports" | jq '{id, status, downloadable}'
 ```
 
-The spec documents only the create call. The v4.20.1 routes and controller also expose `GET /data_exports` (history, cursor `before_id`, 25 per page), `GET /data_exports/{id}`, `GET /data_exports/{id}/download` (returns a `download_url` that expires after 5 minutes) and `POST /data_exports/{id}/rerun` (`config/routes.rb`, `data_exports_controller.rb`). They are not in the OpenAPI spec, so verify them on your instance before depending on them.
+The rest of the export routes are in the OpenAPI spec from v4.21.0 (the bundled v4.20.1 spec lists only the create call; on v4.20 they exist in the server code, `config/routes.rb`):
+
+| Method and path | What it does |
+|-----------------|--------------|
+| `GET /data_exports` | History, newest first, 25 per page (cursor `before_id`): `{payload, has_more}` |
+| `GET /data_exports/{id}` | Status of one export |
+| `GET /data_exports/{id}/download` | `{download_url}`, valid for at most 5 minutes |
+| `POST /data_exports/{id}/retry` | v4.21.0+: retry a failed or stalled export under the same id, when `can_retry` is true (`409` otherwise) |
+| `POST /data_exports/{id}/rerun` | **Deprecated in v4.21.0.** Send the old entry's `export_options` to `POST /data_exports` instead |
+
+v4.21.0 also deprecates `GET /api/v2/accounts/{account_id}/reports/conversations_summary` (CSV): use `GET /api/v2/accounts/{account_id}/reports/summary?type=account` with the same `since`, `until` and `business_hours`. Both deprecated calls work in v4.21 and are due to be removed in a later feature release (`docs/release-notes/export-api-deprecations.md` at v4.21.0).
 
 ### Smaller additions
 
