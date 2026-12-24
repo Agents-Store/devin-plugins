@@ -44,7 +44,7 @@ To clear a field on update pass `assignees=[]` or `labels=[]`, or `start_date=nu
 | `workitem(action=update)` | Update any field (state, points, priority, assignees, description) |
 | `workitem(action=manage_assignee)` / `workitem(action=manage_label)` | Add or remove assignees or labels without replacing the list |
 | `workitem(action=archive)` | Archive (`archive=false` restores); only completed or cancelled items |
-| `workitem(action=delete)` | Delete an item permanently |
+| `workitem(action=delete)` | Delete an item permanently, together with its sub-work items (see below) |
 | `workitem_comment(action=list\|retrieve\|create\|update\|delete)` | Comments |
 | `workitem_link(action=list\|retrieve\|create\|update\|delete)` | External links (PRs, docs, designs) |
 | `workitem_relation(action=list\|create\|delete)` | Blocked-by / blocks / start-finish dependencies, plus custom relation definitions |
@@ -132,6 +132,8 @@ workitem_relation(action=create,
 ```
 
 The related items go in `workitem_ids` (array of UUID strings), and the relation is one of six built-in dependency types. Other relationships — duplicate, relates-to and any workspace-defined custom relation — are *definitions*: call `workitem_relation(action=list_definitions)`, match the user's wording to an entry, and pass `relation_definition_id` plus `relation_definition_label` (the matched outward or inward label, which sets the direction) instead of `relation_type`. To remove a relation use `workitem_relation(action=delete, project_id, workitem_id, related_workitem_id, is_dependency)`; `is_dependency` must match the kind that was created (default false).
+
+Since Plane 1.5.3, `create` silently leaves out related work items the token's user cannot view (for example in a project they are not a member of): read the result back with `workitem_relation(action=list)`.
 
 Before adding an item to a sprint, always check that it has no unresolved `blocked_by` relations — see `agile-fundamentals` Definition of Ready. PQL can also answer it in one query: `blocks("PROJ-12")` lists the items that block PROJ-12 (direction per the `get_pql_reference` wording — confirm on your instance; `workitem_relation(action=list)` is the authoritative answer).
 

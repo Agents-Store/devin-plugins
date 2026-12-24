@@ -20,7 +20,7 @@ Plane MCP exposes one tool per resource (`project`, `member`, `cycle`, `workitem
 | `member(action=me)` | Current user (for the `owned_by` field) |
 | `cycle(action=list)` | List sprints: `status=current\|upcoming\|completed\|draft\|incomplete`, or `archived=true` |
 | `cycle(action=list_workitems)` | Work items of one sprint, filterable with `pql` |
-| `cycle(action=create)` / `cycle(action=update)` | Create or change a sprint (`owned_by` is required on create) |
+| `cycle(action=create)` / `cycle(action=update)` | Create or change a sprint (`owned_by` is required on create; since Plane 1.5.3 it must be an active member of the project) |
 | `cycle(action=manage_workitems)` | Add or remove work items in bulk: `add_ids`, `remove_ids` |
 | `workitem(action=list)` | Backlog items for selection, filterable with `pql` |
 | `workitem(action=count)` | Aggregates without listing: `group_by`, `pql` |

@@ -123,6 +123,8 @@ The plugin ships no MCP server; the user connects Plane one of these ways:
 
 The hosted server cannot reach private self-hosted instances, and its OAuth flow is not available on Plane Community Edition; use stdio there. The SSE endpoint and the npm package `@makeplane/plane-mcp-server` are deprecated. Name the connection with `plane` in it (for example `plane`, `plane-cloud`): the plugin's safety hook only watches servers whose name contains `plane`.
 
+**A key that stopped working on self-hosted Plane:** since 1.5.3, the first magic-code, OAuth or password-reset sign-in to an account whose email was never verified turns off that account's API tokens (instance admins are exempt). Ask the user to create a new token. 1.5.3 is a security release, so self-hosted instances on an older version should upgrade.
+
 ## Refusal Policy (Hard Rule)
 
 Before you output any message that says or implies "I don't have Plane tools", "I can't access Plane", "tool not available", or "Plane is not connected":
