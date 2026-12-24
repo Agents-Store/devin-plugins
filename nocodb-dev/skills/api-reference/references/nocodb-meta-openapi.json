@@ -6937,6 +6937,9 @@
           "401": {
             "$ref": "#/components/responses/UnauthorizedV3"
           },
+          "403": {
+            "description": "Feedback is disabled on this instance (`NC_MCP_DISABLE_FEEDBACK`). Nothing was sent; tell the user about the issue instead."
+          },
           "429": {
             "description": "Feedback rate limit reached. Tell the user the report was not sent."
           }
@@ -9259,6 +9262,21 @@
             }
           }
         },
+        "GeoData": {
+          "title": "GeoData",
+          "properties": {
+            "type": {
+              "enum": [
+                "GeoData"
+              ]
+            },
+            "options": {
+              "type": "object",
+              "description": "GeoData takes no options. Values are `latitude;longitude` text, e.g. `52.52;13.405`.",
+              "additionalProperties": false
+            }
+          }
+        },
         "Links": {
           "title": "Links",
           "properties": {
@@ -9549,6 +9567,9 @@
                 "$ref": "#/components/schemas/FieldOptions/Geometry"
               },
               {
+                "$ref": "#/components/schemas/FieldOptions/GeoData"
+              },
+              {
                 "$ref": "#/components/schemas/FieldOptions/Links"
               },
               {
@@ -9663,6 +9684,9 @@
               },
               {
                 "$ref": "#/components/schemas/FieldOptions/Geometry"
+              },
+              {
+                "$ref": "#/components/schemas/FieldOptions/GeoData"
               },
               {
                 "$ref": "#/components/schemas/FieldOptions/Links"
@@ -12310,6 +12334,7 @@
               "Checkbox",
               "Attachment",
               "Geometry",
+              "GeoData",
               "Links",
               "Lookup",
               "Rollup",
@@ -12393,6 +12418,7 @@
                   "Checkbox",
                   "Attachment",
                   "Geometry",
+                  "GeoData",
                   "Links",
                   "LinkToAnotherRecord",
                   "Button",
@@ -12799,6 +12825,75 @@
             "description": "Number of decimal places. Defaults to 2.",
             "minimum": 0,
             "maximum": 8
+          },
+          "progress_color": {
+            "type": "string",
+            "description": "Progress bar fill colour as a hex code (e.g. `#36BFFF`), used when no `progress_color_conditions` rule matches. Only applies when `show_as_progress` is enabled.",
+            "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+          },
+          "progress_color_conditions": {
+            "type": "array",
+            "description": "Ordered colour rules for the progress bar. The first rule whose conditions match sets the colour; otherwise `progress_color` is used. Only applies when `show_as_progress` is enabled.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string",
+                  "description": "Hex colour applied when the rule matches.",
+                  "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "logical_op": {
+                  "type": "string",
+                  "enum": [
+                    "and",
+                    "or"
+                  ],
+                  "description": "How the rule's conditions combine. Defaults to `and`."
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "comparison_op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "neq",
+                          "lt",
+                          "gt",
+                          "lte",
+                          "gte"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Compared with the stored value in percent units (50 means 50%)."
+                      }
+                    },
+                    "required": [
+                      "comparison_op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "color",
+                "conditions"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false
@@ -13918,6 +14013,7 @@
                   "type": {
                     "enum": [
                       "Geometry",
+                      "GeoData",
                       "Year",
                       "AutoNumber"
                     ]
@@ -14335,6 +14431,7 @@
                   "type": {
                     "enum": [
                       "Geometry",
+                      "GeoData",
                       "Year",
                       "AutoNumber"
                     ]
@@ -14855,6 +14952,11 @@
             "type": "object",
             "description": "Record fields data to update",
             "additionalProperties": true
+          },
+          "expected": {
+            "type": "object",
+            "description": "Update only if the record still holds these values, checked by the server under a row lock in the same transaction; otherwise nothing is written and the call answers 409. Keys are field names or ids, values are compared for equality as a read returns them (`null` or `[]` means empty). Fields stored on the record can be named (text, number, select, checkbox, date, JSON and user fields, plus `CreatedAt`/`UpdatedAt` — the record's `UpdatedAt` serves as its version, `null` until its first update; MySQL, SQL Server and Oracle store it to the second, so it is refused there); any of them also takes `{ \"blank\": true }` or `{ \"notblank\": true }`, named like the filter operators. A link field takes only `{ \"blank\": true }` (no linked records, e.g. link a many-to-one field only while it is empty) or `{ \"notblank\": true }`. To link records only while no other record has them (has-many, one-to-one), update them from the other table: set their link field back to this record with `{ \"blank\": true }` on it in `expected`. A link condition holds against other conditional writes to the record; a plain link write (the links endpoint) to a has-many or many-to-many field doesn't wait for it. Link conditions are refused on an update to a SQLite database, where links are written after the check. In a bulk call every condition must hold, or no record is written.",
+            "additionalProperties": true
           }
         },
         "required": [
@@ -14879,11 +14981,69 @@
               "oneOf": "Field 'id' must be either a string or a number."
             },
             "description": "Record identifier"
+          },
+          "expected": {
+            "type": "object",
+            "description": "Delete only if the record still holds these values, checked by the server under a row lock in the same transaction; otherwise nothing is written and the call answers 409. Keys are field names or ids, values are compared for equality as a read returns them (`null` or `[]` means empty). Fields stored on the record can be named (text, number, select, checkbox, date, JSON and user fields, plus `CreatedAt`/`UpdatedAt` — the record's `UpdatedAt` serves as its version, `null` until its first update; MySQL, SQL Server and Oracle store it to the second, so it is refused there); any of them also takes `{ \"blank\": true }` or `{ \"notblank\": true }`, named like the filter operators. A link field takes only `{ \"blank\": true }` (no linked records, e.g. link a many-to-one field only while it is empty) or `{ \"notblank\": true }`. A link condition holds against other conditional writes to the record; a plain link write (the links endpoint) to a has-many or many-to-many field doesn't wait for it. In a bulk call every condition must hold, or no record is written.",
+            "additionalProperties": true
           }
         },
         "required": [
           "id"
         ]
+      },
+      "RecordConflictErrorV3": {
+        "type": "object",
+        "description": "A conditional write's `expected` values no longer match.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ERR_RECORD_CONFLICT"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "records": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "type": "object",
+                      "description": "The record's current values; absent when the caller can no longer read the record.",
+                      "additionalProperties": true
+                    },
+                    "mismatched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "mismatched"
+                  ]
+                }
+              }
+            }
+          }
+        }
       },
       "DataInsertResponseV3": {
         "type": "object",
@@ -17505,6 +17665,118 @@
           "chart_type"
         ]
       },
+      "WidgetOptionsFunnel": {
+        "type": "object",
+        "description": "Options for a funnel chart widget (type=chart, chart_type=funnel). One stage per option of a SingleSelect field, in the field's option order. In the widget data each stage carries `value` (0 for a stage with no records; null when its records have nothing to sum), `count`, `color` (the stage option's colour) and `conversion_from_previous` (a ratio, null for the first stage, for a `current` funnel, when either side is unknown, or when the previous value is 0 or less).",
+        "properties": {
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "funnel"
+            ]
+          },
+          "data_source": {
+            "type": "string",
+            "enum": [
+              "table",
+              "view",
+              "filter"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "object",
+                "properties": {
+                  "field_id": {
+                    "type": "string",
+                    "description": "SingleSelect field whose options are the stages. Records with an empty stage are not counted."
+                  },
+                  "excluded_stages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Option titles left out of the funnel, e.g. \"Lost\"."
+                  }
+                },
+                "required": [
+                  "field_id"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "count",
+                      "summary"
+                    ]
+                  },
+                  "field_id": {
+                    "type": "string",
+                    "description": "Numeric field to sum. Required when type is 'summary'."
+                  },
+                  "aggregation": {
+                    "type": "string",
+                    "enum": [
+                      "sum"
+                    ],
+                    "description": "Required when type is 'summary'. Only 'sum': conversion between stages needs an additive value."
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              "population": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "reached"
+                ],
+                "description": "Which records a stage counts. 'reached' (default): records at this stage or any later one. 'current': records whose stage field holds this stage now."
+              }
+            }
+          },
+          "appearance": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": [
+                  "small",
+                  "medium",
+                  "large"
+                ]
+              },
+              "show_value_in_chart": {
+                "type": "boolean"
+              },
+              "show_conversion_in_chart": {
+                "type": "boolean"
+              },
+              "color_schema": {
+                "type": "string",
+                "enum": [
+                  "default",
+                  "classic",
+                  "vibrant",
+                  "pastel",
+                  "earth",
+                  "monoBlue",
+                  "custom"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "chart_type"
+        ]
+      },
       "WidgetOptionsText": {
         "type": "object",
         "description": "Options for a text widget (type=text). Formatting is nested inside appearance.",
@@ -17647,7 +17919,7 @@
             "description": "Type of the widget. `gauge`, `table` and `pivot` widgets are returned here but cannot yet be created or updated through this API — create them in the dashboard editor."
           },
           "options": {
-            "description": "Widget configuration. Structure depends on widget type. The branches below cover `metric`, `text`, `iframe` and `chart` with `chart_type` pie, donut, bar, line or scatter. A `gauge`, `table` or `pivot` widget, or a chart with `chart_type: treemap`, is returned with an options shape that is not modelled here yet and matches the open branch instead.",
+            "description": "Widget configuration. Structure depends on widget type. The branches below cover `metric`, `text`, `iframe` and `chart` with `chart_type` pie, donut, bar, line, scatter or funnel. A `gauge`, `table` or `pivot` widget, or a chart with `chart_type: treemap`, is returned with an options shape that is not modelled here yet and matches the open branch instead.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WidgetOptionsMetric"
@@ -17666,6 +17938,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsText"
@@ -17856,6 +18131,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               }
             ]
           },
@@ -17938,6 +18216,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               }
             ]
           },
@@ -18458,6 +18739,14 @@
             "description": "Parent comment ID for threaded comments.",
             "example": null
           },
+          "field_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Field the comment is about (null when it is about the whole record).",
+            "example": null
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -18481,6 +18770,11 @@
             "description": "Comment text (supports markdown).",
             "example": "This is a comment",
             "maxLength": 10000
+          },
+          "field_id": {
+            "type": "string",
+            "description": "Field the comment is about. Omit to comment on the whole record.",
+            "example": "cl_8iw2o4ejzvdyna"
           }
         },
         "required": [
@@ -20163,6 +20457,26 @@
           "type": "string"
         },
         "description": "API Token. Refer [here](https://docs.nocodb.com/account-settings/api-tokens/) to know more"
+      },
+      "Idempotency-Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "Makes a retry safe. A repeat with the same key and the same request within 24 hours returns the first result instead of writing again. Keys are scoped to the caller's user and the base. While the first request is still running a repeat answers `409 ERR_IDEMPOTENCY_KEY_IN_USE`; the same key with a different request answers `422 ERR_IDEMPOTENCY_KEY_MISMATCH`. A request that fails without writing (a 4xx, or a server error whose transaction rolled back) frees the key. A request that never recorded its result, e.g. its server stopped, answers `409 ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN` after 10 minutes: check the records, then use a new key. Callers without a user (shared bases) get no idempotency."
+      },
+      "idempotency_key": {
+        "name": "idempotency_key",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "The `Idempotency-Key` header, for clients that can't set headers. The header wins when both are sent."
       }
     }
   }

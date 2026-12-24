@@ -195,7 +195,7 @@ MCP: `deleteHook` with `{ hookId: "<hookId>" }`.
 
 ## Testing a Hook
 
-NocoDB has a built-in test fire in its UI that does not insert/update real data. Via API / MCP, the safest test is:
+NocoDB has a built-in test fire in its UI that does not insert/update real data. Over MCP, `testHook` sends a test call, but it is an opt-in tool (see **mcp-patterns**). Without it, the safest test is:
 
 1. Create a single test record matching the condition.
 2. Confirm the destination receives the payload.
@@ -207,7 +207,7 @@ Or temporarily set `active: false` while developing, then enable.
 
 1. **Destination ready.** The URL endpoint is live; the messaging integration (Slack, Discord, …) is configured in NocoDB; the email recipient mailbox exists; the Script exists on the same base.
 2. **Templating fields.** Every `{{record.<X>}}` references a column that exists on the table. Misspellings render literally as `{{record.Misspell}}`.
-3. **Idempotency.** All v3 hooks are async-after-commit and NocoDB retries on non-2xx responses; the destination must tolerate replays.
+3. **Retries and replays.** All v3 hooks are async-after-commit. A URL hook is not retried unless *Retries on failure* (0 to 10, default 0; 2026.12.0) is set in the webhook form, and then only after a network error, a timeout, or a 408, 429 or 5xx answer. With retries on, the destination must tolerate replays.
 4. **Bulk awareness.** Bulk operations fire one hook per affected record — destinations should batch on their side if they care.
 5. **Secrets.** Don't bake long-lived secrets into the body; prefer Authorization headers — and rotate them at the destination.
 
@@ -219,5 +219,8 @@ Or temporarily set `active: false` while developing, then enable.
 | Hook fires twice | Two hooks with overlapping `operation` arrays on the same table | List hooks and de-dup |
 | `{{record.Field}}` literal in body | Field name typo or case mismatch | Match the column title exactly (case-sensitive) |
 | 401 on URL hook | Destination requires auth | Add `Authorization` header in `payload.headers` |
+| URL hook to `localhost` or a private address never arrives | NocoDB blocks non-public addresses by default | Self-hosted: the admin allows the range in `NC_SSRF_ALLOWED_CIDRS`, keeping it as narrow as possible. NocoDB Cloud cannot reach private hosts |
+| Delivery expected through an outbound proxy fails | Since 2026.12.0 webhooks no longer go through `HTTP(S)_PROXY` | Give NocoDB a direct route to the destination |
+| Hook with a very large payload is not sent | Body over `NC_WEBHOOK_MAX_BODY_SIZE` (10 MB by default) | Shorten the body template or write fewer records per call |
 | `update` hook fires when unrelated fields change | `trigger_fields` not set | Add `trigger_fields: ["<id>", ...]` so only changes to those columns fire |
 | Bulk-update sends per-record payloads instead of one batched body | NocoDB v3 sends one HTTP request per affected record | Process them in your destination; there's no batched-bulk operation in v3 |

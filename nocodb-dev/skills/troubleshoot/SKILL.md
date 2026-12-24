@@ -69,7 +69,7 @@ Diagnostics for the dev surface — schema modifications, relations, formulas, v
 |---------|-------|-----|
 | Kanban shows everything in "Uncategorized" | Records have null group value | Backfill the SingleSelect column |
 | Calendar shows nothing | Date field null, or filter excludes records | Inspect view filters; check date population |
-| Map renders empty | Geometry field empty | Populate `Geometry` values (POINT format) |
+| Map renders empty | The `GeoData` field the view is mapped by is empty | Fill it with `latitude;longitude` text, e.g. `52.52;13.405` |
 | Gallery cards bare | No cover image set or attachments missing | Set `options.cover_field_id`; upload attachments |
 | Form submit error 422 | Required field missing in payload | NocoDB form validation lives client-side; for API submits, check field-level constraints |
 | View create rejected | The view APIs are not in this plan (cloud Enterprise or licensed self-hosted) | Confirm the plan; on Community Edition create views in the UI |

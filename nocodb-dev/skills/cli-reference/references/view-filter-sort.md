@@ -81,7 +81,7 @@ nocodb_api POST /meta/bases/$BASE_ID/tables/$TABLE_ID/views '{
 }'
 ```
 
-Map (needs a geographic point field):
+Map (needs a `GeoData` field):
 
 ```bash
 nocodb_api POST /meta/bases/$BASE_ID/tables/$TABLE_ID/views '{

@@ -1,9 +1,9 @@
 ---
 name: field-management
-description: Create, update and delete NocoDB fields across all 35 types, including select options, formulas, links with lookups and rollups, attachments, barcode and button fields, plus safe type changes and deletes. Use when a NocoDB table needs a new or changed column. Creating the table itself is table-management, hiding or ordering columns in a view is view-management.
+description: Create, update and delete NocoDB fields across all 36 types, including select options, formulas, links with lookups and rollups, attachments, barcode and button fields, plus safe type changes and deletes. Use when a NocoDB table needs a new or changed column. Creating the table itself is table-management, hiding or ordering columns in a view is view-management.
 ---
 
-# Field Management — All 35 Types
+# Field Management — All 36 Types
 
 Field writes go through the MCP schema tools on **Cloud / licensed** self-hosted (called by name; on `/mcp-discovery`: see **mcp-patterns**) and through the **REST API** (`curl` on Meta API v3) on **Community Edition** or as a fallback. Both surfaces take the same v3 keys: `title`, `type`, `description`, `default_value`, `unique`, and a type-specific `options` object. See **mcp-patterns** for the contract.
 
@@ -27,7 +27,7 @@ For per-type payload examples, see **`api-reference/references/field-types.md`**
 | Numeric | `Number`, `Decimal`, `Currency`, `Percent`, `Duration`, `AutoNumber` |
 | Date / Time | `Date`, `DateTime`, `Time`, `Year` |
 | Selection | `SingleSelect`, `MultiSelect`, `Rating`, `Checkbox`, `User` |
-| Files & Structured | `Attachment`, `JSON`, `Geometry` |
+| Files & Structured | `Attachment`, `JSON`, `GeoData`, `Geometry` |
 | Relations | `LinkToAnotherRecord` (REST alias `Links`), `Lookup`, `Rollup` |
 | Computed | `Formula`, `Button`, `Barcode`, `QrCode` |
 | System (auto-managed) | `CreatedTime`, `LastModifiedTime`, `CreatedBy`, `LastModifiedBy` |

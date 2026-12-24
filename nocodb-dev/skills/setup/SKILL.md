@@ -76,7 +76,7 @@ Pick any table ID from Step 1. Call `mcp__plugin_nocodb-dev_nocodb__getTableSche
 Look at the tools the server lists:
 
 - **Pass (Cloud / licensed):** `createTable` is listed (with `updateTable`, `deleteTable`). Use **MCP-first** for schema writes (see **mcp-patterns**).
-- **Community Edition:** `createTable` is not listed. Schema writes use REST (Steps 4-5).
+- **Community Edition:** `createTable` is not listed. Schema writes use REST (Steps 4-5). On Cloud / licensed the same symptom means the connection's *Tools & Permissions* do not allow it.
 
 On `/mcp-discovery` the write tools are hidden, so the list cannot tell: see **mcp-patterns**.
 
@@ -107,6 +107,17 @@ curl -sS -H "xc-token: ${NOCODB_TOKEN}" "${NOCODB_URL}/api/v3/data/<baseId>/<tab
 - **Pass:** returns `{ "count": <number> }`.
 - **Fail:** likely an auth or path issue — confirm the token has read access to the base.
 
+### Step 6 — Version and security
+
+```bash
+curl -sS "${NOCODB_URL}/api/v1/health" | jq -r '.version'
+```
+
+- **Self-hosted below `2026.12.0`:** tell the user to upgrade. The 2026.12.0 release notes recommend it as soon as possible, following the NocoDB Cloud security incident of 2026-12-16. The upgrade stores existing API tokens hashed; they keep working, but API calls may fail for a few seconds during a rolling multi-instance upgrade.
+- **NocoDB Cloud:** the incident report asks users to consider rotating the passwords and credentials of external databases and third-party services stored in NocoDB; existing API tokens keep working.
+
+Sources: https://github.com/nocodb/nocodb/releases/tag/2026.12.0; https://nocodb.com/blog/security-disclosure-december-16-2026.
+
 ## Troubleshooting
 
 | Symptom | Surface | Likely cause | Fix |
@@ -117,7 +128,7 @@ curl -sS -H "xc-token: ${NOCODB_TOKEN}" "${NOCODB_URL}/api/v3/data/<baseId>/<tab
 | 403 Forbidden | Either | Token lacks permission for the base | Share the base with the token's user, or use a higher-privilege token |
 | `NOCODB_TOKEN` empty in curl (`401`, `xc-token:` header blank) | REST | Variable not exported into the shell | `export NOCODB_TOKEN=…`; check with `[ -n "$NOCODB_TOKEN" ] && echo set` |
 | "Tool not found" for `mcp__plugin_nocodb-dev_nocodb__<tool>` | MCP | The plugin's MCP server did not start (missing `NOCODB_MCP_URL` / `NOCODB_MCP_TOKEN`), or the tool is a hidden schema tool (`/mcp-discovery`, or a server older than 2026.10.1) | Confirm both variables are set and restart the session; for hidden schema tools see **mcp-patterns** |
-| `createTable` is not in the tool list | MCP | Community Edition (record tools only) | Use the REST recipes in **api-reference** |
+| `createTable` is not in the tool list | MCP | Community Edition (record tools only), or the connection's *Tools & Permissions* leave it out | Use the REST recipes in **api-reference**, or raise the connection's level |
 | Connection refused | Either | Server down or wrong host | `curl -sSI "$NOCODB_URL"` to confirm reachability |
 | Empty table list | REST | Token has no shared bases | Have an admin share at least one base with the token's user |
 

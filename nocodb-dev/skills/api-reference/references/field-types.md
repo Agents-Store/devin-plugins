@@ -1,6 +1,6 @@
 # NocoDB Field Types — Catalog and Payloads
 
-All 35 field types of the Meta API v3 (`FieldBase.type`), with the `options` schemas from `components.schemas.FieldOptions_*` in `nocodb-meta-openapi.json`. Each entry shows the minimal create payload sent to `POST /api/v3/meta/bases/{baseId}/tables/{tableId}/fields` (or, on Cloud / licensed, passed as `field` to the MCP `createField` tool).
+All 36 field types of the Meta API v3 (`FieldBase.type`), with the `options` schemas from `components.schemas.FieldOptions_*` in `nocodb-meta-openapi.json`. Each entry shows the minimal create payload sent to `POST /api/v3/meta/bases/{baseId}/tables/{tableId}/fields` (or, on Cloud / licensed, passed as `field` to the MCP `createField` tool).
 
 The `type` value is the NocoDB internal type name (matches the OpenAPI schema). Display labels in the NocoDB UI may differ slightly.
 
@@ -18,7 +18,7 @@ The `type` value is the NocoDB internal type name (matches the OpenAPI schema). 
 ```
 
 - Only `title`, `type`, `description`, `default_value` and `unique` sit at the top level. **Every type-specific setting lives inside `options`.** Payloads written for older NocoDB versions or older tooling use flat or differently-named keys; NocoDB v3 rejects them — see the 2026-10 entry in `LEARNINGS.md` for the old-to-new key map.
-- Some types take no options at all (`SingleLineText`, `Year`, `JSON`, `Geometry`, `AutoNumber`); omit `options` for them.
+- Some types take no options at all (`SingleLineText`, `Year`, `JSON`, `GeoData`, `Geometry`, `AutoNumber`); omit `options` for them.
 - To read the exact JSON Schema of one type over MCP, call `getFieldOptionsSchema(type)` — the MCP tools validate against it and reject unknown keys. The MCP schemas are narrower than the REST ones in places (for example no options for `Attachment`, `CreatedBy`, `LastModifiedBy`; the Barcode format key is `format` there).
 
 > Tip: probe the spec for full per-type option shapes:
@@ -201,12 +201,20 @@ Other `options`: `supported_attachment_mime_types` (array).
 { "title": "Metadata", "type": "JSON" }
 ```
 
-### Geometry
+### GeoData
 
-For Map view; stores a geographic point.
+A latitude / longitude pair, written as `latitude;longitude` text (for example `52.52;13.405`). This is the type a Map view is mapped by.
 
 ```json
-{ "title": "Location", "type": "Geometry" }
+{ "title": "Location", "type": "GeoData" }
+```
+
+### Geometry
+
+A geometry column, mostly met on external databases. A Map view does not accept it — use `GeoData`.
+
+```json
+{ "title": "Shape", "type": "Geometry" }
 ```
 
 ## Relations
@@ -370,7 +378,7 @@ System fields are populated automatically — they cannot be written via `create
 | A workspace user | `User` |
 | File / image upload | `Attachment` |
 | Arbitrary JSON | `JSON` |
-| Lat/long coordinates | `Geometry` |
+| Lat/long coordinates | `GeoData` |
 | Link to another table | `LinkToAnotherRecord` (or the REST alias `Links`) |
 | Show a field from a linked record | `Lookup` |
 | Aggregate from linked records | `Rollup` |

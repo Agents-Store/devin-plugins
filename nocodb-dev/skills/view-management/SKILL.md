@@ -142,13 +142,13 @@ Requires at least one Date / DateTime field; the end field is optional (omit it 
 
 ### Map
 
-Requires a geographic point field (`Geometry`).
+Requires a `GeoData` field (a `latitude;longitude` pair); a `Geometry` field is not accepted.
 
 ```json
 {
   "title": "Office Locations",
   "type":  "map",
-  "options": { "geo_data_field_id": "<geometryFieldId>" }
+  "options": { "geo_data_field_id": "<geoDataFieldId>" }
 }
 ```
 
@@ -349,7 +349,7 @@ mcp__plugin_nocodb-dev_nocodb__shareView
 | Calendar / Timeline | A Date or DateTime field exists (a second one for the end of a range) |
 | Gantt | Start and end Date fields; for dependencies, a self-referencing link field |
 | List | The linked tables and the link fields between them exist |
-| Map | A Geometry field exists with at least one record's coordinates set |
+| Map | A GeoData field exists with at least one record's coordinates set |
 
 ## Troubleshooting
 

@@ -81,7 +81,7 @@ nocodb_api DELETE /meta/bases/$BASE_ID/fields/$FIELD_ID
 
 ### Supported Field Types
 
-`SingleLineText`, `LongText`, `PhoneNumber`, `URL`, `Email`, `Number`, `Decimal`, `Currency`, `Percent`, `Duration`, `Date`, `DateTime`, `Time`, `Year`, `SingleSelect`, `MultiSelect`, `Rating`, `Checkbox`, `Attachment`, `JSON`, `Geometry`, `Links`, `LinkToAnotherRecord`, `Lookup`, `Rollup`, `Button`, `Formula`, `Barcode`, `QrCode`, `User`, `AutoNumber`, `CreatedTime`, `LastModifiedTime`, `CreatedBy`, `LastModifiedBy`.
+`SingleLineText`, `LongText`, `PhoneNumber`, `URL`, `Email`, `Number`, `Decimal`, `Currency`, `Percent`, `Duration`, `Date`, `DateTime`, `Time`, `Year`, `SingleSelect`, `MultiSelect`, `Rating`, `Checkbox`, `Attachment`, `JSON`, `GeoData`, `Geometry`, `Links`, `LinkToAnotherRecord`, `Lookup`, `Rollup`, `Button`, `Formula`, `Barcode`, `QrCode`, `User`, `AutoNumber`, `CreatedTime`, `LastModifiedTime`, `CreatedBy`, `LastModifiedBy`.
 
 Per-type payloads — see `../../api-reference/references/field-types.md`. Type-specific settings go inside `options`.
 

@@ -144,7 +144,7 @@ Fields are addressed under the table for create, then by their own ID for read/u
 
 > List fields by reading the parent table's `GET /tables/{tableId}` — the response includes the `fields` array.
 
-Create-field payload (`CreateField` — discriminated by `type`, see `field-types.md` for all 35 types). Type-specific settings go inside `options`; only `title`, `type`, `description`, `default_value` and `unique` sit at the top level:
+Create-field payload (`CreateField` — discriminated by `type`, see `field-types.md` for all 36 types). Type-specific settings go inside `options`; only `title`, `type`, `description`, `default_value` and `unique` sit at the top level:
 
 ```jsonc
 { "title": "Phone", "type": "PhoneNumber" }
@@ -462,7 +462,7 @@ Execute payload (`WorkflowExecuteReq`):
 
 The response is `{ "id": "<execution id>" }`. Executions list as `{ "list": [...] }` (`limit`, `offset`), and `status` is `queued`, `running`, `waiting`, `paused`, `completed`, `error`, `cancelled` or `skipped`.
 
-> Workflow **creation/editing** is not a REST operation in this spec — this API surface is for listing, executing, and inspecting executions. On Cloud / licensed self-hosted, drafts are authored through MCP (`createWorkflow`, `updateWorkflow`, node and edge tools, `validateWorkflowNode`, `publishWorkflow`; enabling and `run_as` stay in the UI). The `WorkflowDraft*`, `WorkflowNode*`, `WorkflowEdge` schemas describe the node graph for read responses.
+> Workflow **creation/editing** is not a REST operation in this spec — this API surface is for listing, executing, and inspecting executions. On Cloud / licensed self-hosted, drafts of existing workflows are edited through MCP (since 2026.12.0 the workflow is created in NocoDB) with `updateWorkflow`, node and edge tools, `validateWorkflowNode` and `publishWorkflow`; enabling and `run_as` stay in the UI. The `WorkflowDraft*`, `WorkflowNode*`, `WorkflowEdge` schemas describe the node graph for read responses.
 
 ## Documents
 

@@ -231,7 +231,7 @@
             },
             "in": "query",
             "name": "where",
-            "description": "Enables you to define specific conditions for filtering records in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\n**Date and DateTime fields** (also CreatedTime and LastModifiedTime): the operator must be followed by a sub-operator such as `exactDate`, `today` or `daysAgo`. Days are taken in the field's timezone, or UTC if it has none. `eq` matches and `neq` excludes the whole day, even when a time is given. On DateTime, CreatedTime and LastModifiedTime, `gt`, `ge`, `lt` and `le` compare to the exact instant when the value includes a time (to the millisecond on PostgreSQL and SQLite, to the second on other databases); a date-only value compares against day boundaries. Date fields always compare whole dates. A value without an offset is read in the field's timezone, so send `Z` or an explicit offset, and URL-encode `+` as `%2B`.\n\nExample: `where=(UpdatedAt,gt,exactDate,2026-01-15T10:00:00Z)` returns records updated after 10:00 UTC on 2026-01-15; `where=(UpdatedAt,gt,2026-01-15T10:00:00Z)` is rejected.\n\nIf `viewId` query parameter is also included, then the filters included here will be applied over the filtering configuration defined in the view. \n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
+            "description": "Enables you to define specific conditions for filtering records in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, ieq, nieq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). `ieq` and `nieq` compare text fields ignoring letter case. Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\n**Date and DateTime fields** (also CreatedTime and LastModifiedTime): the operator must be followed by a sub-operator such as `exactDate`, `today` or `daysAgo`. Days are taken in the field's timezone, or UTC if it has none. `eq` matches and `neq` excludes the whole day, even when a time is given. On DateTime, CreatedTime and LastModifiedTime, `gt`, `ge`, `lt` and `le` compare to the exact instant when the value includes a time (to the millisecond on PostgreSQL and SQLite, to the second on other databases); a date-only value compares against day boundaries. Date fields always compare whole dates. On the other three, `hoursAgo`, `hoursFromNow`, `minutesAgo` and `minutesFromNow` (and with `isWithin`: `pastNumberOfHours`, `nextNumberOfHours`, `pastNumberOfMinutes`, `nextNumberOfMinutes`) take a number and count from the current instant; `eq` matches that clock hour or minute. A value without an offset is read in the field's timezone, so send `Z` or an explicit offset, and URL-encode `+` as `%2B`.\n\nExample: `where=(UpdatedAt,gt,exactDate,2026-01-15T10:00:00Z)` returns records updated after 10:00 UTC on 2026-01-15; `where=(UpdatedAt,gt,2026-01-15T10:00:00Z)` is rejected; `where=(UpdatedAt,isWithin,pastNumberOfMinutes,30)` returns records updated in the last 30 minutes.\n\nIf `viewId` query parameter is also included, then the filters included here will be applied over the filtering configuration defined in the view. \n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
           },
           {
             "schema": {
@@ -435,6 +435,9 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict. `FIELD_UNIQUE_CONSTRAINT_VIOLATION`: a unique field already holds the value. `details.records` carries the record that holds it, when the caller can read it. Or `ERR_IDEMPOTENCY_KEY_IN_USE`: a request with the same `Idempotency-Key` is still running, or `ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN`: it never recorded a result, so whether it wrote is unknown."
+          },
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
@@ -549,6 +552,12 @@
             "description": "When set to `true`, record fields are keyed by field id instead of field title. Useful when titles may change or are not unique in the caller's model."
           },
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
+            "$ref": "#/components/parameters/idempotency_key"
+          },
+          {
             "required": true,
             "$ref": "#/components/parameters/xc-token"
           }
@@ -585,8 +594,40 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "409": {
+            "description": "Conflict (`ERR_RECORD_CONFLICT`) — a record's `expected` values no longer match, so nothing was written. `details.records` lists every conflicting record with its current `fields` (as the caller can read them) and the `mismatched` field names. Also `ERR_IDEMPOTENCY_KEY_IN_USE`: a request with the same `Idempotency-Key` is still running, or `ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN`: it never recorded a result, so whether it wrote is unknown. Also `FIELD_UNIQUE_CONSTRAINT_VIOLATION`: a unique field already holds the value. `details.records` carries the record that holds it, when the caller can read it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordConflictErrorV3"
+                },
+                "examples": {
+                  "Example 1": {
+                    "value": {
+                      "error": "ERR_RECORD_CONFLICT",
+                      "message": "Record condition not met: record 6 no longer matches 'expected'",
+                      "details": {
+                        "records": [
+                          {
+                            "id": 6,
+                            "fields": {
+                              "Status": "Posting",
+                              "UpdatedAt": "2026-12-08 10:15:02.481+00:00"
+                            },
+                            "mismatched": [
+                              "Status"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "422": {
-            "description": "Unprocessable Entity — more records than the deployment's bulk cap (`ERR_MAX_PAYLOAD_LIMIT_EXCEEDED`), a value that is not valid for its field's type, or a malformed composite record id. A link id matching no row answers `404`; a property outside `fields` answers `400`; unrecognised keys inside `fields` are ignored."
+            "description": "Unprocessable Entity — more records than the deployment's bulk cap (`ERR_MAX_PAYLOAD_LIMIT_EXCEEDED`), a value that is not valid for its field's type, or a malformed composite record id. A link id matching no row answers `404`; a property outside `fields` answers `400`; unrecognised keys inside `fields` are ignored. Also an `expected` field that can't be compared (computed fields such as formulas, lookups and links), `UpdatedAt` on MySQL, SQL Server or Oracle, a link field on SQLite, or an `expected` condition on an external data source that doesn't support it yet."
           }
         },
         "tags": [
@@ -666,6 +707,12 @@
             "description": "When set to `true`, record fields are keyed by field id instead of field title. Useful when titles may change or are not unique in the caller's model."
           },
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
+            "$ref": "#/components/parameters/idempotency_key"
+          },
+          {
             "required": true,
             "$ref": "#/components/parameters/xc-token"
           }
@@ -704,8 +751,40 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "409": {
+            "description": "Conflict (`ERR_RECORD_CONFLICT`) — a record's `expected` values no longer match, so nothing was written. `details.records` lists every conflicting record with its current `fields` (as the caller can read them) and the `mismatched` field names. Also `ERR_IDEMPOTENCY_KEY_IN_USE`: a request with the same `Idempotency-Key` is still running, or `ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN`: it never recorded a result, so whether it wrote is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordConflictErrorV3"
+                },
+                "examples": {
+                  "Example 1": {
+                    "value": {
+                      "error": "ERR_RECORD_CONFLICT",
+                      "message": "Record condition not met: record 6 no longer matches 'expected'",
+                      "details": {
+                        "records": [
+                          {
+                            "id": 6,
+                            "fields": {
+                              "Status": "Posting",
+                              "UpdatedAt": "2026-12-08 10:15:02.481+00:00"
+                            },
+                            "mismatched": [
+                              "Status"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "422": {
-            "description": "Unprocessable Entity — more records than the deployment's bulk cap (`ERR_MAX_PAYLOAD_LIMIT_EXCEEDED`)."
+            "description": "Unprocessable Entity — more records than the deployment's bulk cap (`ERR_MAX_PAYLOAD_LIMIT_EXCEEDED`), an `expected` field that can't be compared (computed fields such as formulas, lookups and links), `UpdatedAt` on MySQL, SQL Server or Oracle, or an `expected` condition on an external data source that doesn't support it yet."
           }
         },
         "tags": [
@@ -772,6 +851,12 @@
             "description": "**View Identifier**. Scopes the write to a view; a view that does not belong to the table is rejected with `422`."
           },
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
+            "$ref": "#/components/parameters/idempotency_key"
+          },
+          {
             "required": true,
             "$ref": "#/components/parameters/xc-token"
           }
@@ -830,6 +915,12 @@
             "description": "When set to `true`, record fields are keyed by field id instead of field title. Useful when titles may change or are not unique in the caller's model."
           },
           {
+            "$ref": "#/components/parameters/Idempotency-Key"
+          },
+          {
+            "$ref": "#/components/parameters/idempotency_key"
+          },
+          {
             "required": true,
             "$ref": "#/components/parameters/xc-token"
           }
@@ -854,6 +945,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict. `ERR_IDEMPOTENCY_KEY_IN_USE`: a request with the same `Idempotency-Key` is still running, or `ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN`: it never recorded a result, so whether it wrote is unknown. A concurrent upsert that inserted the same merge-field value first is not a conflict: this one retries and updates that record."
           },
           "400": {
             "description": "Bad request — invalid merge fields or missing records"
@@ -1216,7 +1310,7 @@
             },
             "in": "query",
             "name": "where",
-            "description": "Enables you to define specific conditions for filtering record count in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\n**Date and DateTime fields** (also CreatedTime and LastModifiedTime): the operator must be followed by a sub-operator such as `exactDate`, `today` or `daysAgo`. Days are taken in the field's timezone, or UTC if it has none. `eq` matches and `neq` excludes the whole day, even when a time is given. On DateTime, CreatedTime and LastModifiedTime, `gt`, `ge`, `lt` and `le` compare to the exact instant when the value includes a time (to the millisecond on PostgreSQL and SQLite, to the second on other databases); a date-only value compares against day boundaries. Date fields always compare whole dates. A value without an offset is read in the field's timezone, so send `Z` or an explicit offset, and URL-encode `+` as `%2B`.\n\nExample: `where=(UpdatedAt,gt,exactDate,2026-01-15T10:00:00Z)` returns records updated after 10:00 UTC on 2026-01-15; `where=(UpdatedAt,gt,2026-01-15T10:00:00Z)` is rejected.\n\nIf `viewId` query parameter is also included, then the filters included here will be applied over the filtering configuration defined in the view. \n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
+            "description": "Enables you to define specific conditions for filtering record count in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, ieq, nieq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). `ieq` and `nieq` compare text fields ignoring letter case. Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\n**Date and DateTime fields** (also CreatedTime and LastModifiedTime): the operator must be followed by a sub-operator such as `exactDate`, `today` or `daysAgo`. Days are taken in the field's timezone, or UTC if it has none. `eq` matches and `neq` excludes the whole day, even when a time is given. On DateTime, CreatedTime and LastModifiedTime, `gt`, `ge`, `lt` and `le` compare to the exact instant when the value includes a time (to the millisecond on PostgreSQL and SQLite, to the second on other databases); a date-only value compares against day boundaries. Date fields always compare whole dates. On the other three, `hoursAgo`, `hoursFromNow`, `minutesAgo` and `minutesFromNow` (and with `isWithin`: `pastNumberOfHours`, `nextNumberOfHours`, `pastNumberOfMinutes`, `nextNumberOfMinutes`) take a number and count from the current instant; `eq` matches that clock hour or minute. A value without an offset is read in the field's timezone, so send `Z` or an explicit offset, and URL-encode `+` as `%2B`.\n\nExample: `where=(UpdatedAt,gt,exactDate,2026-01-15T10:00:00Z)` returns records updated after 10:00 UTC on 2026-01-15; `where=(UpdatedAt,gt,2026-01-15T10:00:00Z)` is rejected; `where=(UpdatedAt,isWithin,pastNumberOfMinutes,30)` returns records updated in the last 30 minutes.\n\nIf `viewId` query parameter is also included, then the filters included here will be applied over the filtering configuration defined in the view. \n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
           },
           {
             "schema": {
@@ -1379,7 +1473,7 @@
             },
             "in": "query",
             "name": "where",
-            "description": "Enables you to define specific conditions for filtering linked records in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter linked records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
+            "description": "Enables you to define specific conditions for filtering linked records in your API response. Multiple conditions can be combined using logical operators such as 'and' and 'or'. Each condition consists of three parts: a field name, a comparison operator, and a value.\n\nExample: `where=(field1,eq,value1)~and(field2,eq,value2)` will filter linked records where 'field1' is equal to 'value1' AND 'field2' is equal to 'value2'. \n\nMore examples: `where=(Title,like,report)` matches records whose Title contains 'report'; `where=(Tags,anyof,urgent,bug)` matches records whose multi-select Tags has 'urgent' or 'bug'.\n\nOperators: eq, neq, ieq, nieq, gt, ge, lt, le, like, nlike, in, btw, nbtw, is, isnot, blank, notblank, checked, notchecked, anyof, allof, nanyof, nallof, isWithin (gte and lte are accepted as aliases of ge and le). `ieq` and `nieq` compare text fields ignoring letter case. Which ones apply depends on the field type, see [filtering](https://nocodb.com/docs/apis/filtering).\n\nPlease remember to maintain the specified format; for quoting values that contain commas, parentheses or spaces, see [the `where` syntax](https://nocodb.com/docs/apis/filtering#v3-where-query-parameter)."
           },
           {
             "schema": {
@@ -1829,7 +1923,7 @@
             }
           }
         },
-        "description": "This API endpoint allows you to unlink records from a specific `Link field` and `Record ID`. The request payload is an array of record-ids from the adjacent table for unlinking purposes. Note that, \n- duplicated record-ids will be ignored.\n- non-existent record-ids will be ignored.",
+        "description": "This API endpoint allows you to unlink records from a specific `Link field` and `Record ID`. The request payload is an array of record-ids from the adjacent table for unlinking purposes. Note that, \n- duplicated record-ids will be ignored.\n- record-ids that match no record in the adjacent table return `404` listing those ids.",
         "parameters": [
           {
             "schema": {
@@ -2825,6 +2919,21 @@
             }
           }
         },
+        "GeoData": {
+          "title": "GeoData",
+          "properties": {
+            "type": {
+              "enum": [
+                "GeoData"
+              ]
+            },
+            "options": {
+              "type": "object",
+              "description": "GeoData takes no options. Values are `latitude;longitude` text, e.g. `52.52;13.405`.",
+              "additionalProperties": false
+            }
+          }
+        },
         "Links": {
           "title": "Links",
           "properties": {
@@ -3115,6 +3224,9 @@
                 "$ref": "#/components/schemas/FieldOptions/Geometry"
               },
               {
+                "$ref": "#/components/schemas/FieldOptions/GeoData"
+              },
+              {
                 "$ref": "#/components/schemas/FieldOptions/Links"
               },
               {
@@ -3229,6 +3341,9 @@
               },
               {
                 "$ref": "#/components/schemas/FieldOptions/Geometry"
+              },
+              {
+                "$ref": "#/components/schemas/FieldOptions/GeoData"
               },
               {
                 "$ref": "#/components/schemas/FieldOptions/Links"
@@ -5876,6 +5991,7 @@
               "Checkbox",
               "Attachment",
               "Geometry",
+              "GeoData",
               "Links",
               "Lookup",
               "Rollup",
@@ -5959,6 +6075,7 @@
                   "Checkbox",
                   "Attachment",
                   "Geometry",
+                  "GeoData",
                   "Links",
                   "LinkToAnotherRecord",
                   "Button",
@@ -6365,6 +6482,75 @@
             "description": "Number of decimal places. Defaults to 2.",
             "minimum": 0,
             "maximum": 8
+          },
+          "progress_color": {
+            "type": "string",
+            "description": "Progress bar fill colour as a hex code (e.g. `#36BFFF`), used when no `progress_color_conditions` rule matches. Only applies when `show_as_progress` is enabled.",
+            "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+          },
+          "progress_color_conditions": {
+            "type": "array",
+            "description": "Ordered colour rules for the progress bar. The first rule whose conditions match sets the colour; otherwise `progress_color` is used. Only applies when `show_as_progress` is enabled.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string",
+                  "description": "Hex colour applied when the rule matches.",
+                  "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                },
+                "logical_op": {
+                  "type": "string",
+                  "enum": [
+                    "and",
+                    "or"
+                  ],
+                  "description": "How the rule's conditions combine. Defaults to `and`."
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "comparison_op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "neq",
+                          "lt",
+                          "gt",
+                          "lte",
+                          "gte"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Compared with the stored value in percent units (50 means 50%)."
+                      }
+                    },
+                    "required": [
+                      "comparison_op",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "color",
+                "conditions"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false
@@ -7484,6 +7670,7 @@
                   "type": {
                     "enum": [
                       "Geometry",
+                      "GeoData",
                       "Year",
                       "AutoNumber"
                     ]
@@ -7901,6 +8088,7 @@
                   "type": {
                     "enum": [
                       "Geometry",
+                      "GeoData",
                       "Year",
                       "AutoNumber"
                     ]
@@ -8421,6 +8609,11 @@
             "type": "object",
             "description": "Record fields data to update",
             "additionalProperties": true
+          },
+          "expected": {
+            "type": "object",
+            "description": "Update only if the record still holds these values, checked by the server under a row lock in the same transaction; otherwise nothing is written and the call answers 409. Keys are field names or ids, values are compared for equality as a read returns them (`null` or `[]` means empty). Fields stored on the record can be named (text, number, select, checkbox, date, JSON and user fields, plus `CreatedAt`/`UpdatedAt` — the record's `UpdatedAt` serves as its version, `null` until its first update; MySQL, SQL Server and Oracle store it to the second, so it is refused there); any of them also takes `{ \"blank\": true }` or `{ \"notblank\": true }`, named like the filter operators. A link field takes only `{ \"blank\": true }` (no linked records, e.g. link a many-to-one field only while it is empty) or `{ \"notblank\": true }`. To link records only while no other record has them (has-many, one-to-one), update them from the other table: set their link field back to this record with `{ \"blank\": true }` on it in `expected`. A link condition holds against other conditional writes to the record; a plain link write (the links endpoint) to a has-many or many-to-many field doesn't wait for it. Link conditions are refused on an update to a SQLite database, where links are written after the check. In a bulk call every condition must hold, or no record is written.",
+            "additionalProperties": true
           }
         },
         "required": [
@@ -8445,11 +8638,69 @@
               "oneOf": "Field 'id' must be either a string or a number."
             },
             "description": "Record identifier"
+          },
+          "expected": {
+            "type": "object",
+            "description": "Delete only if the record still holds these values, checked by the server under a row lock in the same transaction; otherwise nothing is written and the call answers 409. Keys are field names or ids, values are compared for equality as a read returns them (`null` or `[]` means empty). Fields stored on the record can be named (text, number, select, checkbox, date, JSON and user fields, plus `CreatedAt`/`UpdatedAt` — the record's `UpdatedAt` serves as its version, `null` until its first update; MySQL, SQL Server and Oracle store it to the second, so it is refused there); any of them also takes `{ \"blank\": true }` or `{ \"notblank\": true }`, named like the filter operators. A link field takes only `{ \"blank\": true }` (no linked records, e.g. link a many-to-one field only while it is empty) or `{ \"notblank\": true }`. A link condition holds against other conditional writes to the record; a plain link write (the links endpoint) to a has-many or many-to-many field doesn't wait for it. In a bulk call every condition must hold, or no record is written.",
+            "additionalProperties": true
           }
         },
         "required": [
           "id"
         ]
+      },
+      "RecordConflictErrorV3": {
+        "type": "object",
+        "description": "A conditional write's `expected` values no longer match.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ERR_RECORD_CONFLICT"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "records": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "type": "object",
+                      "description": "The record's current values; absent when the caller can no longer read the record.",
+                      "additionalProperties": true
+                    },
+                    "mismatched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "mismatched"
+                  ]
+                }
+              }
+            }
+          }
+        }
       },
       "DataInsertResponseV3": {
         "type": "object",
@@ -11071,6 +11322,118 @@
           "chart_type"
         ]
       },
+      "WidgetOptionsFunnel": {
+        "type": "object",
+        "description": "Options for a funnel chart widget (type=chart, chart_type=funnel). One stage per option of a SingleSelect field, in the field's option order. In the widget data each stage carries `value` (0 for a stage with no records; null when its records have nothing to sum), `count`, `color` (the stage option's colour) and `conversion_from_previous` (a ratio, null for the first stage, for a `current` funnel, when either side is unknown, or when the previous value is 0 or less).",
+        "properties": {
+          "chart_type": {
+            "type": "string",
+            "enum": [
+              "funnel"
+            ]
+          },
+          "data_source": {
+            "type": "string",
+            "enum": [
+              "table",
+              "view",
+              "filter"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "object",
+                "properties": {
+                  "field_id": {
+                    "type": "string",
+                    "description": "SingleSelect field whose options are the stages. Records with an empty stage are not counted."
+                  },
+                  "excluded_stages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Option titles left out of the funnel, e.g. \"Lost\"."
+                  }
+                },
+                "required": [
+                  "field_id"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "count",
+                      "summary"
+                    ]
+                  },
+                  "field_id": {
+                    "type": "string",
+                    "description": "Numeric field to sum. Required when type is 'summary'."
+                  },
+                  "aggregation": {
+                    "type": "string",
+                    "enum": [
+                      "sum"
+                    ],
+                    "description": "Required when type is 'summary'. Only 'sum': conversion between stages needs an additive value."
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              "population": {
+                "type": "string",
+                "enum": [
+                  "current",
+                  "reached"
+                ],
+                "description": "Which records a stage counts. 'reached' (default): records at this stage or any later one. 'current': records whose stage field holds this stage now."
+              }
+            }
+          },
+          "appearance": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": [
+                  "small",
+                  "medium",
+                  "large"
+                ]
+              },
+              "show_value_in_chart": {
+                "type": "boolean"
+              },
+              "show_conversion_in_chart": {
+                "type": "boolean"
+              },
+              "color_schema": {
+                "type": "string",
+                "enum": [
+                  "default",
+                  "classic",
+                  "vibrant",
+                  "pastel",
+                  "earth",
+                  "monoBlue",
+                  "custom"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "chart_type"
+        ]
+      },
       "WidgetOptionsText": {
         "type": "object",
         "description": "Options for a text widget (type=text). Formatting is nested inside appearance.",
@@ -11213,7 +11576,7 @@
             "description": "Type of the widget. `gauge`, `table` and `pivot` widgets are returned here but cannot yet be created or updated through this API — create them in the dashboard editor."
           },
           "options": {
-            "description": "Widget configuration. Structure depends on widget type. The branches below cover `metric`, `text`, `iframe` and `chart` with `chart_type` pie, donut, bar, line or scatter. A `gauge`, `table` or `pivot` widget, or a chart with `chart_type: treemap`, is returned with an options shape that is not modelled here yet and matches the open branch instead.",
+            "description": "Widget configuration. Structure depends on widget type. The branches below cover `metric`, `text`, `iframe` and `chart` with `chart_type` pie, donut, bar, line, scatter or funnel. A `gauge`, `table` or `pivot` widget, or a chart with `chart_type: treemap`, is returned with an options shape that is not modelled here yet and matches the open branch instead.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/WidgetOptionsMetric"
@@ -11232,6 +11595,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsText"
@@ -11422,6 +11788,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               }
             ]
           },
@@ -11504,6 +11873,9 @@
               },
               {
                 "$ref": "#/components/schemas/WidgetOptionsScatter"
+              },
+              {
+                "$ref": "#/components/schemas/WidgetOptionsFunnel"
               }
             ]
           },
@@ -12024,6 +12396,14 @@
             "description": "Parent comment ID for threaded comments.",
             "example": null
           },
+          "field_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Field the comment is about (null when it is about the whole record).",
+            "example": null
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -12047,6 +12427,11 @@
             "description": "Comment text (supports markdown).",
             "example": "This is a comment",
             "maxLength": 10000
+          },
+          "field_id": {
+            "type": "string",
+            "description": "Field the comment is about. Omit to comment on the whole record.",
+            "example": "cl_8iw2o4ejzvdyna"
           }
         },
         "required": [
@@ -13729,6 +14114,26 @@
           "type": "string"
         },
         "description": "API Token. Refer [here](https://docs.nocodb.com/account-settings/api-tokens/) to know more"
+      },
+      "Idempotency-Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "Makes a retry safe. A repeat with the same key and the same request within 24 hours returns the first result instead of writing again. Keys are scoped to the caller's user and the base. While the first request is still running a repeat answers `409 ERR_IDEMPOTENCY_KEY_IN_USE`; the same key with a different request answers `422 ERR_IDEMPOTENCY_KEY_MISMATCH`. A request that fails without writing (a 4xx, or a server error whose transaction rolled back) frees the key. A request that never recorded its result, e.g. its server stopped, answers `409 ERR_IDEMPOTENCY_KEY_OUTCOME_UNKNOWN` after 10 minutes: check the records, then use a new key. Callers without a user (shared bases) get no idempotency."
+      },
+      "idempotency_key": {
+        "name": "idempotency_key",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "The `Idempotency-Key` header, for clients that can't set headers. The header wins when both are sent."
       }
     }
   }

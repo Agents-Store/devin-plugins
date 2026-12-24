@@ -106,7 +106,7 @@ Per the descriptions in the bundled spec:
 
 **Dashboards + Widgets** (3 + 5 ops + 2 data endpoints): full `/dashboards` and per-dashboard `/widgets` CRUD plus `/data` GET on both.
 
-**Workflows + Executions** (5 ops, read-and-execute over REST): `GET` `/workflows`, `GET` `/workflows/{workflowId}`, `POST` `/execute`, list/get executions. Workflow **authoring** is not a REST operation — on Cloud/licensed it is available through MCP (`createWorkflow`, `updateWorkflow`, node tools, `publishWorkflow`).
+**Workflows + Executions** (5 ops, read-and-execute over REST): `GET` `/workflows`, `GET` `/workflows/{workflowId}`, `POST` `/execute`, list/get executions. Workflow **authoring** is not a REST operation — on Cloud/licensed MCP edits the draft of an existing workflow (`updateWorkflow`, node tools, `publishWorkflow`); since 2026.12.0 the workflow itself is created in NocoDB.
 
 **Documents** (6 ops, `/api/v3/docs/...`): `GET`/`POST` `/docs/{baseId}`, `GET`/`PATCH`/`DELETE` `/docs/{baseId}/{docId}`, `PATCH` `/docs/{baseId}/{docId}/reorder`.
 
@@ -114,7 +114,7 @@ Per the descriptions in the bundled spec:
 
 **Environments** (8 ops): `/workspaces/{workspaceId}/environments[/{environmentId}]` and `/orgs/{orgId}/environments[/{environmentId}]`.
 
-**API Tokens** (4 ops): `GET`/`POST` `/tokens`, `PATCH`/`DELETE` `/tokens/{tokenId}`. Session credential only — an API token is refused. `POST` needs a `title` and, on Cloud and licensed self-hosted, at least one scope; a fine-grained token also takes per-category permission levels, `expiry` and an `ip_allowlist` (`PATCH` replaces scopes and the allowlist wholesale; `expiry: null` clears it). The token is returned **once** on create — store it immediately. Changing the account password deletes the account's API tokens (since 2026.10.1), so a sudden 401 after a password change means: create a new token. Field list in `references/meta-api-endpoints.md`.
+**API Tokens** (4 ops): `GET`/`POST` `/tokens`, `PATCH`/`DELETE` `/tokens/{tokenId}`. Session credential only — an API token is refused. `POST` needs a `title` and, on Cloud and licensed self-hosted, at least one scope; a fine-grained token also takes per-category permission levels, `expiry` and an `ip_allowlist` (`PATCH` replaces scopes and the allowlist wholesale; `expiry: null` clears it). The token is returned **once** on create — store it immediately. Since 2026.11.0 a password change revokes API tokens only when *Also disconnect apps* is ticked (ticked by default on an email-link reset). Field list in `references/meta-api-endpoints.md`.
 
 **Permissions** (3 ops): `GET`/`PUT` `/bases/{baseId}/permissions`, `DELETE` `/bases/{baseId}/permissions/{permissionId}` — table and field grants; see the **permissions** skill.
 
@@ -150,9 +150,9 @@ jq -r '.components.schemas | keys[] | select(startswith("WidgetOptions"))' "$MET
 
 ## Field Types Catalog
 
-The Meta API knows **35 field types** (`FieldBase.type`), including the four system types that populate themselves and `AutoNumber`. Full per-type `options` payloads are in `references/field-types.md`. Quick list:
+The Meta API knows **36 field types** (`FieldBase.type`), including the four system types that populate themselves and `AutoNumber`. Full per-type `options` payloads are in `references/field-types.md`. Quick list:
 
-`SingleLineText`, `LongText`, `PhoneNumber`, `URL`, `Email`, `Number`, `Decimal`, `Currency`, `Percent`, `Duration`, `Date`, `DateTime`, `Time`, `Year`, `SingleSelect`, `MultiSelect`, `Rating`, `Checkbox`, `Attachment`, `JSON`, `Geometry`, `Links`, `LinkToAnotherRecord`, `Lookup`, `Rollup`, `Button`, `Formula`, `Barcode`, `QrCode`, `User`, `AutoNumber`, plus system: `CreatedTime`, `LastModifiedTime`, `CreatedBy`, `LastModifiedBy`.
+`SingleLineText`, `LongText`, `PhoneNumber`, `URL`, `Email`, `Number`, `Decimal`, `Currency`, `Percent`, `Duration`, `Date`, `DateTime`, `Time`, `Year`, `SingleSelect`, `MultiSelect`, `Rating`, `Checkbox`, `Attachment`, `JSON`, `GeoData`, `Geometry`, `Links`, `LinkToAnotherRecord`, `Lookup`, `Rollup`, `Button`, `Formula`, `Barcode`, `QrCode`, `User`, `AutoNumber`, plus system: `CreatedTime`, `LastModifiedTime`, `CreatedBy`, `LastModifiedBy`.
 
 Type-specific configuration lives in an `options` object next to `title` and `type` (only `title`, `type`, `description`, `default_value` and `unique` sit at the top level).
 

@@ -18,26 +18,32 @@ All tools use the `mcp__plugin_nocodb-dev_nocodb__` prefix (the server is declar
 | Edition | What the MCP server offers | Schema writes go through |
 |---------|----------------------------|--------------------------|
 | **Community Edition** | Record tools and read tools only | **REST** (`curl` on Meta API v3) — see **api-reference** |
-| **Cloud / licensed self-hosted** | The same read and record tools, plus schema, view, hook, workflow, dashboard, script, permission, RLS, classic-app and docs **write** tools. From **2026.10.1** the `/mcp` endpoint lists every tool; on `/mcp-discovery` (the endpoint for clients that cap the tool list at 100) and on servers older than 2026.10.1 the write tools stay out of the list | **MCP first**: call the tool by name (on `/mcp-discovery`: see below); REST is the fallback |
+| **Cloud / licensed self-hosted** | The same read and record tools, plus schema, view, hook, workflow, dashboard, script, permission, RLS, classic-app and docs **write** tools. From **2026.10.1** the `/mcp` endpoint lists every tool the connection allows (workflows and scripts: edit only since 2026.12.0, create them in NocoDB); on `/mcp-discovery` (the endpoint for clients that cap the tool list at 100) and on servers older than 2026.10.1 the write tools stay out of the list | **MCP first**: call the tool by name (on `/mcp-discovery`: see below); REST is the fallback |
 
 Rule of thumb for every skill in this plugin: **on Cloud/licensed, prefer the MCP write tools; on Community Edition — or when a tool is not offered — use REST.**
 
-Which endpoint the plugin talks to is set by `NOCODB_MCP_URL`. The default `/mcp` URL gives every tool directly. Point it at `/mcp-discovery` only for a client that cannot take more than 100 tools (source: https://nocodb.com/docs/mcp, 2026-11-05).
+Which endpoint the plugin talks to is set by `NOCODB_MCP_URL`. The default `/mcp` URL gives every allowed tool directly. Point it at `/mcp-discovery` only for a client that cannot take more than 100 tools (source: https://nocodb.com/docs/mcp, 2026-11-05).
 
 ### Detect the edition once per session
 
 Look at the tools the server lists:
 
 - `createTable` is listed (with `updateTable`, `deleteTable`) → Cloud/licensed. Use MCP-first and call the write tools by name.
-- `createTable` is not listed → Community Edition (record and read tools only). Use REST.
+- `createTable` is not listed → Community Edition (record and read tools only), or a Cloud/licensed connection whose *Tools & Permissions* leave it out. Use REST, or have the user raise the connection's level.
 
 On `/mcp-discovery` the write tools are not in the list, so this check does not apply there: `listTools` answers it (`category: "tables"` names `createTable` on Cloud/licensed and is absent or empty on Community Edition).
 
 `whoami` shows which user and which base the MCP credential is pinned to; effective authority is the intersection of that grant and the user's role on each resource — a 403 on a write usually means the role is not an editor/creator, not a missing tool.
 
+### What a connection leaves out
+
+- **Access level.** Each tool section of a connection is set to *Read*, *Read & write*, *Read, write & delete* or *None*; a tool the level does not allow is not in the tool list.
+- **Opt-in tools** are off until the user switches them on in the connection form or on the OAuth authorization screen: `deleteBase`, `deleteWorkspace`, `deleteRecordsByCondition`, `restoreSnapshot`, `testHook`, `executeWorkflow`, `resumeExecution`, `retryExecution`, `runButtonField`. A missing one is not an edition problem.
+- **Delete confirmation.** NocoDB asks the user to confirm a delete inside the AI app. An app that cannot show the question runs the tool without asking (`deleteWorkspace` is refused instead), so keep confirming destructive steps yourself (source: https://nocodb.com/docs/mcp/connections).
+
 ## Two Kinds of Tools
 
-On the full `/mcp` endpoint (2026.10.1 and later) every tool is listed and the second table below is only a map of what exists — call each tool by its name. The split matters on `/mcp-discovery`, on servers older than 2026.10.1 and on Community Edition.
+On the full `/mcp` endpoint (2026.10.1 and later) every allowed tool is listed and the second table below is only a map of what exists — call each tool by its name. The split matters on `/mcp-discovery`, on servers older than 2026.10.1 and on Community Edition.
 
 **Listed directly** (read tools and record CRUD — visible on every endpoint):
 
@@ -62,7 +68,7 @@ The ones this plugin uses most:
 | `sorts` | `addSort`, `updateSort`, `deleteSort` | view-management |
 | `shared-views` | `shareView`, `unshareView` | view-management |
 | `hooks` | `createHook`, `updateHook`, `deleteHook` | webhooks |
-| `workflows` / `workflow-nodes` | `createWorkflow`, `updateWorkflow`, `publishWorkflow`, `deleteWorkflow`, node and edge tools, `validateWorkflowNode` | workflows |
+| `workflows` / `workflow-nodes` | `updateWorkflow`, `publishWorkflow`, `deleteWorkflow` (no create over MCP since 2026.12.0), node and edge tools, `validateWorkflowNode` | workflows |
 | `trash` | `listTrash`, `restoreFromTrash`, `restoreRecords` | table-management |
 | `audits` | `listBaseAudits`, `listRecordAudits` | troubleshoot |
 | `docs` | `createDocument`, `updateDocument`, `patchDocument`, `moveDocument`, `deleteDocument`, `shareDocument` | api-reference |
