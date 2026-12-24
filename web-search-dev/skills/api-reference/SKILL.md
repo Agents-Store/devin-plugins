@@ -29,11 +29,11 @@ Curated REST API endpoints for the 4 core services plus the Pexels and Unsplash 
 | POST | `/v2/search` | Web search with content |
 | POST | `/v2/crawl` | Start site crawl |
 | GET | `/v2/crawl/{id}` | Check crawl status |
-| POST | `/v2/crawl/params-preview` | Preview crawler options from a natural-language prompt |
+| POST | `/v2/crawl/params-preview` | Deprecated (2026-12-11) — send the `prompt` to `POST /v2/crawl` instead |
 | POST | `/v2/map` | Map site URLs |
 | POST | `/v2/extract` | Legacy LLM structured extraction (maintenance mode — prefer `/v2/scrape` with a `json` format, or `/v2/agent`) |
 | POST | `/v2/batch/scrape` | Batch scrape multiple URLs |
-| POST | `/v2/agent` | Autonomous research agent (default model `spark-2`; `GET /v2/agent/{jobId}` for status) |
+| POST | `/v2/agent` | Autonomous research agent (default model `spark-2`; `GET /v2/agent/{jobId}` for status; not exposed by the MCP server) |
 | POST | `/v2/scrape/{jobId}/interact` | Run a prompt or code in the live browser session of a scrape (`DELETE` the same path to stop) |
 | POST | `/v2/interact` | Create a standalone interact session (`/v2/interact/{sessionId}/execute` to run code, `DELETE /v2/interact/{sessionId}` to stop) |
 | POST | `/v2/parse` | Parse files (PDF, DOCX, …) into LLM-ready output |

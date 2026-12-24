@@ -1,39 +1,41 @@
-# Firecrawl MCP Tools (34 tools)
+# Firecrawl MCP Tools (41 tools)
 
-Verified against the tool snapshot of `firecrawl-mcp` 3.41.x (Node.js >= 22), the package this plugin starts through `npx`. An authenticated session lists 34 tools, the two optional feedback tools included.
+Verified against the tool list of `firecrawl-mcp` 3.47.0 (Node.js >= 22.18), the package this plugin starts through `npx`. An authenticated session lists 41 tools under default settings, the feedback tool included.
 
 | Group | Tools |
 |-------|-------|
 | Scrape / search / parse | `firecrawl_scrape`, `firecrawl_search`, `firecrawl_parse` |
 | Crawl | `firecrawl_crawl`, `firecrawl_check_crawl_status`, `firecrawl_map` |
-| Agent | `firecrawl_agent`, `firecrawl_agent_status` |
+| Batch | `firecrawl_batch_create`, `firecrawl_batch_run`, `firecrawl_batch_status`, `firecrawl_batch_export`, `firecrawl_batch_cancel` |
+| Jobs (deprecated) | `firecrawl_job_run`, `firecrawl_job_status`, `firecrawl_job_export`, `firecrawl_job_cancel` |
 | Interact | `firecrawl_interact`, `firecrawl_interact_stop` |
 | Developer, government + research | `firecrawl_developer_search`, `firecrawl_gov_search`, `firecrawl_research_search_papers`, `firecrawl_research_read_paper`, `firecrawl_research_inspect_paper`, `firecrawl_research_related_papers`, `firecrawl_research_lookup_protein` |
 | Alexandria | `alexandria_library_search` (explore, free), `alexandria_library_read` (execute, billed) |
-| People, companies, jobs | `people_company_search`, `people_company_enrich`, `jobs_search` |
+| People, companies, jobs, shopping | `people_company_search`, `people_company_enrich`, `jobs_search`, `shopping_search` |
 | Account + team skills | `firecrawl_credit_usage`, `firecrawl_save_skill` |
 | Monitors (8) | `firecrawl_monitor_create`, `_list`, `_get`, `_update`, `_delete`, `_run`, `_check`, `_checks` |
-| Feedback | `firecrawl_feedback`, `firecrawl_search_feedback` |
+| Feedback | `firecrawl_feedback` |
 
 ## Access tiers
 
 - **Keyless hosted** (`https://mcp.firecrawl.dev/v2/mcp`, no API key): exactly 3 tools — `firecrawl_scrape`, `firecrawl_search`, `firecrawl_parse` — rate-limited.
 - **Search-only hosted endpoint** (`https://mcp.firecrawl.dev/v2/mcp-search`): a reduced search surface — `firecrawl_search` (no page content), developer / government / paper search, `firecrawl_scrape`, Alexandria discovery, people-company and jobs search. This plugin's server does not use it.
-- **API key or OAuth** (this plugin: `FIRECRAWL_API_TOKEN` mapped to the server's `FIRECRAWL_API_KEY`): the full set, including crawl, map, agent, monitors, Alexandria and credit usage.
-- **Node.js >= 22** is required to run the `firecrawl-mcp` package through `npx`.
+- **API key or OAuth** (this plugin: `FIRECRAWL_API_TOKEN` mapped to the server's `FIRECRAWL_API_KEY`): the full set, including crawl, map, batch, monitors, Alexandria and credit usage.
+- **Node.js >= 22.18** is required to run the `firecrawl-mcp` package through `npx`.
 
 ## Scraping
 
 ### firecrawl_scrape
 Scrape a single URL and return content in one or more formats. `url` is the only required parameter (the scheme may be omitted; it is read as https).
 
-In the MCP schema `formats` takes **plain strings only**. Options live in separate parameters; object-style formats (`{ "type": "json", ... }`) exist only in the REST API and SDKs. `firecrawl_scrape` lists **no `json` format and no `jsonOptions`** and no longer lists `alexandria` (provider calls go through `alexandria_library_read`); the `scrapeOptions` of search, crawl and interact and `firecrawl_parse` still list `json` / `jsonOptions`.
+In the MCP schema `formats` takes **plain strings only**. Options live in separate parameters; object-style formats (`{ "type": "json", ... }`) exist only in the REST API and SDKs. `firecrawl_scrape` lists **no `json` or `query` format, no `jsonOptions` or `queryOptions`** and no `alexandria` (provider calls go through `alexandria_library_read`); the `scrapeOptions` of crawl and interact and `firecrawl_parse` still list `json` and `query`, and the `scrapeOptions` of search list `json`.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `url` | string | URL to scrape (required) |
-| `formats` | string[] | `markdown`, `html`, `rawHtml`, `screenshot`, `links`, `images`, `summary`, `changeTracking`, `branding`, `query`, `audio` |
-| `queryOptions` | object | `{ prompt, mode }` — used when `formats` contains `query`; `mode` is `directQuote` or `freeform` (default) |
+| `formats` | string[] | `markdown`, `html`, `rawHtml`, `screenshot`, `links`, `images`, `emails`, `phoneNumbers`, `summary`, `changeTracking`, `branding`, `parse`, `network`, `audio`, `file` (the original PDF or Office file; used alone) |
+| `parseOptions` | object | `{ rules }` for `parse`: field name → CSS selector (`h1`, `a@href`) or `{ selector, type: "item" \| "list", output }` |
+| `linksOptions` / `networkOptions` | object | `{ includeText }` for `links`; `{ urls }` (1-10 URL globs) for `network` |
 | `screenshotOptions` | object | `{ fullPage, quality, viewport: { width, height } }` |
 | `parsers` / `pdfOptions` | string[] / object | `["pdf"]` and `{ maxPages }` |
 | `onlyMainContent` | boolean | Strip navigation, footers, ads |
@@ -58,46 +60,22 @@ Input: {
 }
 ```
 
-**Structured data from known URLs** — the old dedicated extract tool no longer exists (calls return `DEPRECATED_TOOL`) and `firecrawl_scrape` takes no `json` format. For a few values, scrape with `formats: ["query"]` (below) or `["markdown"]` and pick the fields out yourself. When the result must follow a JSON schema, run `firecrawl_agent` on the URL(s) with `strictConstrainToURLs` and poll `firecrawl_agent_status`:
-
-```
-Tool: firecrawl_agent
-Input: {
-  "prompt": "Extract all pricing plans with name, price, and features",
-  "urls": ["https://example.com/pricing"],
-  "strictConstrainToURLs": true,
-  "schema": {
-    "type": "object",
-    "properties": {
-      "plans": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "plan": { "type": "string" },
-            "price": { "type": "string" },
-            "features": { "type": "array", "items": { "type": "string" } }
-          }
-        }
-      }
-    }
-  },
-  "maxCredits": 100
-}
-```
-
-For unknown URLs or data spread across sites drop `strictConstrainToURLs` (see `firecrawl_agent` below).
-
-**Targeted Q&A on a page** (`query` format):
+**Structured data from known URLs** — the old dedicated extract tool no longer exists (calls return `DEPRECATED_TOOL`) and `firecrawl_scrape` takes no `json` format. Scrape `markdown` and fill the fields from it, or, for pages that share their markup, extract by CSS selector with the `parse` format (the result is in `parsed`):
 
 ```
 Tool: firecrawl_scrape
 Input: {
-  "url": "https://example.com/docs/limits",
-  "formats": ["query"],
-  "queryOptions": { "prompt": "What is the default rate limit?", "mode": "directQuote" }
+  "url": "https://example.com/pricing",
+  "formats": ["parse"],
+  "parseOptions": { "rules": {
+    "title": "h1",
+    "plans": { "selector": ".plan-name", "type": "list" },
+    "signup": "a.signup@href"
+  } }
 }
 ```
+
+**A question about one page** — `read_url` (Jina) with `question`, or read the markdown.
 
 **Design tokens** — `formats: ["branding"]` returns colours, fonts and logo of a site.
 
@@ -116,6 +94,7 @@ Search the web, optionally scraping each result.
 | `location` | string | Geographic location |
 | `scrapeOptions` | object | Scrape options applied to every result (same fields as `firecrawl_scrape`, plus `json` / `jsonOptions`) |
 | `highlights` | boolean | Query-relevant excerpts for web/news results (default on) |
+| `enrichment` | boolean | Structured supplemental results in `data.additionalResults` when available; `false` turns them off |
 | `domainTools`, `toolDetail` | boolean / string | Alexandria discovery controls (`compact`, `summary`, `full`) |
 
 There is **no `lang` or `country` parameter** in the MCP schema. For authenticated sessions `sources` defaults to `web` + `alexandria` (provider matches appear in `data.tools`) — pass `"sources": ["web"]` when you only want web results.
@@ -138,8 +117,8 @@ Convert a **local file** (PDF, DOCX, DOC, ODT, RTF, XLSX, XLS, HTML) into markdo
 |-----------|------|-------------|
 | `filePath` | string | Local file path (local MCP) — on the hosted MCP the first call returns upload instructions |
 | `uploadRef` | string | Hosted phase two: the reference returned after uploading the file |
-| `formats` | string[] | `markdown`, `html`, `rawHtml`, `links`, `summary`, `json`, `query` |
-| `jsonOptions`, `queryOptions`, `pdfOptions`, `redactPII` | object / boolean | `{ prompt, schema }` for `json`; the others have the same shape as in scrape |
+| `formats` | string[] | `markdown`, `html`, `rawHtml`, `links`, `emails`, `phoneNumbers`, `summary`, `json`, `parse`, `query` |
+| `jsonOptions`, `queryOptions`, `parseOptions`, `pdfOptions`, `redactPII` | object / boolean | `{ prompt, schema }` for `json`; `{ prompt, mode }` for `query`; the others have the same shape as in scrape |
 
 Hosted flow: call 1 with `filePath` returns upload instructions and a `nextToolCall`; upload locally; call 2 with the returned `uploadRef`. Never send both fields together.
 
@@ -191,44 +170,13 @@ Tool: firecrawl_map
 Input: { "url": "https://example.com", "limit": 100 }
 ```
 
-## Agent (structured data from unknown URLs)
+## No research agent tool
 
-### firecrawl_agent
-Research agent: searches, navigates and reads pages, then returns JSON assembled across sources. Use it for an entity plus its fields, for lists and datasets, and when the URLs are not known. For one known URL, `firecrawl_scrape` (`markdown` or `query`) is cheaper; add `urls` with `strictConstrainToURLs` when a schema-bound result is needed.
+`firecrawl-mcp` 3.47.0 removed the `firecrawl_agent` tool and its status tool; a call to either is refused as an unknown tool. For multi-source research use `firecrawl_search` and `firecrawl_scrape`; when the result must follow a JSON schema across several sites, use Exa `agent_run` with `outputSchema`. The REST `POST /v2/agent` endpoint, the SDK `agent()` method and the CLI `firecrawl agent` command are separate from the MCP server (see `api-reference`, `sdk-patterns`, `cli-recipes`).
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `prompt` | string | What to research and which fields to return (required, max 10 000 chars) |
-| `urls` | string[] | Seed URLs |
-| `schema` | object | JSON schema for the output |
-| `effort` | string | `low`, `medium`, `high` |
-| `mode` | string | `extract` (default — full result every turn) or `chat` (short replies on follow-ups) |
-| `threadId` | string (UUID) | Continue an earlier thread with a follow-up `prompt` |
-| `strictConstrainToURLs` | boolean | Visit only the supplied `urls` |
-| `maxCredits` | integer | Spend limit (default 2500) |
-| `exchange` | object | Alexandria provider settings (`enabled`, `toolkits`, `maxCalls`, `onTermsRequired`, `approve` / `decline`) |
+## Batch
 
-There is no `model` parameter in the MCP tool (the REST API runs on `spark-2`). The call returns only a job ID plus a `threadId`; read the result with `firecrawl_agent_status` every 15-30 seconds until `completed` or `failed` (typically 1-3 minutes). Agent runs spend credits — set `maxCredits`.
-
-```
-Tool: firecrawl_agent
-Input: {
-  "prompt": "Find the top 5 headless CMS platforms with their starting price and open-source licence",
-  "schema": {
-    "type": "object",
-    "properties": {
-      "cms": { "type": "array", "items": { "type": "object", "properties": {
-        "name": { "type": "string" }, "startingPrice": { "type": "string" }, "licence": { "type": "string" }
-      } } }
-    }
-  },
-  "effort": "medium",
-  "maxCredits": 500
-}
-```
-
-### firecrawl_agent_status
-Poll an agent job by `id`; returns progress or the final data.
+`firecrawl_batch_create` runs up to 500 independent searches, scrapes, search-to-scrape pipes or Alexandria calls as one job; the server suggests it for 3 or more operations, and operations can spend credits. With the returned `jobId`, `firecrawl_batch_run` adds operations, `firecrawl_batch_status` reports progress (pass `includeData: true` for results), `firecrawl_batch_export` downloads results and `firecrawl_batch_cancel` cancels the job. The four `firecrawl_job_*` tools are deprecated and remain for existing job IDs.
 
 ## Interact (live browser)
 
@@ -277,8 +225,8 @@ Index covers PubMed, bioRxiv, medRxiv, arXiv and other scientific sources.
 
 | Tool | Purpose | Key parameters |
 |------|---------|----------------|
-| `firecrawl_research_search_papers` | Search metadata and abstracts | `query`, `k` (default 40), `authors`, `categories`, `from`, `to` |
-| `firecrawl_research_read_paper` | Passages relevant to a question | `paperId` (e.g. `arxiv:1706.03762`, `doi:...`), `question`, `k` |
+| `firecrawl_research_search_papers` | Search metadata and abstracts | `query`, `k` (default 40), `authors`, `categories`, `from`, `to`, `sort` |
+| `firecrawl_research_read_paper` | Passages relevant to a question | `paperId` (e.g. `arxiv:1706.03762`, `doi:...`), `question`, `k`, `includeText`, `offset` |
 | `firecrawl_research_inspect_paper` | Canonical metadata | `paperId` |
 | `firecrawl_research_related_papers` | Citation-graph candidates | `seed_ids` (1-10), `intent`, `mode` (`similar`, `citers`, `references`), `k`, `rerank` |
 | `firecrawl_research_lookup_protein` | UniProtKB/Swiss-Prot curator statements on one protein's location and function, with evidence labels | `protein` (accession, entry name, gene symbol or exact name), `organism` (default human) |
@@ -289,7 +237,7 @@ Alexandria returns typed, sourced records (companies, people, filings, prices, p
 
 1. **Discover** (free): `firecrawl_search` with `"sources": ["web", "alexandria"]` (matches arrive in `data.tools`), or `alexandria_library_search` — a read-only shell over the catalogue with `ls`, `tree`, `cat`, `head`, `tail`, `grep`, `find`, `wc`, `sort`, `uniq`, `cut`, `tr`, `sed`, `jq`, `xargs` and pipes, input `{ "command": "..." }`. `ls /library` lists the categories, `cat /library/README.md` explains the layout, `grep -ril "<keyword>" /library | head -20` finds providers. For a business workflow (prospect lists, competitor or market research, monitoring) check the team's and Firecrawl's skills first: `cat /library/skills/search/<a-few-words-joined-by-hyphens>`.
 2. **Read the contract** with `cat /library/<category>/<provider>/<capability>.md` — inputs (including `requiresOneOf` groups), outputs and the call to send; recorded example responses sit under `/examples/<provider>/<capability>.json`.
-3. **Execute** with `alexandria_library_read` (billed per executed capability): `calls` takes 1-10 entries `{ provider, capability, options }`, the options follow the contract:
+3. **Execute** with `alexandria_library_read` (billed per executed capability): `calls` takes 1-20 entries `{ provider, capability, options }`, the options follow the contract:
 
 ```
 Tool: alexandria_library_read
@@ -304,10 +252,11 @@ Results come back in call order in `data.alexandria`; one call can fail while th
 
 Providers whose data terms the team has not accepted fail with `THIRD_PARTY_DATA_TERMS_REQUIRED`. Read the agreement with `alexandria_library_read` and `{ "provider": "firecrawl", "capability": "terms/show", "options": { "provider": "<provider>" } }`, show it to the user and stop: an organization admin accepts terms in the Firecrawl dashboard, not through this connection, and a data request is not consent. After the admin confirms, repeat the identical call.
 
-### People, companies and jobs
+### People, companies, jobs and shopping
 - `people_company_enrich` — a named person (name with company or domain, LinkedIn URL, email) or company: profile or firmographics, and with `contact_fields` (`work_email`, `personal_email`, `mobile`) paid contact details; up to 10 records per call, `max_credits` caps the spend.
 - `people_company_search` — find people or companies you cannot name yet: `entity` (`person` / `company`) plus `filters`; rows carry no emails or phones.
 - `jobs_search` — job postings by `query` / `location`, one posting by `url` (open or closed), or a company's open roles via `company`.
+- `shopping_search` — product prices across online stores (`query` with price, country and sort filters), or every store's offer for one product by `product_token`; billed in credits.
 
 ### firecrawl_save_skill
 Create or change one of the team's skills (instructions an agent follows, naming capabilities as `@provider/capability`), listed under `/library/skills/team/<slug>`. Free; save only what the user asked for. Library skills cannot be changed — copy one with `from`.
@@ -334,4 +283,4 @@ With a `goal`, checks can include a meaningful-change judgement. Monitors schedu
 
 ## Feedback
 
-`firecrawl_feedback` and `firecrawl_search_feedback` report result or search quality. Setting `FIRECRAWL_NO_SEARCH_FEEDBACK=1` / `FIRECRAWL_NO_ENDPOINT_FEEDBACK=1` removes them from the tool list.
+`firecrawl_feedback` reports result or search quality (for a search: `endpoint: "search"` with `valuableResults`); it is the one feedback tool listed. Setting both `FIRECRAWL_NO_ENDPOINT_FEEDBACK=1` and `FIRECRAWL_NO_SEARCH_FEEDBACK=1` removes feedback from the tool list.

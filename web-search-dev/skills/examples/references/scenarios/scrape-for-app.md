@@ -21,42 +21,25 @@ From the mapped URLs, select only product pages (e.g., those matching `/products
 
 ## Step 3: Extract Structured Product Data
 
-`firecrawl_scrape` has no `json` format, so let the research agent extract to your schema. Pass the selected product URLs in `urls` and keep it on them with `strictConstrainToURLs`:
+`firecrawl_scrape` has no `json` format. Product pages of one store share their markup, so work out CSS selectors on one page (`formats: ["rawHtml"]`), then run the `parse` format on each selected URL:
 
 ```
-Tool: firecrawl_agent
+Tool: firecrawl_scrape
 Input: {
-  "prompt": "For each URL extract product details including name, price, description, category, and image URLs",
-  "urls": ["https://store.example.com/products/item-1", "https://store.example.com/products/item-2"],
-  "strictConstrainToURLs": true,
-  "schema": {
-    "type": "object",
-    "properties": {
-      "products": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "name": { "type": "string" },
-            "price": { "type": "number" },
-            "currency": { "type": "string" },
-            "description": { "type": "string" },
-            "category": { "type": "string" },
-            "images": { "type": "array", "items": { "type": "string" } },
-            "specs": { "type": "object" }
-          }
-        }
-      }
-    }
-  },
-  "maxCredits": 200
+  "url": "https://store.example.com/products/item-1",
+  "formats": ["parse"],
+  "onlyMainContent": true,
+  "parseOptions": { "rules": {
+    "name": "h1",
+    "price": ".price",
+    "description": ".description",
+    "category": ".breadcrumb li:last-child",
+    "images": { "selector": ".gallery img", "type": "list", "output": "@src" }
+  } }
 }
-
-Tool: firecrawl_agent_status
-Input: { "id": "<job id from the previous call>" }   # repeat every 15-30 s until completed
 ```
 
-Send the URLs in batches of 10-20 per job. If the product URLs are not known up front, leave out `urls` and `strictConstrainToURLs` and let the agent find them.
+The fields come back in `parsed`, as strings: convert `price` to a number before importing. Add `waitFor` if the store renders products on the client.
 
 ## Step 4: Transform and Import
 
@@ -80,7 +63,7 @@ for (const product of extractedProducts) {
 
 ## Alternative: Read + Manual Extraction
 
-If the agent result doesn't capture the data cleanly, or the cost is not worth it for a few fields:
+If the selectors do not match cleanly or the pages differ from each other:
 
 ```
 Tool: read_url

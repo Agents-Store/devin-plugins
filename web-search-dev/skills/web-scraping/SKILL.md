@@ -17,8 +17,8 @@ Practical scraping patterns for building applications — extracting content, da
 | One answer from a long page | `read_url` with `question` (Jina) | Returns only the relevant passages — cheap |
 | Entire site | `firecrawl_crawl` | Full site crawl with depth control |
 | Site URL discovery | `firecrawl_map` | Find all URLs before selective scraping |
-| Structured data, one URL | `firecrawl_agent` with `urls` + `strictConstrainToURLs` + `schema` | Extract to a JSON schema (LLM-powered); `firecrawl_scrape` has no `json` format |
-| Structured data, unknown URLs | `firecrawl_agent` + `firecrawl_agent_status` | Research across sites, returns JSON |
+| Structured data, known URLs | `firecrawl_scrape` (`markdown` or `parse` CSS rules) | Fill your schema from the markdown, or extract by selector; `firecrawl_scrape` has no `json` format |
+| Structured data, unknown URLs | Exa `agent_run` with `outputSchema`, or `firecrawl_search` + `firecrawl_scrape` | Research across sites |
 | Interactive pages | `firecrawl_interact` | Login, click, scroll before extraction |
 | Screenshots | `capture_screenshot_url` (Jina) | Visual snapshots |
 
@@ -49,43 +49,51 @@ Use `waitFor` for SPAs and pages that load content dynamically.
 
 ## Pattern 2: Extract Structured Data
 
-Turn unstructured web pages into structured JSON for your app. `firecrawl_scrape` has no `json` format. For a few values, scrape with `formats: ["markdown"]` (or `["query"]` with `queryOptions.prompt`) and read the fields out yourself. When the result must follow a schema, run the research agent on the known URL(s) with `strictConstrainToURLs` — it returns only a job ID, so poll it (`firecrawl_agent_status`, every 15-30 s until `completed`):
+Turn unstructured web pages into structured JSON for your app. `firecrawl_scrape` has no `json` format, and the Firecrawl MCP server has no research agent; pick by what you know about the pages.
+
+**Known URLs** — scrape each one and fill your schema from the markdown. Add `waitFor` when the page renders on the client:
 
 ```
-Tool: firecrawl_agent
+Tool: firecrawl_scrape
 Input: {
-  "prompt": "Extract the product details",
-  "urls": ["https://example.com/products/item-1"],
-  "strictConstrainToURLs": true,
-  "schema": {
-    "type": "object",
-    "properties": {
-      "name": { "type": "string" },
-      "price": { "type": "number" },
-      "description": { "type": "string" },
-      "specs": { "type": "object" },
-      "images": { "type": "array", "items": { "type": "string" } }
-    }
-  },
-  "maxCredits": 100
+  "url": "https://example.com/products/item-1",
+  "formats": ["markdown"],
+  "waitFor": 3000,
+  "onlyMainContent": true
 }
 ```
 
-Use for: product catalogs, pricing pages, directory listings, event data. `urls` takes several URLs, so one job can cover a batch from a mapped URL list.
-
-When the URLs are **not known** or the data is spread over several sites, leave out `urls` and `strictConstrainToURLs`:
+**Many pages with the same markup** — extract by CSS selector with the `parse` format; the result is in `parsed`. Work out the selectors on one page first (`formats: ["rawHtml"]`):
 
 ```
-Tool: firecrawl_agent
+Tool: firecrawl_scrape
 Input: {
-  "prompt": "Find the pricing plans of the top 5 headless CMS vendors",
-  "schema": { "type": "object", "properties": { "vendors": { "type": "array", "items": { "type": "object" } } } },
-  "maxCredits": 500
+  "url": "https://example.com/products/item-1",
+  "formats": ["parse"],
+  "waitFor": 3000,
+  "parseOptions": { "rules": {
+    "name": "h1",
+    "price": ".price",
+    "description": ".description",
+    "images": { "selector": ".gallery img", "type": "list", "output": "@src" }
+  } }
 }
-
-Tool: firecrawl_agent_status
-Input: { "id": "<job id from the previous call>" }   # repeat every 15-30 s until completed
 ```
+
+Use for: product catalogs, pricing pages, directory listings, event data.
+
+**URLs not known, or data spread over several sites** — Exa `agent_run` (needs `EXA_API_KEY`, billed by usage) takes a JSON schema. Without it, run `firecrawl_search` and scrape the hits:
+
+```
+Tool: agent_run
+Input: {
+  "query": "Find the pricing plans of the top 5 headless CMS vendors",
+  "outputSchema": { "type": "object", "properties": { "vendors": { "type": "array", "items": { "type": "object" } } } },
+  "effort": "medium"
+}
+```
+
+If the result says `status: "running"`, call `agent_run` again with `{ "runId": "<id>" }`. In your own application code, the SDK `json` format and `agent()` method cover the same needs (see `sdk-patterns`).
 
 ## Pattern 3: Batch Scrape Multiple Pages
 
@@ -163,7 +171,7 @@ For lighter interactions (click, type, scroll before extraction), the `actions` 
 Generate a script that scrapes and imports content into your app:
 
 1. **Identify source URLs** — use `firecrawl_map` or manual list
-2. **Extract structured data** — use `firecrawl_agent` with `urls`, `strictConstrainToURLs` and an app-specific `schema` (or scrape `markdown` and parse it in the script)
+2. **Extract structured data** — use `firecrawl_scrape` with `parse` rules, or scrape `markdown` and parse it in the script
 3. **Transform data** — map scraped fields to your app's data model
 4. **Upload** — use your app's API/SDK to create records
 

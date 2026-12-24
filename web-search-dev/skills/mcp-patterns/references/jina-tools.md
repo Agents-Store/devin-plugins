@@ -1,8 +1,8 @@
-# Jina MCP Tools (12 tools)
+# Jina MCP Tools (14 tools)
 
 Jina provides a "Search Foundation" platform behind one remote MCP endpoint (`https://mcp.jina.ai/v1`, Streamable HTTP). One API key works across all tools. Strongest at **page reading, concurrent batch calls, and text re-ranking**.
 
-The server exposes exactly 12 tools (reduced from 21 on 2026-09-18). Batching is built in: `read_url` takes up to 5 URLs in `url`, and `search_web`, `search_arxiv`, `search_ssrn`, `search_jina_blog` take up to 5 queries in `query` — an array runs every item concurrently in one round trip. `search_images` takes one query at a time.
+The server exposes exactly 14 tools (cut from 21 to 12 on 2026-09-18; `decide` and `security_check` added in December 2026). Batching is built in: `read_url` takes up to 5 URLs in `url`, and `search_web`, `search_arxiv`, `search_ssrn`, `search_jina_blog` take up to 5 queries in `query` — an array runs every item concurrently in one round trip. `search_images` takes one query at a time.
 
 | Group | Tools |
 |-------|-------|
@@ -10,6 +10,7 @@ The server exposes exactly 12 tools (reduced from 21 on 2026-09-18). Batching is
 | Search (tag `search`) | `search_web`, `search_arxiv`, `search_ssrn`, `search_images`, `search_jina_blog` |
 | Rerank (tag `rerank`) | `sort_by_relevance`, `deduplicate_strings` |
 | Utility (tag `utility`) | `primer`, `guess_datetime_url`, `extract_pdf` |
+| Decision (tag `decision`) | `decide`, `security_check` |
 
 ## Reading
 
@@ -26,6 +27,8 @@ Fetch a page or PDF as clean markdown. **Pass `question` to get only the passage
 | `page` | integer | No | Page to OCR (1-based; needs `ocr`) |
 | `withAllLinks` | boolean | No | Also return every link on the page |
 | `withAllImages` | boolean | No | Also return every image on the page |
+| `verify` | boolean | No | Check that a passage really answers `question`; if none does, the result says `answered: false` (costs extra tokens) |
+| `safety_filter` | boolean | No | Warn before text that reads as a prompt injection (costs extra tokens) |
 
 ```
 Tool: read_url
@@ -48,7 +51,7 @@ Works without an API key at a low rate limit (reader 20 RPM); with a key 500 RPM
 **Response size guard.** Claude Code and similar clients reject MCP tool responses above ~25k tokens, so the server truncates `read_url` output to fit and appends a `[jina-mcp] ...` note when it cut something. Prefer `question` for long pages, or raise the budget with `?max_tokens=50000` on the endpoint URL (`max_tokens=0` disables truncation).
 
 ### capture_screenshot_url
-Screenshot a page when it must be seen rather than read.
+Screenshot a page when it must be seen rather than read. An image URL is returned as the image itself.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -70,6 +73,7 @@ Search the web. Returns titles, URLs and engine snippets; read the chosen pages 
 | `gl` / `hl` | string | No | Country code / language code (e.g. `de`, `zh-cn`) |
 | `location` | string | No | Geographic location |
 | `tbs` | string | No | Age limit: `qdr:h`, `qdr:d`, `qdr:w`, `qdr:m`, `qdr:y` |
+| `safety_filter` | boolean | No | Warn before text that reads as a prompt injection (also on the other search tools and `extract_pdf`; costs extra tokens) |
 
 ```
 Tool: search_web
@@ -80,13 +84,13 @@ Input: {
 ```
 
 ### search_images
-Search the web for images. **Returns base64 JPEGs by default — always pass `"return_url": true`** to get URLs and metadata instead.
+Search the web for images. Returns numbered results (title, size, image and page URLs) and the pictures on numbered sheets of up to 16 tiles. **Pass `"return_url": true` when you only need URLs** — the rows come back without the pictures.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `query` | string | Yes | Image search query (one at a time) |
-| `num` | integer | No | Results (1-10, default 10) |
-| `return_url` | boolean | No | Return URLs and metadata instead of base64 (default `false`) |
+| `num` | integer | No | Results (1-50, default 10) |
+| `return_url` | boolean | No | Return the numbered rows without picture sheets (default `false`) |
 | `gl` / `hl` / `location` / `tbs` | string | No | Same as `search_web` |
 
 ```
@@ -140,7 +144,15 @@ Select the top-k semantically distinct strings, dropping near-duplicates.
 | `strings` | string[] | Yes | Up to 1000 strings |
 | `k` | integer | No | How many to keep (omitted: chosen automatically) |
 
-There are no MCP tools for classification, query expansion, image de-duplication or BibTeX search — use the model itself, or the REST classifier (see `api-reference`).
+## Decisions
+
+### decide
+Answer closed questions about a text with `jina-decision-v1`, with a probability for every answer — classification, routing, grading, or checking untrusted text. Takes `state` (the text) and `questions`, each `{ id, type, instructions, criteria }` with `type` `choice`, `noul` (yes/no) or `score`. Not for open-ended answers. Needs a key.
+
+### security_check
+Run a named pack of security questions against a text or JSON state and get thresholded labels. Takes `state` and `pack` (`direct-injection`, `indirect-injection`, `tool-guardrails`, `command-safety`, `secret-exfiltration`, `malicious-skills`, `policy-refusal`, `security-triage`); `question_ids` and `max_chars` are optional. Needs a key.
+
+There are no MCP tools for query expansion, image de-duplication or BibTeX search — use the model itself.
 
 ## Server-side tool filtering
 
@@ -149,7 +161,7 @@ Every registered tool costs context tokens for its name, description and schema,
 | Parameter | Description | Example |
 |-----------|-------------|---------|
 | `include_tools` / `exclude_tools` | Comma-separated tool names | `exclude_tools=search_ssrn,search_images` |
-| `include_tags` / `exclude_tags` | Comma-separated tags (`search`, `read`, `utility`, `rerank`) | `include_tags=search,read` |
+| `include_tags` / `exclude_tags` | Comma-separated tags (`search`, `read`, `utility`, `rerank`, `decision`) | `include_tags=search,read` |
 | `max_tokens` | Cap `read_url` response size in tokens (`0` disables) | `max_tokens=50000` |
 
 Precedence: `exclude_tools`, then `exclude_tags`, then `include_tools`, then `include_tags`. To use a filter, register your own Jina MCP entry with the filtered URL instead of the bundled one.

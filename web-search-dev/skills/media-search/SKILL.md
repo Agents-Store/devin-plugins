@@ -37,7 +37,7 @@ Input: {
 }
 ```
 
-**Always pass `return_url: true`.** By default the tool returns base64 JPEGs, and every call fills the context with image data. Use it for design inspiration, reference images, and when stock photos are not specific enough.
+**Always pass `return_url: true`.** By default the tool returns the pictures themselves on numbered sheets, and every call fills the context with image data. Use it for design inspiration, reference images, and when stock photos are not specific enough.
 
 ## Pattern 1: Search Stock Photos
 

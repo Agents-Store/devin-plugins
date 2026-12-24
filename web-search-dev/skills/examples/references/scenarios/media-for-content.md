@@ -47,7 +47,7 @@ Input: {
 }
 ```
 
-`return_url: true` returns URLs and metadata instead of base64 images, which would otherwise fill the context.
+`return_url: true` returns URLs and metadata without the picture sheets, which would otherwise fill the context.
 
 ## Step 5: Remove Near-Duplicates
 

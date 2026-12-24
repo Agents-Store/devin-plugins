@@ -47,9 +47,10 @@ Run these checks in order:
 | `SCRAPE_SSL_ERROR` | SSL certificate issue | Try with different URL scheme |
 | `SCRAPE_DNS_RESOLUTION_ERROR` | Invalid domain | Verify URL is correct |
 | Timeout | Page too large or slow | Increase `waitFor`, try `onlyMainContent: true` |
-| `DEPRECATED_TOOL` | Called a tool that no longer exists (the old extract and GitHub-search tools) | Use `firecrawl_agent` (`schema`, `urls`), `firecrawl_scrape` with `markdown` / `query`, or `firecrawl_developer_search` |
+| `DEPRECATED_TOOL` | Called a tool that no longer exists (the old extract and GitHub-search tools) | Use `firecrawl_scrape` (`markdown` or `parse`), or `firecrawl_developer_search` |
+| Unknown tool for `firecrawl_agent` or its status tool | Removed in `firecrawl-mcp` 3.47.0 | Use `firecrawl_search` + `firecrawl_scrape`, or Exa `agent_run` with `outputSchema`; the REST `POST /v2/agent` endpoint is unchanged |
 | Free-tier rate-limit message | Keyless hosted MCP exhausted | Set `FIRECRAWL_API_TOKEN` (API key) |
-| `Alexandria requires an API key on a team with Alexandria access` | Keyless session or team without Alexandria | Use an authenticated key; otherwise fall back to `firecrawl_agent` / web search |
+| `Alexandria requires an API key on a team with Alexandria access` | Keyless session or team without Alexandria | Use an authenticated key; otherwise fall back to `firecrawl_search` + `firecrawl_scrape` |
 | `THIRD_PARTY_DATA_TERMS_REQUIRED` | Alexandria provider terms not accepted | Read the terms with `alexandria_library_read` (`provider: "firecrawl"`, `capability: "terms/show"`) and show them; an organization admin accepts them in the Firecrawl dashboard — never on the user's behalf |
 | Crawl response huge | `firecrawl_crawl` returns all pages in one response | Lower `limit`, add `includePaths`, set `scrapeOptions.formats` to `["markdown"]` |
 
@@ -84,8 +85,8 @@ Run these checks in order:
 | Empty markdown | Page uses heavy JS | Try Firecrawl `scrape` with `waitFor` instead |
 | Timeout | Large page or slow server | Try with `X-Target-Selector` to extract specific section |
 | `[jina-mcp] ...` truncation note | `read_url` output exceeded the client's 25k-token limit | Pass `question` to get only relevant passages, or add `?max_tokens=50000` to the endpoint URL |
-| Context fills with base64 data | `search_images` / `capture_screenshot_url` default to base64 | Pass `"return_url": true` |
-| `tool not found` for a Jina tool from an older guide (batch `parallel` variants, classification, query expansion, image de-duplication, BibTeX, key display) | Jina cut its MCP surface from 21 to 12 tools on 2026-09-18 | Use array inputs on `read_url` / `search_*`; the model classifies, expands queries and reads citations itself |
+| Context fills with image data | `search_images` returns picture sheets and `capture_screenshot_url` base64 by default | Pass `"return_url": true` |
+| `tool not found` for a Jina tool from an older guide (batch `parallel` variants, classification, query expansion, image de-duplication, BibTeX, key display) | Jina cut its MCP surface from 21 to 12 tools on 2026-09-18 | Use array inputs on `read_url` / `search_*`; classify with `decide`; the model expands queries and reads citations itself |
 | PDF extraction fails | Invalid PDF URL | Verify PDF is publicly accessible |
 
 ### Context7
@@ -137,7 +138,7 @@ There is no MCP server for these services — they are called with `curl` using 
 ### MCP Server Won't Start
 
 ```bash
-# Check Node.js version (firecrawl-mcp needs 22+; context7-mcp 20.18.1+; exa-mcp-server 20+)
+# Check Node.js version (firecrawl-mcp needs 22.18+; context7-mcp 20.18.1+; exa-mcp-server 20+)
 node --version
 
 # Test MCP server manually

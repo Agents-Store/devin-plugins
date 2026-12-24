@@ -5,7 +5,7 @@ description: This skill should be used when the user asks about "web search MCP 
 
 # Web Search & Scraping MCP Tool Patterns
 
-Reference for the MCP tools of 5 bundled servers — Firecrawl (34), Jina (12), Perplexity (5), Exa (3 default + 1 opt-in), Context7 (2) — plus REST recipes for Pexels and Unsplash media search. Use the routing table below to find the right tool for your task, then see the per-service reference files for detailed parameters.
+Reference for the MCP tools of 5 bundled servers — Firecrawl (41), Jina (14), Perplexity (5), Exa (3 default + 1 opt-in), Context7 (2) — plus REST recipes for Pexels and Unsplash media search. Use the routing table below to find the right tool for your task, then see the per-service reference files for detailed parameters.
 
 ## Tool names
 
@@ -32,9 +32,10 @@ When MCP scraping/search tools from this plugin are available, they MUST be used
 
 Pick a service based on what you need:
 
-- **Need JS rendering / site crawling / structured extraction?** → **Firecrawl** (`firecrawl_scrape`, `firecrawl_crawl`, `firecrawl_agent` with a `schema`)
+- **Need JS rendering / site crawling?** → **Firecrawl** (`firecrawl_scrape`, `firecrawl_crawl`)
 - **Need fast page reading / batch operations / only the relevant passages?** → **Jina** `read_url` (up to 5 URLs, `question` for targeted passages)
 - **Need semantic search?** → **Exa**
+- **Need a schema-bound result from sites you have not picked yet?** → **Exa** `agent_run` with `outputSchema`
 - **Need code examples / GitHub issues / dev docs?** → **Firecrawl** `firecrawl_developer_search`
 - **Need AI-synthesized answer with citations?** → **Perplexity**
 - **Need current framework docs?** → **Context7**
@@ -50,15 +51,15 @@ Pick the right tool by what you need to do:
 | **Search the web** | `web_search_exa` | `perplexity_search` → `search_web` → `firecrawl_search` | Exa / Perplexity / Jina / Firecrawl |
 | **Read a single page** | `read_url` | `firecrawl_scrape` | Jina / Firecrawl |
 | **Read multiple pages** | `read_url` with `url: [..up to 5..]` | Multiple `firecrawl_scrape` calls | Jina / Firecrawl |
-| **Answer a question from a page** | `read_url` with `question` | `firecrawl_scrape` with `formats: ["query"]` | Jina / Firecrawl |
+| **Answer a question from a page** | `read_url` with `question` | `firecrawl_scrape` (read the markdown) | Jina / Firecrawl |
 | **Crawl entire site** | `firecrawl_crawl` | `firecrawl_map` + batch scrape | Firecrawl |
 | **Map site URLs** | `firecrawl_map` | — | Firecrawl |
-| **Extract structured data (one URL)** | `firecrawl_agent` with `urls` + `strictConstrainToURLs` + `schema` | `firecrawl_scrape` with `formats: ["query"]` or `["markdown"]` | Firecrawl |
-| **Structured data from unknown URLs / several sites** | `firecrawl_agent` + `firecrawl_agent_status` | `perplexity_research` | Firecrawl / Perplexity |
-| **Typed provider data (companies, filings, prices)** | `firecrawl_search` with `sources: ["alexandria"]` → `alexandria_library_search` (read the contract, free) → `alexandria_library_read` (execute, billed) | `firecrawl_agent` | Firecrawl |
+| **Extract structured data (one URL)** | `firecrawl_scrape` (`markdown`, then fill the fields) | `firecrawl_scrape` with `formats: ["parse"]` + CSS rules | Firecrawl |
+| **Structured data from unknown URLs / several sites** | `agent_run` with `outputSchema` (needs API key) | `firecrawl_search` + `firecrawl_scrape` | Exa / Firecrawl |
+| **Typed provider data (companies, filings, prices)** | `firecrawl_search` with `sources: ["alexandria"]` → `alexandria_library_search` (read the contract, free) → `alexandria_library_read` (execute, billed) | `firecrawl_search` + `firecrawl_scrape` | Firecrawl |
 | **Search code examples / GitHub issues / dev docs** | `firecrawl_developer_search` | `web_search_advanced_exa` with `includeDomains: ["github.com"]` (opt-in) | Firecrawl / Exa |
 | **AI-powered Q&A** | `perplexity_ask` | `perplexity_search` | Perplexity |
-| **Deep research** | `perplexity_research` | `firecrawl_agent` | Perplexity / Firecrawl |
+| **Deep research** | `perplexity_research` | `agent_run` | Perplexity / Exa |
 | **Reasoning/analysis** | `perplexity_reason` | — | Perplexity |
 | **Search images** | `search_images` (`return_url: true`) | Pexels REST `/v1/search` → Unsplash REST `/search/photos` | Jina / Pexels / Unsplash |
 | **Search videos** | Pexels REST `/v1/videos/search` | Pexels REST `/v1/videos/popular` | Pexels |
@@ -68,11 +69,10 @@ Pick the right tool by what you need to do:
 | **Rerank results** | `sort_by_relevance` | — | Jina |
 | **Extract figures/tables/equations from a PDF** | `extract_pdf` | — | Jina |
 | **Browser automation** | `firecrawl_interact` | `firecrawl_scrape` with `actions` | Firecrawl |
-| **Autonomous research** | `firecrawl_agent` | `perplexity_research` | Firecrawl / Perplexity |
 | **Monitor page changes** | `firecrawl_monitor_create` | — | Firecrawl |
 | **Parse local files (PDF/DOCX/XLSX)** | `firecrawl_parse` | `read_url` for a PDF at a URL | Firecrawl / Jina |
 | **Search academic papers** | `search_arxiv` (Jina) | `firecrawl_research_search_papers` | Jina / Firecrawl |
-| **Multi-step research with structured output** | `agent_run` (Exa, needs API key) | `firecrawl_agent` | Exa / Firecrawl |
+| **Multi-step research with structured output** | `agent_run` (Exa, needs API key) | `firecrawl_search` + `firecrawl_scrape` | Exa / Firecrawl |
 | **Check Firecrawl credits** | `firecrawl_credit_usage` | — | Firecrawl |
 | **Fetch page via Exa** | `web_fetch_exa` | `read_url` | Exa / Jina |
 
@@ -80,8 +80,8 @@ Pick the right tool by what you need to do:
 
 | Service | Tools | Strengths |
 |---------|-------|-----------|
-| **Firecrawl** | 34 | JS rendering, site crawling, structured extraction, live-page interaction, file parsing, change monitors, research/developer search, autonomous agent |
-| **Jina** | 12 | Fast page reading with batch (up to 5 URLs) and question mode, web/academic/image search, reranking, deduplication, PDF extraction |
+| **Firecrawl** | 41 | JS rendering, site crawling, batch jobs, live-page interaction, file parsing, change monitors, research/developer search, data providers |
+| **Jina** | 14 | Fast page reading with batch (up to 5 URLs) and question mode, web/academic/image search, reranking, deduplication, PDF extraction, closed-question decisions |
 | **Perplexity** | 5 | AI-synthesized answers, deep research, reasoning with citations (`messages` input), page fetching (`perplexity_context`) |
 | **Exa** | 3 default (+1 opt-in) | Semantic search, page fetching, advanced filters, Exa Agent (`agent_run`) |
 | **Context7** | 2 | Up-to-date framework/library documentation |
@@ -104,27 +104,16 @@ Input: { "url": "<best_url_from_step_1>" }
 
 ### Extract structured data from a product page
 
-`firecrawl_scrape` has no `json` format; a schema-bound result comes from the research agent constrained to the URL (poll `firecrawl_agent_status` with the returned job ID until `completed`):
+`firecrawl_scrape` has no `json` format. Scrape markdown and fill your fields from it, or extract by CSS selector (result in `parsed`):
 
 ```
-Tool: firecrawl_agent
+Tool: firecrawl_scrape
 Input: {
-  "prompt": "Extract product name, price, and description",
-  "urls": ["https://example.com/products/item-1"],
-  "strictConstrainToURLs": true,
-  "schema": {
-    "type": "object",
-    "properties": {
-      "name": { "type": "string" },
-      "price": { "type": "number" },
-      "description": { "type": "string" }
-    }
-  },
-  "maxCredits": 100
+  "url": "https://example.com/products/item-1",
+  "formats": ["markdown", "parse"],
+  "parseOptions": { "rules": { "name": "h1", "price": ".price", "image": "img.product@src" } }
 }
 ```
-
-For a few values, `firecrawl_scrape` with `formats: ["markdown"]` (or `["query"]` + `queryOptions.prompt`) is cheaper than an agent run.
 
 ### Read only the relevant passages of several pages
 
@@ -147,9 +136,9 @@ curl -s -H "Authorization: ${PEXELS_API_KEY}" \
 
 For complete tool parameters and advanced usage, see the service-specific references:
 
-- `references/firecrawl-tools.md` — 34 tools: scrape, search, crawl, map, parse, agent, interact, monitors, research, developer and government search, Alexandria, people/company/jobs, credit usage
+- `references/firecrawl-tools.md` — 41 tools: scrape, search, crawl, map, parse, batch, interact, monitors, research, developer and government search, Alexandria, people/company/jobs/shopping, credit usage
 - `references/exa-tools.md` — 3 default tools (web_search, web_fetch, `agent_run` with a key) + opt-in advanced search
 - `references/perplexity-tools.md` — 5 tools: search, ask, research, reason (`messages` input), context (fetch known URLs)
-- `references/jina-tools.md` — 12 tools: read, search, images, screenshot, rerank, deduplicate, PDF, utility
+- `references/jina-tools.md` — 14 tools: read, search, images, screenshot, rerank, deduplicate, PDF, decisions, utility
 - `references/media-tools.md` — Pexels and Unsplash REST (curl), rate limits, Unsplash API checklist
 - `references/context7-tools.md` — 2 tools: `resolve-library-id` (needs `query` + `libraryName`), `query-docs`

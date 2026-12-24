@@ -133,6 +133,8 @@ curl -s -X POST https://api.firecrawl.dev/v2/extract \
 
 ## Start Research Agent
 
+This endpoint is REST, SDK and CLI only: the Firecrawl MCP server has no agent tool since 3.47.0.
+
 `model` defaults to `spark-2` and every run executes on it (`spark-1-mini` / `spark-1-pro` are still accepted but deprecated and route to `spark-2`). Control depth with `effort` (`low`, `medium`, `high`) and spend with `maxCredits`.
 
 ```bash
