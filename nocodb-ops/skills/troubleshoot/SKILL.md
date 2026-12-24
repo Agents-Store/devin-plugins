@@ -24,7 +24,7 @@ Verify these are set correctly before debugging further:
 | `NOCODB_MCP_URL` | MCP | The full MCP endpoint URL — Cloud / licensed: `https://your-instance.com/mcp`; Community Edition: `https://your-instance.com/mcp/<ncId>` |
 | `NOCODB_MCP_TOKEN` | MCP | A valid MCP token (`xc-mcp-token` header; created with the MCP connection — see **setup**) |
 | `NOCODB_URL` | REST (optional) | Base instance URL (e.g., `https://your-instance.com`) |
-| `NOCODB_TOKEN` | REST (optional) | NocoDB API token (NocoDB → Team & Settings → API Tokens) |
+| `NOCODB_TOKEN` | REST (optional) | NocoDB API token (NocoDB → Account Settings → API Tokens) |
 | `NOCODB_VERBOSE` | Official script | Optional — set to `1` to see resolved IDs from `nocodb.sh` |
 
 ## Quick Diagnostics
@@ -32,7 +32,7 @@ Verify these are set correctly before debugging further:
 Run these checks first to isolate the problem:
 
 1. **Test MCP connection** -- call `mcp__plugin_nocodb-ops_nocodb__getTablesList` with no parameters. If it returns tables, the connection is healthy.
-2. **Test authentication** -- a 401 response from MCP means `NOCODB_MCP_TOKEN` is wrong, **revoked**, or the connection was restricted (its Tools & Permissions allowlist). On NocoDB Cloud a password change with *Also disconnect apps* deletes the account's API and MCP tokens and disconnects signed-in apps (2026.11.0) — recreate or re-open the connection where it was created (see **setup**). A 401 from the REST API means `NOCODB_TOKEN` is invalid (regenerate in NocoDB → Team & Settings → API Tokens).
+2. **Test authentication** -- a 401 response from MCP means `NOCODB_MCP_TOKEN` is wrong, **revoked**, or the connection was restricted (its Tools & Permissions allowlist). On NocoDB Cloud a password change with *Also disconnect apps* deletes the account's API and MCP tokens and disconnects signed-in apps (2026.11.0) — recreate or re-open the connection where it was created (see **setup**). A 401 from the REST API means `NOCODB_TOKEN` is invalid (regenerate in NocoDB → Account Settings → API Tokens).
 3. **Ask the server who you are** -- `whoami` names the user, the pinned base and the permissions of the credential (Cloud / licensed). A 403 is usually the intersection of that grant with the user's role, not a bug.
 4. **Check the edition** -- `whoami` or `upsertRecords` in the tool list means Cloud / licensed; if they are absent the server is Community Edition and offers the record tools only (`aggregate_single`, no `aggregate`). View, filter and sort management through MCP exists only on Cloud / licensed (see **nocodb-dev**).
 
@@ -50,7 +50,7 @@ Run these checks first to isolate the problem:
 
 | Code | Meaning | Fix |
 |------|---------|-----|
-| 401 Unauthorized | Token is invalid, revoked, restricted, or missing | Recreate the MCP connection / token and update `NOCODB_MCP_TOKEN` (REST: regenerate the API token under Team & Settings → API Tokens and update `NOCODB_TOKEN`) |
+| 401 Unauthorized | Token is invalid, revoked, restricted, or missing | Recreate the MCP connection / token and update `NOCODB_MCP_TOKEN` (REST: regenerate the API token under Account Settings → API Tokens and update `NOCODB_TOKEN`) |
 | 403 Forbidden | Token lacks permission for this resource | Share the base or table with the token's user account |
 | 403 on write operations | The credential or its user has read-only access | Use a connection with edit access or adjust the user's role |
 | Token format error | Wrong token type passed | Use the MCP token for MCP and the API token for REST; do not pass a JWT session token |

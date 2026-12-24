@@ -42,7 +42,7 @@ NocoDB supports nine view types. Understanding them helps when discussing data w
 | **Map** | Records plotted on a map from a geographic field | Locations, field service, stores |
 | **List** | Hierarchy across linked tables | Parent / child overviews (customers and their orders) |
 
-This plugin **reads** views (`getTableSchema` lists them; `queryRecords` and `countRecords` accept a `viewId` so the view's own filters, sorts and field visibility apply). It does not create or change them. When a user asks for a kanban board, calendar or any other view, explain what the view does and point to the NocoDB web interface, or to the **nocodb-dev** plugin (`view-management`) -- on Cloud / licensed servers its MCP tools `createView`, `createFilter` and `addSort` (via `listTools` / `callTool`) build views, and on Community Edition the REST recipes do.
+This plugin **reads** views (`getTableSchema` lists them; `queryRecords` and `countRecords` accept a `viewId` so the view's own filters, sorts and field visibility apply). It does not create or change them. When a user asks for a kanban board, calendar or any other view, explain what the view does and point to the NocoDB web interface, or to the **nocodb-dev** plugin (`view-management`) -- on Cloud / licensed servers its MCP tools `createView`, `createFilter` and `addSort` (listed on `/mcp`; through `listTools` / `callTool` on `/mcp-discovery`) build views, and on Community Edition the REST recipes do.
 
 ## Building Reports with Aggregate
 

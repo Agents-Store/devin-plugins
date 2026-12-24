@@ -30,7 +30,7 @@ npx skills add nocodb/agent-skills
 
 ```bash
 export NOCODB_URL="https://your-instance.example.com"   # required for self-hosted
-export NOCODB_TOKEN="your-api-token"                    # NocoDB → Team & Settings → API Tokens → Add New Token
+export NOCODB_TOKEN="your-api-token"                    # NocoDB → Account Settings → API Tokens → Add new token (shown once)
 ```
 
 A one-line wrapper keeps repeated calls short (paths are under `/api/v3`):
@@ -126,7 +126,7 @@ nocodb_api DELETE /data/$BASE_ID/$TABLE_ID/records '[{"id":31}]'
 |---------|-------|-----|
 | `nc` hangs or prints a netcat error | `nc` is netcat, not a NocoDB tool | Use `curl` (this skill) or `nocodb.sh` |
 | `NOCODB_TOKEN required` / empty `xc-token` header | Token env var missing | `export NOCODB_TOKEN=...` |
-| 401 Unauthorized | Token wrong or revoked | Regenerate in NocoDB → Team & Settings → API Tokens |
+| 401 Unauthorized | Token wrong or revoked | Create a new one in NocoDB → Account Settings → API Tokens |
 | 403 Forbidden | Token lacks permission for that base, or the plan lacks the API | Share the base with the token's user; check the plan list above |
 | `Could not resolve name "X"` (script) | Name not unique or wrong scope | Pass IDs instead of names; set `NOCODB_VERBOSE=1` |
 | Error on a date filter | Bare date in `where`, or `btw` on a date | `(Date,gte,exactDate,2026-06-01)~and(Date,lte,exactDate,2026-06-30)` |

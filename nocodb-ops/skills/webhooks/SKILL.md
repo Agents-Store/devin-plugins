@@ -79,7 +79,8 @@ Receiver rules:
 - Loop over `data.rows`; never read only `rows[0]`
 - Look the record up by its `Id` and skip what is already done — treat the receiver as one that may see the same change twice
 - Answer with a quick `2xx` and do slow work afterwards (hand long jobs to a background task runner)
-- Expect milliseconds in timestamps (`12:34:56.000+00:00`) on PostgreSQL and SQLite since 2026.10.1, and a receiver address on a private network to be refused (2026.10.0 hardening) -- give NocoDB a public HTTPS URL
+- Expect milliseconds in timestamps (`12:34:56.000+00:00`) on PostgreSQL and SQLite since 2026.10.1, and a receiver address on a private network to be refused (2026.10.0 hardening) -- give NocoDB a public HTTPS URL, or on self-hosted 2026.12.0+ ask the administrator to allow the range with `NC_SSRF_ALLOWED_CIDRS`
+- Since 2026.12.0 a webhook whose body is larger than 10 MB (`NC_WEBHOOK_MAX_BODY_SIZE`) is not sent, and self-hosted webhooks no longer go through `HTTP(S)_PROXY`
 - Log `type` and `id` while debugging
 
 ## Conditions

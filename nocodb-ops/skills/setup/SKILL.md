@@ -22,7 +22,7 @@ Before running verification, confirm these environment variables are set:
 | `NOCODB_MCP_URL` | Yes (MCP) | Full MCP endpoint URL. NocoDB Cloud and licensed self-hosted: `https://<host>/mcp` (Cloud: `https://app.nocodb.com/mcp`). Community Edition: the per-endpoint URL `https://<host>/mcp/<ncId>` shown in the base's MCP settings. |
 | `NOCODB_MCP_TOKEN` | Yes (MCP) | MCP token, sent as the `xc-mcp-token` header (still accepted; NocoDB's newer primary header is `x-api-key`). Create it where the MCP connection is created -- see "MCP connection options". |
 | `NOCODB_URL` | No (REST) | Base instance URL without a trailing slash, e.g. `https://<host>` (`https://app.nocodb.com` on NocoDB Cloud). Used by the `curl` recipes. |
-| `NOCODB_TOKEN` | No (REST) | NocoDB API token, sent as the `xc-token` header. Create it under **Team & Settings → API Tokens → Add New Token**. |
+| `NOCODB_TOKEN` | No (REST) | NocoDB API token, sent as the `xc-token` header. Create it under **Account Settings → API Tokens → Add new token** and copy it then -- it is shown only once (2026.12.0 stores API tokens hashed). |
 | `NOCODB_VERBOSE` | No | Set to `1` to print resolved IDs from the optional official `nocodb.sh` script. |
 
 Legacy alias: `NOCODB_API_TOKEN` is the former name of `NOCODB_TOKEN`. Wrappers may keep reading it as an alias (`export NOCODB_TOKEN="${NOCODB_TOKEN:-$NOCODB_API_TOKEN}"`); the official `nocodb.sh` reads only `NOCODB_TOKEN`, and every recipe in this plugin uses `NOCODB_TOKEN`.
@@ -35,7 +35,7 @@ The plugin's `.mcp.json` uses `${NOCODB_MCP_URL}` and `${NOCODB_MCP_TOKEN}` (via
 
 | Option | How |
 |--------|-----|
-| MCP token | Cloud / licensed: Account Settings → **MCP** tab → New connection (choose Access and Tools & Permissions). Community Edition: Overview → Settings → Model Context Protocol → New MCP Endpoint. Put the token in `NOCODB_MCP_TOKEN`. |
+| MCP token | Cloud / licensed: Account Settings → **MCP Server** → Manual connections → New Connection (choose Access and Tools & Permissions). Community Edition: Overview → Settings → Model Context Protocol → New MCP Endpoint. Put the token in `NOCODB_MCP_TOKEN`. |
 | OAuth | Cloud: connect to `https://app.nocodb.com/mcp` without a token. Self-hosted: `https://<host>/mcp`. |
 
 Also confirm:
@@ -101,10 +101,17 @@ Look at the tool list the server gave this session (or call `whoami`).
 | "Tool not found" for `mcp__plugin_nocodb-ops_nocodb__<tool>` | The plugin's MCP server did not start (missing `NOCODB_MCP_URL` / `NOCODB_MCP_TOKEN`), or the instance does not offer the tool (Community Edition, or the connection's Tools & Permissions leave it out) | Confirm both variables are set in the shell that launched Claude Code, then restart the session. On a `/mcp-discovery` URL, reach `upsertRecords`, `importCsv`, `listTrash` and the like with `listTools(category)` then `callTool` |
 | `listTools` missing | Normal on `/mcp` (every tool is listed) and on Community Edition | Call the listed tools directly; Community Edition has the record tools only |
 
+## Server Version and Security
+
+NocoDB 2026.12.0 (2026-12-18) is a security release that follows an incident on NocoDB Cloud.
+
+- **Self-hosted:** ask the administrator to upgrade. The upgrade converts API tokens to hashed form; during a rolling upgrade API calls can fail for a few seconds.
+- **Cloud:** consider rotating the passwords and credentials of external databases and services that are stored in NocoDB.
+
 ## What This Skill Does NOT Cover
 
 - **Installing or configuring the MCP server** -- that is an admin task handled during provisioning.
-- **Creating tokens** -- the MCP token is created with the MCP connection (Account Settings → MCP tab on Cloud / licensed; the base's MCP settings on Community Edition); the API token under Team & Settings → API Tokens.
+- **Creating tokens** -- the MCP token is created with the MCP connection (Account Settings → MCP Server → Manual connections on Cloud / licensed; the base's MCP settings on Community Edition); the API token under Account Settings → API Tokens.
 - **Database or base creation** -- create bases through the NocoDB web interface first.
 
 ## After Verification

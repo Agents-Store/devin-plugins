@@ -21,6 +21,8 @@ All tools use the `mcp__plugin_nocodb-ops_nocodb__` prefix (the server is declar
 | **Community Edition** | The record tools only -- `getBaseInfo`, `getTablesList`, `getTableSchema`, `queryRecords`, `getRecord`, `countRecords`, `readAttachment`, `aggregate_single`, `createRecords`, `updateRecords`, `linkRecords`, `unlinkRecords`, `deleteRecords`. No `listTools`, no hidden tools, no `aggregate`. The connection is created per base. |
 | **Cloud / licensed self-hosted** | The same tools plus many more (more than 200 since 2026.10). The `/mcp` endpoint **lists every tool** the connection allows, so each one is called by its own name -- there is no `listTools` / `callTool` on it. `aggregate` replaces `aggregate_single`. |
 
+A Cloud / licensed connection also grants each tool category a level (none, read, read and write, or read, write and delete; a new connection starts at the last one), and tools that delete at large scale or run something (`deleteRecordsByCondition`, `runButtonField`, `testHook`, `executeWorkflow`, `deleteBase` and others) are **opt-in**: off until the connection's owner switches them on.
+
 Rule of thumb: call the tool you need directly; if it is not in the tool list, the instance, plan or connection does not offer it (an allowlist in the connection's Tools & Permissions hides tools too).
 
 **The `/mcp-discovery` endpoint.** Clients that accept at most 100 tools (Devin Desktop / Windsurf, GitHub Copilot, AntiGravity) are pointed at `https://<host>/mcp-discovery` instead. There the schema, automation and configuration write tools are unlisted, and `listTools(category)` then `callTool(name, arguments)` reach them. If this plugin's `NOCODB_MCP_URL` ends in `/mcp-discovery`, use that two-step form for any tool that is not in the list; on `/mcp` skip it.
@@ -63,8 +65,10 @@ Create, change, or remove data. **Every record-array tool takes at most 100 reco
 |------|---------|---------------|
 | `createRecords` | Add new records (up to 100 per call) | `tableId`, `records[{fields:{}}]` |
 | `updateRecords` | Change existing records (send only changed fields; up to 100 per call). A link field is **replaced**, not appended to -- pass the complete list, `[]` to clear | `tableId`, `records[{id, fields:{}}]` |
-| `deleteRecords` | Remove records (up to 100 per call) | `tableId`, `records[{id}]` |
+| `deleteRecords` | Remove records (up to 100 per call; more than 10 may ask the user to confirm) | `tableId`, `records[{id}]` |
 | `linkRecords` / `unlinkRecords` | Add or remove individual links without restating the set (up to 100 records, 100 links per record) | `tableId`, `fieldId`, `records[{id, links:[{id}]}]` |
+
+**Delete confirmation (2026.12.0).** A `deleteRecords` call with more than 10 records asks the user to confirm inside the AI app; a declined question answers `deleted: false` and removes nothing. An app that cannot show the question runs the delete **without asking**, so always confirm with the user yourself first.
 
 ## More Record Tools (Cloud / licensed)
 
@@ -105,7 +109,7 @@ Run calculations across your data.
 
 | Tool | Purpose | Key Parameters |
 |------|---------|---------------|
-| `readAttachment` | Read files attached to a record | `files[]` (the attachment objects from `getRecord` / `queryRecords`) |
+| `readAttachment` | Read files attached to a record | `files[]` (the attachment objects from `getRecord` / `queryRecords`; since 2026.12.0 at most 10 per call, and the text files in one call share a 20 MB limit) |
 
 ---
 

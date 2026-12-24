@@ -2,7 +2,7 @@
 
 Recipes on the Meta API v3 for **reading** views and their saved filters and sorts. The view APIs are available on cloud-hosted Enterprise and licensed self-hosted deployments (Business plan and above); filter and sort reads work on every plan. The `nocodb_api METHOD /path ['body']` wrapper is defined in `../SKILL.md`.
 
-Creating and changing views (all nine types), their filters, sorts and field lists is the job of the **nocodb-dev** plugin (`view-management`), on MCP (`createView`, `createFilter`, `addSort`, ... via `listTools` / `callTool`) or REST.
+Creating and changing views (all nine types), their filters, sorts and field lists is the job of the **nocodb-dev** plugin (`view-management`), on MCP (`createView`, `createFilter`, `addSort`, ...; through `listTools` / `callTool` only on the `/mcp-discovery` endpoint) or REST.
 
 ## Views
 

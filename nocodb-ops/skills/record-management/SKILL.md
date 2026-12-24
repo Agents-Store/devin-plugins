@@ -204,6 +204,7 @@ records: [
 - Query the records first to verify you are deleting the right ones.
 - Maximum **100 records per call**.
 - For large deletions, fetch matching record IDs with `queryRecords`, review them, then pass them to `deleteRecords` in batches of 100 or fewer.
+- Since 2026.12.0 NocoDB itself asks the user to confirm a call with more than 10 records; `deleted: false` means the user declined, so do not retry. An AI app that cannot show the question deletes without asking -- your own confirmation is still required.
 
 **Can a delete be undone?** It depends on where the table lives:
 
