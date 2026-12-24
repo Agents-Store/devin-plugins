@@ -57,7 +57,7 @@ N8N_BASE="${N8N_API_URL%/}"; N8N_BASE="${N8N_BASE%/api/v1}"
   4. Or switch to OAuth: `claude mcp add --transport http n8n-native-mcp https://<n8n-host>/mcp-server/http`, then `/mcp`
 
 **A tool answers for some workflows but refuses others**
-- Cause: instance-level MCP is per workflow — a workflow must be **Available in MCP**, and only published workflows with a webhook, form, schedule or chat trigger are eligible. `search_workflows` is the exception: it shows previews of every workflow the user can see.
+- Cause: instance-level MCP is per workflow — a workflow must be **Available in MCP**. `search_workflows` is the exception: it shows previews of every workflow the user can see. `execute_workflow` also needs a trigger it can start (Webhook, Form, Chat, Schedule, from n8n 3.6 "When Executed by Another Workflow", in `manual` mode also Manual Trigger) and, in `production` mode, a published version.
 - Fix: enable the workflow (workflow menu → Settings → Available in MCP, or Settings → Instance-level MCP → Workflows enabled, named "Workflows exposed" before n8n 2.42). Agents are exposed the same way (**Agents exposed**).
 
 **`NOT_CONFIGURED` from `n8n_test_workflow`, `n8n_manage_agents`, `n8n_explore_node_resources` or `n8n_workflow_versions` (`source: "native"`)**
@@ -137,6 +137,8 @@ See the `n8n-expression-syntax` skill for detailed expression guidance.
 ### Node Type Version Mismatch
 
 `typeVersion 2.3 exceeds maximum supported version 2.2` for a Webhook node (or 2.8 and 2.7 for Form Trigger) on an n8n 3.5 instance means n8n-mcp is older than 2.107.0: upgrade n8n-mcp and leave the node version as it is.
+
+The same error on n8n 3.6 for a MySQL (2.7 over 2.6), Nextcloud (1.2 over 1.1) or Wait (1.3 over 1.2) node is a gap in n8n-mcp 2.107.0, whose node database predates these versions (3.5.8 also has Wait 1.3). Keep the node version and do not apply the autofix `typeVersion` correction: it lowers the version, and MySQL 2.7 configures update and upsert columns differently from 2.6.
 
 When a workflow references a node version that does not exist:
 - Use `n8n_autofix_workflow` with typeversion correction

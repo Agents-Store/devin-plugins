@@ -37,7 +37,7 @@ Third-party MCP server by czlonkowski. Optimized for workflow **development**.
 
 > `npx n8n-mcp` always pulls the latest release. For a reproducible setup pin it: `npx n8n-mcp@<version>` (find the current one with `npm view n8n-mcp version`).
 >
-> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them. An n8n 3.5 instance needs n8n-mcp 2.107.0 or newer: older releases reject its default Webhook 2.3 and Form Trigger 2.8 node versions.
+> **Match the release to your n8n line.** From n8n-mcp 2.106.0 the node database and API checks target n8n 3.x. For an n8n 2.x instance pin `npx n8n-mcp@2.105` (in `.mcp.json`: `"args": ["n8n-mcp@2.105"]`), otherwise nodes removed in 3.0 are reported as errors even though your instance still runs them. An n8n 3.5 instance needs n8n-mcp 2.107.0 or newer: older releases reject its default Webhook 2.3 and Form Trigger 2.8 node versions. No n8n-mcp release knows all of n8n 3.6 yet: 2.107.0 rejects MySQL 2.7, Nextcloud 1.2 and Wait 1.3 as too new (see **troubleshoot**).
 
 ### Native MCP (`n8n-native-mcp`)
 
@@ -71,7 +71,7 @@ Official MCP server built into n8n. Optimized for SDK-based workflow **creation*
 
 Agents are **Preview**.
 
-**Run a patched release.** n8n's security advisories of 2026-12-10 include two of high severity: a member who can create and run workflows could execute code on the host, and a member who can create or share credentials could run script in another user's browser. Upgrade to **3.5.6** or newer, or **2.50.9** on the 2.x line.
+**Run a patched release.** n8n's security advisories of 2026-12-10 include two of high severity: a member who can create and run workflows could execute code on the host, and a member who can create or share credentials could run script in another user's browser. Upgrade to **3.5.6** or newer on the 3.5 line, **3.6.1** or newer on 3.6 (3.6.0 is affected), or **2.50.9** or newer on 2.x.
 
 ---
 
@@ -96,7 +96,7 @@ Optional extras: `N8N_CF_CLIENT_ID` / `N8N_CF_CLIENT_SECRET` (Cloudflare Access 
 | `N8N_NATIVE_MCP_URL` | Full MCP endpoint URL (e.g., `https://your-n8n.example.com/mcp-server/http`) | n8n UI: Settings → Instance-level MCP → Connect → **Server URL** |
 | `N8N_MCP_TOKEN` | MCP access token (sent as a `Bearer` header) — the same kind of value as `N8N_MCP_ACCESS_TOKEN` | n8n UI: Settings → Instance-level MCP → Connect → **API key** tab |
 
-MCP access must be enabled first: **Settings → Instance-level MCP → Enable MCP access** (instance owner or admin). Each workflow you want the client to run or edit must also be switched on (**Available in MCP**, only for published workflows with a webhook, form, schedule or chat trigger) — see the **n8n-native-mcp** skill.
+MCP access must be enabled first: **Settings → Instance-level MCP → Enable MCP access** (instance owner or admin). Each workflow you want the client to run or edit must also be switched on (**Available in MCP**); running it also needs a supported trigger, and in production mode a published version — see the **n8n-native-mcp** skill.
 
 ### Setting Environment Variables
 
@@ -376,7 +376,7 @@ For common connection issues:
 | "npx n8n-mcp not found" or an engine error | Package not available, or Node.js older than the patched version n8n-mcp requires | Run `npx n8n-mcp` manually to verify install; update Node.js to 22.23.4+, 24.22.1+ or 26.12.1+ |
 | External tools timeout | n8n instance unreachable | Check network, firewall, VPN |
 | Native MCP 404 | MCP not enabled in n8n | Settings → Instance-level MCP → Enable MCP access (owner or admin) |
-| Native tool refused on a workflow | Workflow not "Available in MCP" or not published with an eligible trigger | Enable it for that workflow (see **n8n-native-mcp**) |
+| Native tool refused on a workflow | Workflow not "Available in MCP"; for `execute_workflow` also no supported trigger or no published version | Enable it for that workflow (see **n8n-native-mcp**) |
 | External `NOT_CONFIGURED` | `N8N_MCP_ACCESS_TOKEN` missing | Set the token (Connect → API key) or skip the token-gated tools |
 | "ECONNREFUSED" on localhost | Wrong port | Default n8n port is 5678; verify with `N8N_API_URL=http://localhost:5678` |
 | Partial tool failures | API key lacks permissions | Create a new API key with full permissions |

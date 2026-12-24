@@ -51,7 +51,7 @@ Nothing works until the instance allows it. Tell the user when a call is refused
 
 1. **Enable MCP on the instance** — **Settings > Instance-level MCP > Enable MCP access** (instance owner or admin). Self-hosted: `N8N_DISABLED_MODULES=mcp` removes the feature entirely.
 2. **Connect the client** — **Settings > Instance-level MCP > Connect**, then pick the **OAuth (recommended)** tab or the **API key** tab (a personal access token tied to the user). The server URL ends in `/mcp-server/http`.
-3. **Expose each workflow** — a workflow must have **Available in MCP** switched on (workflow menu > Settings, the "Workflows enabled" page, or per project/folder from 2.24). Only published workflows with a webhook, form, schedule or chat trigger are eligible. The one exception is `search_workflows`, which returns **previews** of every workflow the user can see. Newly created workflows can be exposed automatically (**Auto-expose new workflows**, rolling out from 2.36, off by default).
+3. **Expose each workflow** — a workflow must have **Available in MCP** switched on (workflow menu > Settings, the "Workflows enabled" page, or per project/folder from 2.24). Any workflow that is not archived can be switched on, published or not. To **run** one with `execute_workflow` it needs a Webhook, Form, Chat, Schedule or (n8n 3.6+) "When Executed by Another Workflow" trigger (`manual` mode also takes a Manual Trigger), and `production` mode needs a published version. The one exception to the switch is `search_workflows`, which returns **previews** of every workflow the user can see. Newly created workflows can be exposed automatically (**Auto-expose new workflows**, rolling out from 2.36, off by default).
 4. **Agents** are exposed the same way (**Agents exposed**); the agent tools only operate on agents with `availableInMCP: true`.
 
 Which tools work on which workflows: the builder and edit tools work on unpublished workflows; `execute_workflow` with `executionMode: "production"` runs the **published** version, `"manual"` runs the current draft.
@@ -149,7 +149,7 @@ Schema-level only. For connections, required inputs, triggers and credentials us
 
 #### `validate_workflow`
 
-Validate SDK code (`code`, max 300000 characters) before creating or updating. Returns errors with line numbers and descriptions; fix and re-validate until clean.
+Validate SDK code (`code`, max 300000 characters by default; n8n 3.6+ instances can change the limit with `N8N_MCP_MAX_WORKFLOW_CODE_LENGTH`) before creating or updating. Returns errors with line numbers and descriptions; fix and re-validate until clean.
 
 #### `explore_node_resources`
 
@@ -167,7 +167,7 @@ Find a credential ID. Filters: `query` (name), `type` (partial, for example `sla
 
 #### `create_workflow_from_code`
 
-- `code` (required) — validated SDK code, max 300000 characters
+- `code` (required) — validated SDK code, max 300000 characters by default (see `validate_workflow`)
 - `versionName` (1-80 characters) — the schema says to **always provide it**; it names the first entry in the version history
 - `versionDescription` (max 1000), `skillsUsed` (optional, IDs of the skills used)
 - `name`, `description` (shortened to 255 characters)
@@ -197,6 +197,7 @@ Operation `type` values:
 |------|------------|
 | Nodes | `addNode`, `removeNode`, `renameNode`, `setNodePosition`, `setNodeDisabled`, `setNodeSettings`, `setNodeNotes` (3.5+: `nodeName`, `notes`, `""` clears it; `notesInFlow` shows it under the node) |
 | Parameters | `updateNodeParameters` (`parameters`, `replace`), `setNodeParameter` (`nodeName`, RFC 6901 `path`, `value`) |
+| Pinned data (3.6+) | `setNodePinData` (`nodeName`, `items`; saved with the workflow, replaces that node's pin), `removeNodePinData` (`nodeName`) |
 | Credentials | `setNodeCredential` (`nodeName`, `credentialKey`, `credentialId`, `credentialName`) |
 | Connections | `addConnection`, `removeConnection` (`source`, `target`, `sourceIndex`, `targetIndex`, `connectionType`, default `main`) |
 | Workflow | `setWorkflowMetadata` (`name`, `description`), `setWorkflowSettings` (including `errorWorkflow`, `executionTimeout`, `callerPolicy`), `addTags`, `removeTags` |
@@ -249,10 +250,11 @@ In n8n 2.x "activate" became **publish**: the workflow body is a *draft*; what r
 Starts an execution and returns the `executionId` at once (`status: "started"` or `"error"`); it does **not** wait for the result. Read the outcome with `get_workflow_execution`.
 
 - `workflowId`, `executionMode` — **both required**. `"manual"` tests the current draft, including against live external services; `"production"` runs the published version as a live execution.
-- `inputs` — trigger payload, **required for webhook, chat and form triggers and omitted for schedule and manual triggers**. One of:
+- `inputs` — trigger payload, **required for webhook, chat, form and (n8n 3.6+) "When Executed by Another Workflow" triggers, and omitted for schedule and manual triggers**. One of:
   - chat: `{ "chatInput": "Summarize today's tasks" }`
   - form: `{ "formData": { "field1": "value1" } }`
   - webhook: `{ "webhookData": { "method": "POST", "query": {}, "body": { }, "headers": { } } }`
+  - sub-workflow (3.6+): `{ "workflowInputs": { "customerId": "42" } }` — the trigger's declared fields, `{}` when it declares none
 - `triggerNodeName` — required when `inputs` is given; otherwise the workflow needs exactly one trigger that takes no input
 
 ```
@@ -356,7 +358,7 @@ get_agent_builder_reference → discover_agent_assets → create_agent
 | **Credentials** | `list_credentials` (read-only), `explore_node_resources` | Full CRUD, schema discovery, usage scan |
 | **Versions** | History, diff, restore (n8n's own) | `n8n_workflow_versions` (local snapshots, or `source: "native"`) |
 | **Data tables** | Rows, tables and columns | `n8n_manage_datatable` |
-| **Agents** | 15 tools | `n8n_manage_agents` |
+| **Agents** | 18 tools | `n8n_manage_agents` |
 | **Templates, security audit** | Not available | Templates, `n8n_audit_instance`, `n8n_autofix_workflow` |
 | **Execution** | `execute_workflow`, `test_workflow` | `n8n_test_workflow` (HTTP trigger, or via the instance MCP), `n8n_executions` |
 
@@ -438,4 +440,4 @@ For unary operators (`empty`, `notEmpty`, `true`, `false`), add `singleValue: tr
 
 - Read `validate_workflow` errors carefully — they include line numbers. Common causes: wrong import path, missing discriminator in the node config, incorrect parameter name.
 - If stuck, call `get_workflow_sdk_reference(section: "rules")` and re-run `get_node_types` — you may need different discriminators.
-- A refused call on a workflow that exists usually means its **Available in MCP** switch is off (or the workflow is not published with an eligible trigger); ask the user to fix that rather than working around it.
+- A refused call on a workflow that exists usually means its **Available in MCP** switch is off (for `execute_workflow`, also: no trigger it can start, or no published version in `production` mode); ask the user to fix that rather than working around it.
