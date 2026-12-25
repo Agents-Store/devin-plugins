@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "id": "dq-python-sql-string-build",
+      "languages": [
+        "python"
+      ],
+      "severity": "ERROR",
+      "message": "A SQL statement is built with %, .format or an f-string before execute(): use a parameterised query.",
+      "metadata": {
+        "cwe": "CWE-89",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "pattern-either": [
+        {
+          "pattern": "$CUR.execute(\"...\" % $X, ...)"
+        },
+        {
+          "pattern": "$CUR.execute(\"...\".format(...), ...)"
+        },
+        {
+          "pattern": "$CUR.execute(f\"...{$X}...\", ...)"
+        }
+      ]
+    }
+  ]
+}

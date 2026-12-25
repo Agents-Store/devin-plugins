@@ -1,0 +1,98 @@
+id: parse-mode-html-js
+language: javascript
+severity: hint
+message: "verify: parse_mode HTML with text built from user-controlled fields and no escape call in the same expression."
+note: "No data flow is followed: only the same expression is read. A user name with an angle bracket makes Telegram answer 400 or lets the user inject markup."
+metadata:
+  rule: R4
+  oracle: tg-rule-parse-mode
+  confidence: low
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: template_string
+              regex: "\\$\\{[^}]*(ctx\\.(message|from|update|msg|callbackQuery|chat)|message\\.(text|caption|from)|from\\??\\.(first_name|last_name|username)|first_name|last_name|username)"
+            - kind: binary_expression
+              regex: "ctx\\.(message|from|update|msg|callbackQuery|chat)|message\\.(text|caption|from)|from\\??\\.(first_name|last_name|username)|first_name|last_name|username"
+    - any:
+        - has:
+            field: arguments
+            has:
+              kind: object
+              regex: "parse_?[mM]ode\\s*:\\s*['\"]HTML['\"]|ParseMode\\.HTML"
+        - has:
+            field: function
+            regex: "WithHTML"
+    - not:
+        regex: "(?i)escape|sanitize|he\\.encode"
+---
+id: parse-mode-html-ts
+language: typescript
+severity: hint
+message: "verify: parse_mode HTML with text built from user-controlled fields and no escape call in the same expression."
+note: "No data flow is followed: only the same expression is read. A user name with an angle bracket makes Telegram answer 400 or lets the user inject markup."
+metadata:
+  rule: R4
+  oracle: tg-rule-parse-mode
+  confidence: low
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: template_string
+              regex: "\\$\\{[^}]*(ctx\\.(message|from|update|msg|callbackQuery|chat)|message\\.(text|caption|from)|from\\??\\.(first_name|last_name|username)|first_name|last_name|username)"
+            - kind: binary_expression
+              regex: "ctx\\.(message|from|update|msg|callbackQuery|chat)|message\\.(text|caption|from)|from\\??\\.(first_name|last_name|username)|first_name|last_name|username"
+    - any:
+        - has:
+            field: arguments
+            has:
+              kind: object
+              regex: "parse_?[mM]ode\\s*:\\s*['\"]HTML['\"]|ParseMode\\.HTML"
+        - has:
+            field: function
+            regex: "WithHTML"
+    - not:
+        regex: "(?i)escape|sanitize|he\\.encode"
+---
+id: parse-mode-html-py
+language: python
+severity: hint
+message: "verify: parse_mode HTML with text built from user-controlled fields and no escape call in the same expression."
+note: "No data flow is followed: only the same expression is read. A user name with an angle bracket makes Telegram answer 400 or lets the user inject markup. html.escape or aiogram.utils.formatting avoids it."
+metadata:
+  rule: R4
+  oracle: tg-rule-parse-mode
+  confidence: low
+rule:
+  all:
+    - kind: call
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: string
+              has:
+                kind: interpolation
+                regex: "message\\.(text|caption|from_user)|from_user|effective_user|effective_message|update\\.message|callback\\.(from_user|data)|query\\.(from_user|data)|first_name|last_name|username|full_name"
+                stopBy: end
+            - kind: binary_operator
+              regex: "message\\.(text|caption|from_user)|from_user|effective_user|effective_message|update\\.message|callback\\.(from_user|data)|query\\.(from_user|data)|first_name|last_name|username|full_name"
+    - any:
+        - has:
+            field: arguments
+            has:
+              kind: keyword_argument
+              regex: "parse_mode\\s*=\\s*(['\"]HTML['\"]|ParseMode\\.HTML)"
+        - has:
+            field: function
+            regex: "reply_html|answer_html"
+    - not:
+        regex: "(?i)escape|sanitize|quote_html|formatting\\."

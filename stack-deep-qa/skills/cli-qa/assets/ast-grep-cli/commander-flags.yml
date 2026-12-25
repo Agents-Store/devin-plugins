@@ -1,0 +1,11 @@
+id: commander-flags
+language: javascript
+severity: hint
+message: "A flag declared with Commander: the first string literal holds its names, such as '-p, --port <number>'."
+# `.option('-p, --port <n>', ...)`, `.requiredOption(...)` and `new Option('--tls-cert <path>', ...)` (the form `addOption` takes). TypeScript sources need a copy of this rule with
+# `language: typescript`; a flag spelled by a variable is not matched.
+rule:
+  any:
+    - pattern: $PROGRAM.option($$$ARGS)
+    - pattern: $PROGRAM.requiredOption($$$ARGS)
+    - pattern: new Option($$$ARGS)

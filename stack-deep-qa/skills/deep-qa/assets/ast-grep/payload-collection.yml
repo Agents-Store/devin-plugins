@@ -1,0 +1,40 @@
+id: payload-collection
+language: typescript
+severity: hint
+message: "A Payload collection: its slug becomes the REST routes under /api/<slug>."
+# A Payload global or block has a slug and fields too, and no REST route of its own, so the object must be typed as a
+# collection (`: CollectionConfig`, `satisfies CollectionConfig`, `as CollectionConfig`) or sit in the `collections` list.
+rule:
+  pattern:
+    context: "({ slug: $SLUG })"
+    selector: pair
+  inside:
+    kind: object
+    all:
+      - has:
+          pattern:
+            context: "({ fields: $FIELDS })"
+            selector: pair
+      - any:
+          - inside:
+              kind: variable_declarator
+              has:
+                kind: type_annotation
+                regex: "\\bCollectionConfig\\b"
+          - inside:
+              kind: satisfies_expression
+              has:
+                kind: type_identifier
+                regex: "^CollectionConfig$"
+          - inside:
+              kind: as_expression
+              has:
+                kind: type_identifier
+                regex: "^CollectionConfig$"
+          - inside:
+              kind: array
+              inside:
+                kind: pair
+                has:
+                  field: key
+                  regex: "^collections$"

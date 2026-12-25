@@ -1,0 +1,12 @@
+[
+  {"query": "Show me an example deep QA run from start to finish", "should_trigger": true},
+  {"query": "What does a stack-deep-qa report look like?", "should_trigger": true},
+  {"query": "How do production approvals work in deep QA? Give me a walkthrough", "should_trigger": true},
+  {"query": "покажи пример прогона deep QA", "should_trigger": true},
+  {"query": "как выглядит отчёт deep QA на примере?", "should_trigger": true},
+  {"query": "Run deep QA on my project now", "should_trigger": false},
+  {"query": "Is this host in scope?", "should_trigger": false},
+  {"query": "Show me an example of a Playwright test", "should_trigger": false},
+  {"query": "Give me an example docker-compose file", "should_trigger": false},
+  {"query": "пример юнит-теста на pytest", "should_trigger": false}
+]

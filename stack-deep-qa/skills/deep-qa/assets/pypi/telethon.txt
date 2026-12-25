@@ -1,0 +1,13 @@
+# Telethon 1.46.0 and what it imports, for a container's Python 3.12 (a "site" install: wheels only, --no-deps, every wheel hash-locked).
+# Telethon declares pyaes and rsa; rsa needs pyasn1; python-socks is the SOCKS library telethon/network/connection/connection.py imports when a proxy is
+# set (the sdist was read: it prefers python_socks and falls back to PySocks, which is not pinned). pyaes has no wheel on PyPI, so it is not here: the
+# lock entry's `unpack` names its source archive by sha256 and provision.py copies the package folder without building it.
+# The wheel sha256 values are those of the files PyPI serves, recomputed from the downloads on 2026-12-14.
+telethon==1.46.0 \
+    --hash=sha256:c56e55e4a1f95fde556fe13459a542fc758e8ba501c0bf76f2fc5d8409fa81cb
+rsa==4.9.1 \
+    --hash=sha256:68635866661c6836b8d39430f97a996acbd61bfa49406748ea243539fe239762
+pyasn1==0.6.5 \
+    --hash=sha256:4017b0fce125096b8573b39c989fdb1a4b19cf761e683398184550fea0e66587
+python-socks==3.2.2 \
+    --hash=sha256:e0d464617bc24fb9511cf668ce67ea87efdcfec19d60ac149ad301065058f443

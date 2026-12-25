@@ -1,0 +1,35 @@
+{
+  "rules": [
+    {
+      "id": "dq-js-child-process-exec-concat",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "severity": "ERROR",
+      "message": "child_process.exec runs its string in a shell, and the string is built from a variable: use execFile with an argument array.",
+      "metadata": {
+        "cwe": "CWE-78",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "pattern-either": [
+        {
+          "pattern": "$CP.exec(\"...\" + $X, ...)"
+        },
+        {
+          "pattern": "$CP.exec($X + \"...\", ...)"
+        },
+        {
+          "pattern": "$CP.exec(`...${$X}...`, ...)"
+        },
+        {
+          "pattern": "exec(\"...\" + $X, ...)"
+        },
+        {
+          "pattern": "exec(`...${$X}...`, ...)"
+        }
+      ]
+    }
+  ]
+}

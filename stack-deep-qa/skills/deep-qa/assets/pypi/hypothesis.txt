@@ -1,0 +1,11 @@
+# Hypothesis 6.173.2 for a container's Python 3.12 (a "site" install: wheels only, --no-deps, every wheel hash-locked).
+# Hypothesis ships compiled wheels only (no pure-Python wheel), so each hash is a manylinux wheel of the two Linux architectures that provision.py
+# installs for: pip may choose the cp312 wheel or the cp311 abi3 wheel of an architecture, so both are listed. sortedcontainers is its one dependency
+# for Python 3.12 (exceptiongroup is only for older Pythons). The sha256 values are those of the files PyPI serves, recomputed from the downloads on 2026-12-14.
+hypothesis==6.173.2 \
+    --hash=sha256:158eadbf2415ce36ed52bb88204d75d366cc5bcda494b8cbe7f178ce53066780 \
+    --hash=sha256:8330ea612c68fd3df6fb942713ca4dbee8b7168d8dee2e6f7f1005b96ffe5fa6 \
+    --hash=sha256:7e609bed6399f32cc5f69c0dd040856a5d8747f427c496d6706f7fd7551501b9 \
+    --hash=sha256:ced5de32cfa133f9f8bf50bfb23ce043df65d050648e686b95693d1763f50e69
+sortedcontainers==2.4.0 \
+    --hash=sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0

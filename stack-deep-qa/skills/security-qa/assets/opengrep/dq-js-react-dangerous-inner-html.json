@@ -1,0 +1,26 @@
+{
+  "rules": [
+    {
+      "id": "dq-js-react-dangerous-inner-html",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "severity": "WARNING",
+      "message": "dangerouslySetInnerHTML is given a variable: HTML that input can reach becomes cross-site scripting. Render text, or sanitise the HTML first.",
+      "metadata": {
+        "cwe": "CWE-79",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "patterns": [
+        {
+          "pattern": "<$EL ... dangerouslySetInnerHTML={{__html: $X}} ... />"
+        },
+        {
+          "pattern-not": "<$EL ... dangerouslySetInnerHTML={{__html: \"...\"}} ... />"
+        }
+      ]
+    }
+  ]
+}

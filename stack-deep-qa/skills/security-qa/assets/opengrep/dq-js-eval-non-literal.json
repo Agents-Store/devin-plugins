@@ -1,0 +1,26 @@
+{
+  "rules": [
+    {
+      "id": "dq-js-eval-non-literal",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "severity": "WARNING",
+      "message": "eval runs a string as code. With anything but a literal, input can become code: parse the data instead.",
+      "metadata": {
+        "cwe": "CWE-95",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "patterns": [
+        {
+          "pattern": "eval($X)"
+        },
+        {
+          "pattern-not": "eval(\"...\")"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "deep-qa-pnpm-10",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned pnpm 10 of the deep-qa plugin (the package manager of an app whose pnpm-lock.yaml names pnpm 10); installed with npm ci and no install scripts.",
+  "dependencies": {
+    "pnpm": "10.34.10"
+  }
+}

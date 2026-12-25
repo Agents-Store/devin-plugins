@@ -1,0 +1,19 @@
+{
+  "rules": [
+    {
+      "id": "dq-js-jwt-verify-none",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "severity": "ERROR",
+      "message": "jwt.verify accepts the none algorithm: a token without a signature passes. List the signing algorithms the service uses.",
+      "metadata": {
+        "cwe": "CWE-347",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "pattern": "$JWT.verify($TOKEN, $KEY, {..., algorithms: [..., \"none\", ...], ...}, ...)"
+    }
+  ]
+}

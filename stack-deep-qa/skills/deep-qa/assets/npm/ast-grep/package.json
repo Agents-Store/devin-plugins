@@ -1,0 +1,9 @@
+{
+  "name": "deep-qa-ast-grep",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned ast-grep of the deep-qa plugin; installed with npm ci and no install scripts.",
+  "dependencies": {
+    "@ast-grep/cli": "0.51.3"
+  }
+}

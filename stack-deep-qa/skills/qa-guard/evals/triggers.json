@@ -1,0 +1,14 @@
+[
+  {"query": "Is staging.example.test in scope for an active scan?", "should_trigger": true},
+  {"query": "The guard returned ask for the checkout flow on production; record my approval: yes, go ahead", "should_trigger": true},
+  {"query": "Verify that the QA ledger of the last run was not tampered with", "should_trigger": true},
+  {"query": "Telegram said FLOOD_WAIT_120, back off the bot target", "should_trigger": true},
+  {"query": "можно ли сканировать этот хост по scope?", "should_trigger": true},
+  {"query": "Guard спросил про флоу оплаты на проде; запиши моё подтверждение: да, продолжай", "should_trigger": true},
+  {"query": "Add a new upstream target to my nginx config", "should_trigger": false},
+  {"query": "Explain OAuth scopes in our API", "should_trigger": false},
+  {"query": "What is a hash chain?", "should_trigger": false},
+  {"query": "Run the full deep QA pass on my app", "should_trigger": false},
+  {"query": "Show me an example of a deep QA report", "should_trigger": false},
+  {"query": "проверь права доступа пользователей в базе", "should_trigger": false}
+]

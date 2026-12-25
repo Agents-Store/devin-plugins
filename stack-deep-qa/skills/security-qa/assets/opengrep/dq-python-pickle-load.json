@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "dq-python-pickle-load",
+      "languages": [
+        "python"
+      ],
+      "severity": "WARNING",
+      "message": "pickle.load and pickle.loads run code that the data chooses: never unpickle data that does not come from a trusted writer.",
+      "metadata": {
+        "cwe": "CWE-502",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "pattern-either": [
+        {
+          "pattern": "pickle.load(...)"
+        },
+        {
+          "pattern": "pickle.loads(...)"
+        }
+      ]
+    }
+  ]
+}

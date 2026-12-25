@@ -1,0 +1,15 @@
+[
+  {"query": "Explore the UI of https://shop.example.test in a browser and list its forms", "should_trigger": true},
+  {"query": "Write Playwright flows for the checkout and login of my web app", "should_trigger": true},
+  {"query": "The Playwright spec for checkout fails with a locator timeout, heal it", "should_trigger": true},
+  {"query": "Test my web app in a browser, find broken pages and console errors", "should_trigger": true},
+  {"query": "Run the web flows and turn the failures into finding candidates", "should_trigger": true},
+  {"query": "протестируй веб-приложение в браузере, пройди сценарий оплаты", "should_trigger": true},
+  {"query": "напиши Playwright-тесты для регистрации и входа и запусти их", "should_trigger": true},
+  {"query": "Add a Vitest unit test for my React hook", "should_trigger": false},
+  {"query": "Scrape the prices from this website with Playwright", "should_trigger": false},
+  {"query": "Pentest the REST API of my service with Schemathesis", "should_trigger": false},
+  {"query": "How do I install Node.js on Ubuntu?", "should_trigger": false},
+  {"query": "Is staging.example.test in scope for an active scan?", "should_trigger": false},
+  {"query": "сделай скриншот главной страницы моего сайта для презентации", "should_trigger": false}
+]

@@ -1,0 +1,94 @@
+id: callback-length-js
+language: javascript
+severity: hint
+message: "verify: callback_data is built from several values; its length is the literal bytes plus the width of each id and may pass the 64-byte limit."
+note: "The limit is 64 bytes of UTF-8, not characters. The finding gives a formula, not an exact length: a Telegram id is up to 10 digits for a user and up to 14 characters for a supergroup."
+metadata:
+  rule: R6
+  oracle: tg-rule-callback-length
+  confidence: low
+rule:
+  any:
+    - all:
+        - kind: pair
+        - has:
+            field: key
+            regex: "^callback_data$"
+        - has:
+            field: value
+            any:
+              - kind: template_string
+                regex: "^`.*\\$\\{.*\\$\\{"
+              - kind: binary_expression
+                regex: "\\+.*\\+"
+    - any:
+        - pattern: $OBJ.callback($TEXT, $DATA)
+        - pattern: $OBJ.text($TEXT, $DATA)
+        - pattern: $OBJ.callbackButton($TEXT, $DATA)
+constraints:
+  DATA:
+    any:
+      - kind: template_string
+        regex: "^`.*\\$\\{.*\\$\\{"
+      - kind: binary_expression
+        regex: "\\+.*\\+"
+---
+id: callback-length-ts
+language: typescript
+severity: hint
+message: "verify: callback_data is built from several values; its length is the literal bytes plus the width of each id and may pass the 64-byte limit."
+note: "The limit is 64 bytes of UTF-8, not characters. The finding gives a formula, not an exact length: a Telegram id is up to 10 digits for a user and up to 14 characters for a supergroup."
+metadata:
+  rule: R6
+  oracle: tg-rule-callback-length
+  confidence: low
+rule:
+  any:
+    - all:
+        - kind: pair
+        - has:
+            field: key
+            regex: "^callback_data$"
+        - has:
+            field: value
+            any:
+              - kind: template_string
+                regex: "^`.*\\$\\{.*\\$\\{"
+              - kind: binary_expression
+                regex: "\\+.*\\+"
+    - any:
+        - pattern: $OBJ.callback($TEXT, $DATA)
+        - pattern: $OBJ.text($TEXT, $DATA)
+        - pattern: $OBJ.callbackButton($TEXT, $DATA)
+constraints:
+  DATA:
+    any:
+      - kind: template_string
+        regex: "^`.*\\$\\{.*\\$\\{"
+      - kind: binary_expression
+        regex: "\\+.*\\+"
+---
+id: callback-length-py
+language: python
+severity: hint
+message: "verify: callback_data is built from several values; its length is the literal bytes plus the width of each id and may pass the 64-byte limit."
+note: "The limit is 64 bytes of UTF-8, not characters. The finding gives a formula, not an exact length: a Telegram id is up to 10 digits for a user and up to 14 characters for a supergroup."
+metadata:
+  rule: R6
+  oracle: tg-rule-callback-length
+  confidence: low
+rule:
+  all:
+    - kind: keyword_argument
+    - has:
+        field: name
+        regex: "^callback_data$"
+    - has:
+        field: value
+        any:
+          - kind: string
+            regex: "(?s)^[fF].*\\{.*\\}.*\\{.*\\}"
+          - kind: binary_operator
+            regex: "%\\s*\\("
+          - kind: call
+            regex: "\\.format\\(.*,|\\.join\\("

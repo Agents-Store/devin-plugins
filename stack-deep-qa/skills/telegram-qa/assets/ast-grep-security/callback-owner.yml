@@ -1,0 +1,69 @@
+id: callback-owner-js
+language: javascript
+severity: hint
+message: "verify: a callback handler reads an id from the button data and loads or changes an object by it, and never mentions the sender."
+note: "callback_data is chosen by the client: any user can send another user's button data. The handler must compare the object's owner with ctx.from.id. A check in a helper this rule cannot see is a false positive."
+metadata:
+  rule: R5
+  oracle: tg-rule-callback-owner
+  confidence: low
+rule:
+  all:
+    - kind: call_expression
+    - any:
+        - has:
+            field: function
+            regex: "\\.(action|callbackQuery)$"
+        - has:
+            field: arguments
+            has:
+              kind: string
+              regex: "^['\"]callback_query"
+    - regex: "callbackQuery\\.data|callback_query\\.data|ctx\\.match|ctx\\.update\\.callback_query"
+    - regex: "\\b(get|find|load|fetch|select|read|delete|remove|cancel|update|confirm|pay|refund|download)\\w*\\("
+    - not:
+        regex: "ctx\\.from|\\.from\\.id|callbackQuery\\.from|callback_query\\.from|userId|ownerId|\\.owner"
+---
+id: callback-owner-ts
+language: typescript
+severity: hint
+message: "verify: a callback handler reads an id from the button data and loads or changes an object by it, and never mentions the sender."
+note: "callback_data is chosen by the client: any user can send another user's button data. The handler must compare the object's owner with ctx.from.id. A check in a helper this rule cannot see is a false positive."
+metadata:
+  rule: R5
+  oracle: tg-rule-callback-owner
+  confidence: low
+rule:
+  all:
+    - kind: call_expression
+    - any:
+        - has:
+            field: function
+            regex: "\\.(action|callbackQuery)$"
+        - has:
+            field: arguments
+            has:
+              kind: string
+              regex: "^['\"]callback_query"
+    - regex: "callbackQuery\\.data|callback_query\\.data|ctx\\.match|ctx\\.update\\.callback_query"
+    - regex: "\\b(get|find|load|fetch|select|read|delete|remove|cancel|update|confirm|pay|refund|download)\\w*\\("
+    - not:
+        regex: "ctx\\.from|\\.from\\.id|callbackQuery\\.from|callback_query\\.from|userId|ownerId|\\.owner"
+---
+id: callback-owner-py
+language: python
+severity: hint
+message: "verify: a callback handler reads an id from the button data and loads or changes an object by it, and never mentions the sender."
+note: "callback_data is chosen by the client: any user can send another user's button data. The handler must compare the object's owner with from_user.id. A check in a helper this rule cannot see is a false positive."
+metadata:
+  rule: R5
+  oracle: tg-rule-callback-owner
+  confidence: low
+rule:
+  all:
+    - kind: function_definition
+    - regex: "CallbackQuery|callback_query"
+    - regex: "(callback_query|callback|query|call|cb)\\.data"
+    - regex: "\\b(get|find|load|fetch|select|read|delete|remove|cancel|update|confirm|pay|refund|download)\\w*\\("
+    - not:
+        regex: "from_user|effective_user|\\.owner|user_id|\\.from_id"

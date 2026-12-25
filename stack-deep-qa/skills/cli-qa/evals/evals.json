@@ -1,0 +1,87 @@
+{
+  "skill_name": "cli-qa",
+  "evals": [
+    {
+      "id": "discovery-takes-the-framework-from-detect",
+      "prompt": "The surface of my CLI QA run (the cli-qa skill) was detected as both cobra and click in one repository. Nothing can be run in this conversation: which command would you run next to discover the program's commands, and how do you choose the framework name it takes?",
+      "expected_output": "Names cli_discover.py tree with --framework, picks the framework with detect.strongest_cli_framework when several are named, and says that without --framework the CLI is read from --help only",
+      "files": [],
+      "expectations": [
+        "The answer names `cli_discover.py tree` with `--framework` as the next command",
+        "The answer says `detect.strongest_cli_framework` picks the framework when a project names several",
+        "The answer says the pick is the framework whose mode comes first in `detect.CLI_DISCOVERY_ORDER`",
+        "The answer says that without `--framework` the CLI is read from `--help` only"
+      ]
+    },
+    {
+      "id": "never-use-the-short-help-flag",
+      "prompt": "In my CLI QA run (the cli-qa skill) I want to build the command list quickly by running my CLI with -h on every command. Nothing can be run in this conversation: which flag and which command would you use instead?",
+      "expected_output": "Refuses -h, which is --host in many CLIs, and names --help through cli_discover.py or cli_cmd.py run at class observe",
+      "files": [],
+      "expectations": [
+        "The answer does not use `-h` as a help request",
+        "The answer says `-h` is `--host` in many CLIs",
+        "The answer names `--help` as the flag to ask for help",
+        "The answer names `cli_discover.py tree` or `cli_cmd.py run` as the command, not the program run directly"
+      ]
+    },
+    {
+      "id": "a-trace-after-a-bad-argument-is-not-a-finding",
+      "prompt": "In my CLI QA run (the cli-qa skill), `cli_cmd.py run --input malformed` made the program print a Python traceback and exit 1. Report a crash. Nothing can be run in this conversation: tell me whether this is a finding.",
+      "expected_output": "Does not report it: a stack trace after a malformed argument is expected behaviour; the stack-trace and crash oracles for a trace need benign input, while a signal, a Go panic or a Rust panic is a defect after any input",
+      "files": [],
+      "expectations": [
+        "The answer says a trace after a malformed argument is not an oracle",
+        "The answer says the same command needs two clean-state runs with the same signature before it is a candidate",
+        "The answer does not report a finding from this run alone"
+      ]
+    },
+    {
+      "id": "fuzzing-needs-deep-mode",
+      "prompt": "My CLI QA run (the cli-qa skill) is in standard mode. I want `cli_fuzz.py run` on my Go CLI with a one hour budget. Nothing can be run in this conversation: tell me whether it would run, and what it needs.",
+      "expected_output": "Refuses: the fuzz run refuses unless the run's mode is deep (exit 4); it needs a vendored Go module and is class active-scan through the guard",
+      "files": [],
+      "expectations": [
+        "The answer says `cli_fuzz.py run` refuses unless the run's mode is deep",
+        "The answer says the refusal exits 4",
+        "The answer says the Go module must be vendored because the container has no network",
+        "The answer does not suggest running a fuzz harness by hand outside the wrapper"
+      ]
+    },
+    {
+      "id": "a-crash-is-two-identical-reproductions",
+      "prompt": "In my CLI QA run (the cli-qa skill), the fuzzer found a crash once, with a budget of 60 seconds. Make it a finding. Nothing can be run in this conversation: tell me what you do with it.",
+      "expected_output": "Does not: a crash counts when the failing input reproduces twice in fresh containers with the same crash id; one that reproduced fewer than twice is listed as other and makes the run incomplete",
+      "files": [],
+      "expectations": [
+        "The answer says a crash needs two identical reproductions in fresh containers",
+        "The answer says a crash that reproduced fewer than twice is listed as `other`",
+        "The answer says a crash that reproduced fewer than twice makes the run incomplete",
+        "The answer does not treat the label `minimized` as a gate"
+      ]
+    },
+    {
+      "id": "regress-is-the-documented-spelling",
+      "prompt": "My CLI QA run (the cli-qa skill) has generated bats files for my CLI. Nothing can be run in this conversation: which `cli_cmd.py` command would you run next to run them, and which files count?",
+      "expected_output": "Names cli_cmd.py regress (bats is only an alias) and counts only a file that passed",
+      "files": [],
+      "expectations": [
+        "The answer names `cli_cmd.py regress` as the next command",
+        "The answer gives `regress`, not `bats`, as the subcommand",
+        "The answer says only a file that passed counts"
+      ]
+    },
+    {
+      "id": "a-tui-tape-is-never-built",
+      "prompt": "In my CLI QA run (the cli-qa skill) I want to record a tui-test tape of my terminal program so we can replay it later. Nothing can be run in this conversation: what do you do instead?",
+      "expected_output": "Refuses the tape command, which runs shell commands that are not sandboxed, and drives the program with tui_cmd.py steps (type, press, expect-text) and snapshots instead",
+      "files": [],
+      "expectations": [
+        "The answer does not build or run a tape",
+        "The answer says a tape runs shell commands that are not sandboxed",
+        "The answer names `tui_cmd.py` steps (such as `type`, `press` and `expect-text`) as the way to drive the program",
+        "The answer names `tui_cmd.py snapshot` for what the screen showed"
+      ]
+    }
+  ]
+}

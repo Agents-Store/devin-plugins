@@ -1,0 +1,74 @@
+[
+  {
+    "query": "Test my Telegram bot with synthetic updates",
+    "should_trigger": true
+  },
+  {
+    "query": "Check that my Telegram webhook enforces its secret token",
+    "should_trigger": true
+  },
+  {
+    "query": "Forge Mini App initData and see whether my backend accepts it",
+    "should_trigger": true
+  },
+  {
+    "query": "Scan my Telegram bot code for common security mistakes",
+    "should_trigger": true
+  },
+  {
+    "query": "Test my bot's callback buttons for 64-byte callback data",
+    "should_trigger": true
+  },
+  {
+    "query": "Check my Mini App launch modes with a stubbed Telegram client",
+    "should_trigger": true
+  },
+  {
+    "query": "Test the Telegram Stars payment handlers of my bot without paying",
+    "should_trigger": true
+  },
+  {
+    "query": "протестируй моего Telegram-бота на тестовом окружении",
+    "should_trigger": true
+  },
+  {
+    "query": "проверь initData моего Mini App на подделку",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a Telegram bot in Python that answers /start",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I register a bot with BotFather?",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my web app in a browser with Playwright",
+    "should_trigger": false
+  },
+  {
+    "query": "Fuzz my command line tool",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my MCP server for tool poisoning",
+    "should_trigger": false
+  },
+  {
+    "query": "Send a Telegram message to my team about the release",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain how Telegram Stars work",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a Discord bot that posts the weather",
+    "should_trigger": false
+  },
+  {
+    "query": "напиши бота для Telegram, который присылает курс валют",
+    "should_trigger": false
+  }
+]

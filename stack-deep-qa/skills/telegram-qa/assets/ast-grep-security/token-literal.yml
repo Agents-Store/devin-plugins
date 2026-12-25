@@ -1,0 +1,88 @@
+id: token-literal-py
+language: python
+severity: hint
+message: "verify: a string literal has the shape of a Telegram bot token (digits, a colon, 34 or more letters, digits, underscores or dashes)."
+note: "If it is a real token, rotate it with BotFather: a token that reached git history is not fixed by deleting the line. Placeholders and fakes are skipped by wording. The text of the literal is never printed."
+metadata:
+  rule: R7
+  oracle: tg-rule-token
+  confidence: medium
+rule:
+  all:
+    - any:
+        - kind: string
+    - regex: "(^|[^0-9])[0-9]{6,12}:[A-Za-z0-9_-]{34,}"
+    - not:
+        regex: "(?i)placeholder|example|your[_-]?(bot|token)|xxxx|changeme|replace|dummy|fake|<|\\$\\{|\\{\\{|x{8,}|0{12,}|a{20,}"
+---
+id: token-literal-js
+language: javascript
+severity: hint
+message: "verify: a string literal has the shape of a Telegram bot token (digits, a colon, 34 or more letters, digits, underscores or dashes)."
+note: "If it is a real token, rotate it with BotFather: a token that reached git history is not fixed by deleting the line. Placeholders and fakes are skipped by wording. The text of the literal is never printed."
+metadata:
+  rule: R7
+  oracle: tg-rule-token
+  confidence: medium
+rule:
+  all:
+    - any:
+        - kind: string
+        - kind: template_string
+    - regex: "(^|[^0-9])[0-9]{6,12}:[A-Za-z0-9_-]{34,}"
+    - not:
+        regex: "(?i)placeholder|example|your[_-]?(bot|token)|xxxx|changeme|replace|dummy|fake|<|\\$\\{|\\{\\{|x{8,}|0{12,}|a{20,}"
+---
+id: token-literal-ts
+language: typescript
+severity: hint
+message: "verify: a string literal has the shape of a Telegram bot token (digits, a colon, 34 or more letters, digits, underscores or dashes)."
+note: "If it is a real token, rotate it with BotFather: a token that reached git history is not fixed by deleting the line. Placeholders and fakes are skipped by wording. The text of the literal is never printed."
+metadata:
+  rule: R7
+  oracle: tg-rule-token
+  confidence: medium
+rule:
+  all:
+    - any:
+        - kind: string
+        - kind: template_string
+    - regex: "(^|[^0-9])[0-9]{6,12}:[A-Za-z0-9_-]{34,}"
+    - not:
+        regex: "(?i)placeholder|example|your[_-]?(bot|token)|xxxx|changeme|replace|dummy|fake|<|\\$\\{|\\{\\{|x{8,}|0{12,}|a{20,}"
+---
+id: token-literal-json
+language: json
+severity: hint
+message: "verify: a string literal has the shape of a Telegram bot token (digits, a colon, 34 or more letters, digits, underscores or dashes)."
+note: "If it is a real token, rotate it with BotFather: a token that reached git history is not fixed by deleting the line. Placeholders and fakes are skipped by wording. The text of the literal is never printed."
+metadata:
+  rule: R7
+  oracle: tg-rule-token
+  confidence: medium
+rule:
+  all:
+    - any:
+        - kind: string
+    - regex: "(^|[^0-9])[0-9]{6,12}:[A-Za-z0-9_-]{34,}"
+    - not:
+        regex: "(?i)placeholder|example|your[_-]?(bot|token)|xxxx|changeme|replace|dummy|fake|<|\\$\\{|\\{\\{|x{8,}|0{12,}|a{20,}"
+---
+id: token-literal-yaml
+language: yaml
+severity: hint
+message: "verify: a string literal has the shape of a Telegram bot token (digits, a colon, 34 or more letters, digits, underscores or dashes)."
+note: "If it is a real token, rotate it with BotFather: a token that reached git history is not fixed by deleting the line. Placeholders and fakes are skipped by wording. The text of the literal is never printed."
+metadata:
+  rule: R7
+  oracle: tg-rule-token
+  confidence: medium
+rule:
+  all:
+    - any:
+        - kind: string_scalar
+        - kind: double_quote_scalar
+        - kind: single_quote_scalar
+    - regex: "(^|[^0-9])[0-9]{6,12}:[A-Za-z0-9_-]{34,}"
+    - not:
+        regex: "(?i)placeholder|example|your[_-]?(bot|token)|xxxx|changeme|replace|dummy|fake|<|\\$\\{|\\{\\{|x{8,}|0{12,}|a{20,}"

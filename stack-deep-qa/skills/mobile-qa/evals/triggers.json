@@ -1,0 +1,22 @@
+[
+  {"query": "Start an Android emulator for my app and run the QA on it", "should_trigger": true},
+  {"query": "Test my Android app on a device, the sandbox is already up", "should_trigger": true},
+  {"query": "Test my iOS app on a simulator and run my Maestro flows on it", "should_trigger": true},
+  {"query": "Boot the emulator on a rented KVM machine and reach the sandbox from it", "should_trigger": true},
+  {"query": "Reset the app on the emulator to a clean state between two flows", "should_trigger": true},
+  {"query": "Take a screenshot of the Android emulator and dump the view hierarchy", "should_trigger": true},
+  {"query": "Run Monkey with a seed on my app and tell me whether it crashes", "should_trigger": true},
+  {"query": "Capture the API traffic of my Android app and draft an OpenAPI file from it", "should_trigger": true},
+  {"query": "Scan my APK with MobSF and mobsfscan for insecure storage", "should_trigger": true},
+  {"query": "запусти эмулятор Android и проверь мое приложение", "should_trigger": true},
+  {"query": "подними эмулятор на арендованной машине с KVM", "should_trigger": true},
+  {"query": "Write a Jetpack Compose screen for a login form", "should_trigger": false},
+  {"query": "How do I publish my Android app to the Play Store?", "should_trigger": false},
+  {"query": "Upload my iOS build to TestFlight and write the release notes", "should_trigger": false},
+  {"query": "Test my web app in a browser with Playwright", "should_trigger": false},
+  {"query": "Pentest the REST API of my service with Schemathesis", "should_trigger": false},
+  {"query": "Is com.example.shop in scope for an active scan?", "should_trigger": false},
+  {"query": "Rent a bare-metal server on Scaleway to host my website", "should_trigger": false},
+  {"query": "Write a SwiftUI view for a settings screen", "should_trigger": false},
+  {"query": "объясни, как работает Gradle в Android-проекте", "should_trigger": false}
+]

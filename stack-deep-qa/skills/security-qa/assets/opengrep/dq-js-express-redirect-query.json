@@ -1,0 +1,29 @@
+{
+  "rules": [
+    {
+      "id": "dq-js-express-redirect-query",
+      "languages": [
+        "javascript",
+        "typescript"
+      ],
+      "severity": "WARNING",
+      "message": "res.redirect sends the user to an address taken from the query string: anyone can build a link that lands on another site. Check the target against an allowlist.",
+      "metadata": {
+        "cwe": "CWE-601",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "pattern-either": [
+        {
+          "pattern": "$RES.redirect(req.query.$P, ...)"
+        },
+        {
+          "pattern": "$RES.redirect($STATUS, req.query.$P, ...)"
+        },
+        {
+          "pattern": "$RES.redirect(req.query[...], ...)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "deep-qa-tma-node",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned Telegram Mini App libraries of the deep-qa plugin (mockTelegramEnv and initData signing); installed with npm ci and no install scripts.",
+  "dependencies": {
+    "@tma.js/sdk": "3.3.0",
+    "@tma.js/init-data-node": "2.0.8"
+  }
+}

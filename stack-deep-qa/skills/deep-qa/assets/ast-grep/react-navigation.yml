@@ -1,0 +1,20 @@
+id: react-navigation
+language: tsx
+severity: hint
+message: "A screen of a React Navigation navigator: the string literal is the screen's name."
+# The match is the string literal of a `name="..."` attribute of a `<X.Screen>` element (`Stack.Screen`, `Tab.Screen`, a bare `Screen`), so a
+# name held in a variable or a template, and the `name` of any other element, are not matched. A `.jsx` file needs a `javascript` copy of this rule.
+rule:
+  kind: string
+  inside:
+    kind: jsx_attribute
+    has:
+      kind: property_identifier
+      regex: "^name$"
+    inside:
+      any:
+        - kind: jsx_self_closing_element
+        - kind: jsx_opening_element
+      has:
+        field: name
+        regex: "(^|\\.)Screen$"

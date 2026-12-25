@@ -1,0 +1,18 @@
+{
+  "rules": [
+    {
+      "id": "dq-python-flask-debug-true",
+      "languages": [
+        "python"
+      ],
+      "severity": "WARNING",
+      "message": "run(debug=True) starts the Werkzeug debugger, which lets anyone who reaches the port run code: never enable it outside a developer machine.",
+      "metadata": {
+        "cwe": "CWE-489",
+        "category": "security",
+        "confidence": "MEDIUM"
+      },
+      "pattern": "$APP.run(..., debug=True, ...)"
+    }
+  ]
+}

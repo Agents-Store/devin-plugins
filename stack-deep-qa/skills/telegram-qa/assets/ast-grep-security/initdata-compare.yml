@@ -1,0 +1,158 @@
+id: initdata-compare-js
+language: javascript
+severity: hint
+message: "verify: a hash or signature is compared with == or === inside a function that builds the Mini App initData HMAC; use a constant-time compare (crypto.timingSafeEqual)."
+note: "Telegram's own library compares with === too; this is a hardening finding, not an exploit by itself. A comparison with a literal, null, undefined, a typeof or a .length (a shape check) is skipped. node_modules is not scanned."
+metadata:
+  rule: R2
+  oracle: tg-rule-initdata
+  confidence: medium
+rule:
+  all:
+    - kind: binary_expression
+    - has:
+        field: operator
+        regex: "^(===|!==|==|!=)$"
+    - has:
+        any:
+          - kind: identifier
+          - kind: property_identifier
+        regex: "(?i)hash|signature|digest"
+        stopBy: end
+    - not:
+        has:
+          field: left
+          any:
+            - kind: string
+            - kind: number
+            - kind: "null"
+            - kind: undefined
+            - kind: "true"
+            - kind: "false"
+            - kind: template_string
+            - kind: unary_expression
+            - kind: member_expression
+              regex: "\\.length$"
+    - not:
+        has:
+          field: right
+          any:
+            - kind: string
+            - kind: number
+            - kind: "null"
+            - kind: undefined
+            - kind: "true"
+            - kind: "false"
+            - kind: template_string
+            - kind: unary_expression
+            - kind: member_expression
+              regex: "\\.length$"
+    - inside:
+        any:
+          - kind: function_declaration
+          - kind: function_expression
+          - kind: arrow_function
+          - kind: method_definition
+        stopBy: end
+        has:
+          regex: "WebAppData"
+          stopBy: end
+---
+id: initdata-compare-ts
+language: typescript
+severity: hint
+message: "verify: a hash or signature is compared with == or === inside a function that builds the Mini App initData HMAC; use a constant-time compare (crypto.timingSafeEqual)."
+note: "Telegram's own library compares with === too; this is a hardening finding, not an exploit by itself. A comparison with a literal, null, undefined, a typeof or a .length (a shape check) is skipped. node_modules is not scanned."
+metadata:
+  rule: R2
+  oracle: tg-rule-initdata
+  confidence: medium
+rule:
+  all:
+    - kind: binary_expression
+    - has:
+        field: operator
+        regex: "^(===|!==|==|!=)$"
+    - has:
+        any:
+          - kind: identifier
+          - kind: property_identifier
+        regex: "(?i)hash|signature|digest"
+        stopBy: end
+    - not:
+        has:
+          field: left
+          any:
+            - kind: string
+            - kind: number
+            - kind: "null"
+            - kind: undefined
+            - kind: "true"
+            - kind: "false"
+            - kind: template_string
+            - kind: unary_expression
+            - kind: member_expression
+              regex: "\\.length$"
+    - not:
+        has:
+          field: right
+          any:
+            - kind: string
+            - kind: number
+            - kind: "null"
+            - kind: undefined
+            - kind: "true"
+            - kind: "false"
+            - kind: template_string
+            - kind: unary_expression
+            - kind: member_expression
+              regex: "\\.length$"
+    - inside:
+        any:
+          - kind: function_declaration
+          - kind: function_expression
+          - kind: arrow_function
+          - kind: method_definition
+        stopBy: end
+        has:
+          regex: "WebAppData"
+          stopBy: end
+---
+id: initdata-compare-py
+language: python
+severity: hint
+message: "verify: a hash or signature is compared with == or != inside a function that builds the Mini App initData HMAC; use hmac.compare_digest."
+note: "A plain compare of an HMAC leaks timing; this is a hardening finding, not an exploit by itself. A comparison with a literal, None or a len() (a shape check) is skipped."
+metadata:
+  rule: R2
+  oracle: tg-rule-initdata
+  confidence: medium
+rule:
+  all:
+    - kind: comparison_operator
+    - has:
+        field: operators
+        regex: "^(==|!=)$"
+    - has:
+        any:
+          - kind: identifier
+          - kind: attribute
+        regex: "(?i)hash|signature|digest"
+        stopBy: end
+    - not:
+        has:
+          any:
+            - kind: string
+            - kind: integer
+            - kind: float
+            - kind: none
+            - kind: "true"
+            - kind: "false"
+            - kind: call
+              regex: "^len\\("
+    - inside:
+        kind: function_definition
+        stopBy: end
+        has:
+          regex: "WebAppData"
+          stopBy: end

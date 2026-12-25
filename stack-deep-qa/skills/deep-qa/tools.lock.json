@@ -1,0 +1,1360 @@
+{
+  "schema": "deep-qa/tools-lock@1",
+  "tools": {
+    "web-node": {
+      "version": "1.65.2",
+      "source": "npm",
+      "license": "Apache-2.0, MPL-2.0",
+      "surfaces": [
+        "web"
+      ],
+      "class": null,
+      "prerelease": true,
+      "upstream": {
+        "kind": "npm",
+        "id": "@playwright/test",
+        "pinned": "1.65.2"
+      },
+      "lockfile": "assets/npm/web-node",
+      "npm_scripts": false,
+      "packages": {
+        "@playwright/test": "1.65.2",
+        "@axe-core/playwright": "4.14.1",
+        "@playwright/cli": "0.1.25"
+      },
+      "bins": {
+        "playwright": "node_modules/.bin/playwright",
+        "playwright-cli": "node_modules/.bin/playwright-cli"
+      }
+    },
+    "playwright-chromium": {
+      "version": "1.65.2",
+      "source": "playwright-browser",
+      "license": "Apache-2.0 (browser build: BSD-3-Clause)",
+      "surfaces": [
+        "web"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "@playwright/test",
+        "pinned": "1.65.2"
+      },
+      "requires": "web-node",
+      "browser": "chromium",
+      "apt": {
+        "noble": [
+          "libasound2t64",
+          "libatk-bridge2.0-0t64",
+          "libatk1.0-0t64",
+          "libatspi2.0-0t64",
+          "libcairo2",
+          "libcups2t64",
+          "libdbus-1-3",
+          "libdrm2",
+          "libgbm1",
+          "libglib2.0-0t64",
+          "libnspr4",
+          "libnss3",
+          "libpango-1.0-0",
+          "libx11-6",
+          "libxcb1",
+          "libxcomposite1",
+          "libxdamage1",
+          "libxext6",
+          "libxfixes3",
+          "libxkbcommon0",
+          "libxrandr2"
+        ],
+        "jammy": [
+          "libasound2",
+          "libatk-bridge2.0-0",
+          "libatk1.0-0",
+          "libatspi2.0-0",
+          "libcairo2",
+          "libcups2",
+          "libdbus-1-3",
+          "libdrm2",
+          "libgbm1",
+          "libglib2.0-0",
+          "libnspr4",
+          "libnss3",
+          "libpango-1.0-0",
+          "libwayland-client0",
+          "libx11-6",
+          "libxcb1",
+          "libxcomposite1",
+          "libxdamage1",
+          "libxext6",
+          "libxfixes3",
+          "libxkbcommon0",
+          "libxrandr2"
+        ]
+      }
+    },
+    "ast-grep": {
+      "version": "0.51.3",
+      "source": "npm",
+      "license": "MIT",
+      "surfaces": [
+        "web",
+        "api",
+        "cli",
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "@ast-grep/cli",
+        "pinned": "0.51.3"
+      },
+      "lockfile": "assets/npm/ast-grep",
+      "npm_scripts": false,
+      "packages": {
+        "@ast-grep/cli": "0.51.3"
+      },
+      "bins": {
+        "ast-grep": {
+          "linux-x86_64": "node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep",
+          "linux-aarch64": "node_modules/@ast-grep/cli-linux-arm64-gnu/ast-grep"
+        }
+      }
+    },
+    "mitmproxy2swagger": {
+      "version": "0.15.0",
+      "source": "pypi",
+      "license": "MIT",
+      "surfaces": [
+        "api",
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "pypi",
+        "id": "mitmproxy2swagger",
+        "pinned": "0.15.0"
+      },
+      "package": "mitmproxy2swagger",
+      "python": "3.12",
+      "requirements": "assets/pypi/mitmproxy2swagger.txt",
+      "bins": {
+        "mitmproxy2swagger": ".venv/bin/mitmproxy2swagger"
+      }
+    },
+    "schemathesis": {
+      "version": "4.34.4",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "api"
+      ],
+      "class": "active-scan",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "schemathesis/schemathesis",
+        "pinned": "v4.34.4"
+      },
+      "image": "ghcr.io/schemathesis/schemathesis",
+      "tag": "4.34.4",
+      "digest": "sha256:1d25affc81d9ba08d6a6720ec645d6b95722b510d6ca69ff4395ef146d3270fe"
+    },
+    "noir": {
+      "version": "1.5.0",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "web",
+        "api"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "owasp-noir/noir",
+        "pinned": "v1.5.0"
+      },
+      "image": "ghcr.io/owasp-noir/noir",
+      "tag": "1.5.0",
+      "digest": "sha256:f78e6cea67cf71f08ddb13d6faf08e15c86e132eed671b9a7981328ae99fca54"
+    },
+    "osv-scanner": {
+      "version": "2.7.1",
+      "source": "docker",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "google/osv-scanner",
+        "pinned": "v2.7.1"
+      },
+      "image": "ghcr.io/google/osv-scanner",
+      "tag": "v2.7.1",
+      "digest": "sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde"
+    },
+    "syft": {
+      "version": "1.57.2",
+      "source": "docker",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "anchore/syft",
+        "pinned": "v1.57.2"
+      },
+      "image": "ghcr.io/anchore/syft",
+      "tag": "v1.57.2",
+      "digest": "sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a"
+    },
+    "trivy": {
+      "version": "0.69.3",
+      "source": "docker",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "image": "ghcr.io/aquasecurity/trivy",
+      "tag": "0.69.3",
+      "digest": "sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c"
+    },
+    "zizmor": {
+      "version": "1.33.1",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "zizmorcore/zizmor",
+        "pinned": "v1.33.1"
+      },
+      "image": "ghcr.io/zizmorcore/zizmor",
+      "tag": "1.33.1",
+      "digest": "sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516"
+    },
+    "betterleaks": {
+      "version": "1.10.1",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "betterleaks/betterleaks",
+        "pinned": "v1.10.1"
+      },
+      "image": "ghcr.io/betterleaks/betterleaks",
+      "tag": "v1.10.1",
+      "digest": "sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3"
+    },
+    "trufflehog": {
+      "version": "3.100.1",
+      "source": "docker",
+      "license": "AGPL-3.0",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "trufflesecurity/trufflehog",
+        "pinned": "v3.100.1"
+      },
+      "image": "ghcr.io/trufflesecurity/trufflehog",
+      "tag": "3.100.1",
+      "digest": "sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452"
+    },
+    "hurl": {
+      "version": "8.1.0",
+      "source": "docker",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "api"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "Orange-OpenSource/hurl",
+        "pinned": "8.1.0"
+      },
+      "image": "ghcr.io/orange-opensource/hurl",
+      "tag": "8.1.0",
+      "digest": "sha256:f8aed33658ba793ed53c5a5b2e57cadd9ec9322c8b56c550652c1f4cbaa241c5"
+    },
+    "yq": {
+      "version": "4.54.3",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "web",
+        "api"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "mikefarah/yq",
+        "pinned": "v4.54.3"
+      },
+      "image": "mikefarah/yq",
+      "tag": "4.54.3",
+      "digest": "sha256:7834187596ad56fd5a81436114e0b0b9dd54c91bb43946d1f7145b2be5f9c3d2"
+    },
+    "python-slim": {
+      "version": "3.12-slim",
+      "source": "docker",
+      "license": "PSF-2.0",
+      "surfaces": [
+        "web",
+        "api",
+        "mcp",
+        "cli",
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "image": "python",
+      "tag": "3.12-slim",
+      "digest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+    },
+    "debian-slim": {
+      "version": "trixie-slim",
+      "source": "docker",
+      "license": "DFSG-free (mixed licences)",
+      "surfaces": [
+        "web",
+        "api",
+        "security",
+        "mcp",
+        "cli",
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "image": "debian",
+      "tag": "trixie-slim",
+      "digest": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0"
+    },
+    "golang": {
+      "version": "1.27.4-bookworm",
+      "source": "docker",
+      "license": "BSD-3-Clause",
+      "surfaces": [
+        "cli"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "image": "golang",
+      "tag": "1.27.4-bookworm",
+      "digest": "sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34",
+      "note": "The base of the live Go Cobra fixture (tests/live/fixtures/cli_go): the image build runs `go mod vendor` once, which reads three modules (Cobra, pflag, mousetrap) from the Go module proxy and checks them against go.sum and the checksum database; the program, the plugin's fuzz run and the binary-mode build then use the vendored copy with no network. Not used by any wrapper: a project's own Go image runs its own fuzz run."
+    },
+    "squid": {
+      "version": "7.2-26.04",
+      "source": "docker",
+      "license": "GPL-2.0-or-later",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "image": "ubuntu/squid",
+      "tag": "7.2-26.04",
+      "digest": "sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312",
+      "note": "7.2-26.04 is the image tag, not Squid's version: the binary inside reports Squid 7.7 (its error page, read live on 2026-12-09).",
+      "memory": "1g",
+      "cpus": "2",
+      "user": "584792:584792"
+    },
+    "zap": {
+      "version": "2.17.1",
+      "source": "docker",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "security"
+      ],
+      "class": "active-scan",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "zaproxy/zaproxy",
+        "pinned": "v2.17.1"
+      },
+      "image": "ghcr.io/zaproxy/zaproxy",
+      "tag": "2.17.1",
+      "digest": "sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
+      "note": "The digest is the multi-arch index of 2.17.1; `stable`, `2.17.1` and zap-stable on Docker Hub all pointed at it when it was read from the registry on 2026-12-09. Runs `zap.sh -silent -notel -cmd -autorun`; never `-addonupdate` or `-addoninstall`.",
+      "memory": "6g",
+      "home": "/zap-home"
+    },
+    "nuclei": {
+      "version": "3.11.1",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "security"
+      ],
+      "class": "active-scan",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "projectdiscovery/nuclei",
+        "pinned": "v3.11.1"
+      },
+      "image": "projectdiscovery/nuclei",
+      "tag": "v3.11.1",
+      "digest": "sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb",
+      "note": "The digest is the multi-arch index of v3.11.1; `v3.11.1` and `latest` on Docker Hub both pointed at it when it was read from the registry on 2026-12-09. The image's entrypoint is `nuclei` and it has no USER line, so the wrapper passes `--user`. Runs `-duc -ni -dast -pt http` on the pinned templates only; never `-pd`, `-cup`, `-auth`, `-turl`, `-wurl`, `-ai` or `-headless`.",
+      "memory": "4g",
+      "cpus": "2",
+      "home": "/nuclei-home"
+    },
+    "nuclei-templates": {
+      "version": "10.5.4",
+      "source": "release",
+      "license": "MIT",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "projectdiscovery/nuclei-templates",
+        "pinned": "v10.5.4"
+      },
+      "extract": true,
+      "max_members": 20000,
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.4.tar.gz",
+          "sha256": "403b5f3f23386ff59f044f374206125f75d8f777af844c53af12e498a8dc88e2",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "nuclei-templates-10.5.4"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.4.tar.gz",
+          "sha256": "403b5f3f23386ff59f044f374206125f75d8f777af844c53af12e498a8dc88e2",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "nuclei-templates-10.5.4"
+        }
+      },
+      "note": "The tag archive of tag commit e7a2f7f0267cc447568b0463bf398a85685e6793, the same bytes for every platform; its sha256 equals the one in the release's own checksums file (nuclei-templates-10.5.4_checksums.txt), re-read on 2026-12-09. The archive holds 15966 members, more than the default cap. Mounted read-only at /templates; nuclei runs `-t /templates/dast`."
+    },
+    "dalfox": {
+      "version": "3.3.0",
+      "source": "docker",
+      "license": "MIT",
+      "surfaces": [
+        "security"
+      ],
+      "class": "exploit",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "hahwul/dalfox",
+        "pinned": "v3.3.0"
+      },
+      "image": "ghcr.io/hahwul/dalfox",
+      "tag": "v3.3.0",
+      "digest": "sha256:d96c50f558c4162eb03d37cec226b4edb5765680f01a3a086ada140485702100",
+      "note": "The digest is the multi-arch index of v3.3.0 on GHCR (amd64 and arm64); `v3.3.0` and `latest` both pointed at it when it was read from the registry's manifest endpoint (Docker-Content-Digest of ghcr.io/v2/hahwul/dalfox/manifests/v3.3.0, anonymous pull token) on 2026-12-09. The image has no entrypoint (its command is `./dalfox` in its working folder) and its USER is `app`, so the wrapper runs the binary by its full path with `scan ...` and passes `--user`. It confirms an XSS candidate on one URL and one parameter and never gets `--remote-payloads`, `--remote-wordlists`, `-b`/`--blind` or `--blind-oob`, which contact third parties; its `--proxy` is mandatory on the staging route (it ignores HTTP_PROXY).",
+      "memory": "2g",
+      "cpus": "2",
+      "home": "/dalfox-home"
+    },
+    "opengrep": {
+      "version": "2.1.0",
+      "source": "release",
+      "license": "LGPL-2.1",
+      "surfaces": [
+        "security"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "opengrep/opengrep",
+        "pinned": "v2.1.0"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/opengrep/opengrep/releases/download/v2.1.0/opengrep_linux_x86",
+          "sha256": "d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974",
+          "sha256_source": "recorded",
+          "archive": null,
+          "path": "opengrep"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/opengrep/opengrep/releases/download/v2.1.0/opengrep_linux_aarch64",
+          "sha256": "3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092",
+          "sha256_source": "recorded",
+          "archive": null,
+          "path": "opengrep"
+        }
+      }
+    },
+    "cats": {
+      "version": "15.6.0",
+      "source": "release",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "api"
+      ],
+      "class": "active-scan",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "Endava/cats",
+        "pinned": "cats-15.6.0"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/Endava/cats/releases/download/cats-15.6.0/cats_linux_amd64_15.6.0.tar.gz",
+          "sha256": "d7a84f716cabd74a3137cc35a8a236f0be1a8679f13fc43d530561a3b118b30c",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "cats"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/Endava/cats/releases/download/cats-15.6.0/cats_linux_arm64_15.6.0.tar.gz",
+          "sha256": "14b7fe72cf49f8f5aeff9d954036cfc8742e74815d536f501f7497335ca998d5",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "cats"
+        }
+      }
+    },
+    "android-sdk": {
+      "version": "api35",
+      "source": "android-sdk",
+      "license": "Android SDK License Agreement",
+      "surfaces": [
+        "android"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "repository": "https://dl.google.com/android/repository/repository2-3.xml",
+      "terms": "https://developer.android.com/studio/terms",
+      "licences": [
+        "android-sdk-license"
+      ],
+      "licence_sha256": "de5fa465e908e7f098e718082f013135b9a36ee706d032cf510f4f1153424b2a",
+      "max_download_bytes": 2147483648,
+      "max_extract_bytes": 5368709120,
+      "packages": {
+        "cmdline-tools": {
+          "path": "cmdline-tools;latest",
+          "revision": "24.0",
+          "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip",
+          "sha256": "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3",
+          "sha1": "004febf4fc1c08a429c3a8bb9811ce5b48c69652"
+        },
+        "platform-tools": {
+          "path": "platform-tools",
+          "revision": "37.0.3",
+          "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip",
+          "sha256": "214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1",
+          "sha1": "e1579b288a7ae4e9bc28dedec6a154d78b3c04ed",
+          "exec_dirs": [
+            "platform-tools"
+          ]
+        },
+        "emulator": {
+          "path": "emulator",
+          "revision": "37.3.10",
+          "url": "https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip",
+          "sha256": "a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26",
+          "sha1": "5f7314368fc6c05c937f6991bb4106214dc389e7",
+          "package_xml": true,
+          "exec_dirs": [
+            "emulator"
+          ]
+        },
+        "platform-35": {
+          "path": "platforms;android-35",
+          "revision": "2",
+          "url": "https://dl.google.com/android/repository/platform-35_r02.zip",
+          "sha256": "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0",
+          "sha1": "0bb560a90a7a2cbd0dd8348224d518b638fe7949"
+        },
+        "build-tools-36.0.0": {
+          "path": "build-tools;36.0.0",
+          "revision": "36.0.0",
+          "url": "https://dl.google.com/android/repository/build-tools_r36_linux.zip",
+          "sha256": "5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b",
+          "sha1": "b0b6376977657e8ad9b969bacf4093601da2c6fb",
+          "exec_dirs": [
+            "android-16"
+          ]
+        },
+        "system-image-35": {
+          "path": "system-images;android-35;google_apis;x86_64",
+          "revision": "9",
+          "url": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-35_r09.zip",
+          "sha256": "c67b9ba0ff5bc0eb6d046871bfa228af14d4d47b02f0cdae94f048e511b7566e",
+          "sha1": "0103e6dab21290c4b9d16550a3ce99476f884eef"
+        }
+      },
+      "note": "Google's repository XML gives sha1 only, so the lock adds the sha256 computed on 2026-12-10; both are checked, then Pkg.Revision of source.properties. The pinned sdkmanager (cmdline-tools 24.0) is a shim that downloads an unpinned Android CLI and spools usage metrics, so it is never run; no licenses/ folder is written."
+    },
+    "android-image-34": {
+      "version": "api34",
+      "source": "android-sdk",
+      "license": "Android SDK License Agreement",
+      "surfaces": [
+        "android"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "into": "android-sdk",
+      "repository": "https://dl.google.com/android/repository/repository2-3.xml",
+      "terms": "https://developer.android.com/studio/terms",
+      "licences": [
+        "android-sdk-license"
+      ],
+      "licence_sha256": "de5fa465e908e7f098e718082f013135b9a36ee706d032cf510f4f1153424b2a",
+      "max_download_bytes": 2147483648,
+      "max_extract_bytes": 5368709120,
+      "packages": {
+        "system-image-34": {
+          "path": "system-images;android-34;google_apis;x86_64",
+          "revision": "14",
+          "url": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-34_r14.zip",
+          "sha256": "783a40134baf4f3012d4464fbe1571b1612a0dbd2e7a44d14bd8328923443833",
+          "sha1": "e0f6c9a0691aa27bd597d0deb1bcfdc943ac8ca7"
+        }
+      },
+      "note": "The fallback image for Maestro, which lists API 29 to 34 as supported; it is unpacked into the folder of android-sdk, which must be installed first."
+    },
+    "android-build": {
+      "version": "expo58",
+      "source": "android-sdk",
+      "license": "Android SDK License Agreement",
+      "surfaces": [
+        "android"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "into": "android-sdk",
+      "repository": "https://dl.google.com/android/repository/repository2-3.xml",
+      "terms": "https://developer.android.com/studio/terms",
+      "licences": [
+        "android-sdk-license"
+      ],
+      "licence_sha256": "de5fa465e908e7f098e718082f013135b9a36ee706d032cf510f4f1153424b2a",
+      "max_download_bytes": 2147483648,
+      "max_extract_bytes": 5368709120,
+      "packages": {
+        "platform-37": {
+          "path": "platforms;android-37.0",
+          "revision": "2",
+          "url": "https://dl.google.com/android/repository/platform-37.0_r02.zip",
+          "sha256": "840b23e827f96e64aea4c89a1194aac3dc5f6bad37edb231c5c795d890330e8d",
+          "sha1": "ed8ebf7f8822a4de5686d427f237d2fa30ff7410",
+          "package_xml": {
+            "kind": "platform",
+            "api_level": "37.0",
+            "extension_level": 22,
+            "layoutlib": 15,
+            "min_tools": 22
+          }
+        },
+        "build-tools-37.0.0": {
+          "path": "build-tools;37.0.0",
+          "revision": "37.0.0",
+          "url": "https://dl.google.com/android/repository/build-tools_r37_linux.zip",
+          "sha256": "01af179347cbcd9c208b7f8171f7b21f6dd1d2f85bcd15e88caa51d5d7b86060",
+          "sha1": "70954e99f4c3d9d46ee70fa32624672fe7cd6ebe",
+          "exec_dirs": [
+            "android-37.0"
+          ],
+          "package_xml": true
+        },
+        "ndk-27.1.12297006": {
+          "path": "ndk;27.1.12297006",
+          "revision": "27.1.12297006",
+          "links": "inside",
+          "exact_names": true,
+          "exec_dirs": ["bin", "linux-x86_64"],
+          "url": "https://dl.google.com/android/repository/android-ndk-r27b-linux.zip",
+          "sha256": "33e16af1a6bbabe12cad54b2117085c07eab7e4fa67cdd831805f0e94fd826c1",
+          "sha1": "6fc476b2e57d7c01ac0c95817746b927035b9749",
+          "package_xml": true
+        },
+        "cmake-3.22.1": {
+          "path": "cmake;3.22.1",
+          "revision": "3.22.1",
+          "url": "https://dl.google.com/android/repository/cmake-3.22.1-linux.zip",
+          "sha256": "9196644852a978012caf7a4067ba1898debf6cc204c3341562771e31080d6869",
+          "sha1": "fd0a48b4a758310df8c7aa51f59840ed48fe7ed8",
+          "flat": true,
+          "package_xml": true
+        }
+      },
+      "note": "The parts a current Expo or React Native app asks for (Expo SDK 58, React Native 0.88: compileSdk 37, buildTools 37.0.0, ndkVersion 27.1.12297006, CMake 3.22.1), pinned like the rest: sha256 read on the leased machine and checked against Google's sha1 of repository2-3.xml. Installed on demand by build_app (`--install-sdk-parts`), never by `lease.py prepare`. Platform 37.0 and the NDK/CMake/build-tools carry a package.xml written by the plugin: the platform's source.properties says `AndroidVersion.ApiLevel=37.0`, which the repository loader cannot read, so no target `android-37.0` exists without one."
+    },
+    "temurin-jdk": {
+      "version": "17.0.21.1_2",
+      "source": "release",
+      "license": "GPL-2.0 with Classpath Exception",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "adoptium/temurin17-binaries",
+        "pinned": "jdk-17.0.21.1+2"
+      },
+      "folder": true,
+      "links": "inside",
+      "bins": {
+        "java": {
+          "linux-x86_64": "bin/java",
+          "linux-aarch64": "bin/java",
+          "darwin-arm64": "Contents/Home/bin/java"
+        }
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "jdk-17.0.21.1+2"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_aarch64_linux_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "1d808f4b558e9de63d8ba3ead21ffc8b9de204894eff3c19d52c1480aa17cc58",
+          "sha256_source": "vendor",
+          "archive": "tar.gz",
+          "path": "jdk-17.0.21.1+2"
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_aarch64_mac_hotspot_17.0.21.1_2.tar.gz",
+          "sha256": "2a88ccb044a8fb00957be93245da6357c11b55717511509d147cbcc5d93b2109",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "jdk-17.0.21.1+2"
+        }
+      },
+      "note": "The JDK that runs Maestro, jadx and the Gradle builds. The archive holds relative links under legal/, allowed only inside the folder. The linux-x86_64 sha256 was recomputed from the download on 2026-12-10 and the darwin-arm64 one on 2026-12-12 (its archive holds jdk-17.0.21.1+2/Contents/Home/bin/java); both equal the ones Adoptium's API publishes; the linux-aarch64 one is Adoptium's own, not downloaded."
+    },
+    "node": {
+      "version": "24.24.0",
+      "source": "release",
+      "license": "MIT",
+      "surfaces": [
+        "android",
+        "ios",
+        "mcp",
+        "cli",
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "nodejs/node",
+        "pinned": "v24.24.0"
+      },
+      "folder": true,
+      "links": "inside",
+      "bins": {
+        "node": "bin/node",
+        "npm": "bin/npm",
+        "npx": "bin/npx"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+          "sha256": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "node-v24.24.0-linux-x64"
+        },
+        "linux-aarch64": {
+          "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz",
+          "sha256": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8",
+          "sha256_source": "vendor",
+          "archive": "tar.gz",
+          "path": "node-v24.24.0-linux-arm64"
+        },
+        "darwin-arm64": {
+          "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz",
+          "sha256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+          "sha256_source": "vendor",
+          "archive": "tar.gz",
+          "path": "node-v24.24.0-darwin-arm64"
+        }
+      },
+      "note": "Node 24 LTS for the Expo build of a demo app; Appium's drivers need 22.22.2, 24.15.0 or newer. The checksums are from SHASUMS256.txt of v24.24.0 (2026-12-07); the linux-x64 one was recomputed from the download."
+    },
+    "maestro": {
+      "version": "2.13.0",
+      "source": "release",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": "mutate",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "mobile-dev-inc/maestro",
+        "pinned": "cli-2.13.0"
+      },
+      "extract": true,
+      "max_download_bytes": 419430400,
+      "bins": {
+        "maestro": "bin/maestro"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip",
+          "sha256": "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "maestro"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip",
+          "sha256": "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "maestro"
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip",
+          "sha256": "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "maestro"
+        }
+      },
+      "note": "One zip for every platform. It needs Java 17 and talks to Maestro's cloud only through the commands and flags the plugin never uses; the telemetry switches are in mobile_env. The documented API levels are 29 to 34, so android-image-34 is the fallback."
+    },
+    "jadx": {
+      "version": "1.5.7",
+      "source": "release",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "skylot/jadx",
+        "pinned": "v1.5.7"
+      },
+      "extract": true,
+      "bins": {
+        "jadx": "bin/jadx"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip",
+          "sha256": "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "jadx-1.5.7",
+          "into": "jadx-1.5.7"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip",
+          "sha256": "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "jadx-1.5.7",
+          "into": "jadx-1.5.7"
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip",
+          "sha256": "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3",
+          "sha256_source": "recorded",
+          "archive": "zip",
+          "path": "jadx-1.5.7",
+          "into": "jadx-1.5.7"
+        }
+      },
+      "memory": "6g",
+      "cpus": "2",
+      "home": "/jadx-home",
+      "note": "The command-line build; the zip has no folder of its own, so it unpacks into jadx-1.5.7. It runs in the debian-slim image with the pinned JDK and this folder mounted read-only; it writes its cache to the memory folder `home` and its tree to a 2 GiB memory folder that is copied to the run folder only when jadx has finished. The 6g are the 3 GiB heap, the 2 GiB tree and about 1 GiB for the JVM itself and the cache."
+    },
+    "mobsfscan": {
+      "version": "1.2.0",
+      "source": "pypi",
+      "license": "LGPL-3.0",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "pypi",
+        "id": "mobsfscan",
+        "pinned": "1.2.0"
+      },
+      "package": "mobsfscan",
+      "python": "3.12",
+      "requirements": "assets/pypi/mobsfscan.txt",
+      "bins": {
+        "mobsfscan": ".venv/bin/mobsfscan"
+      },
+      "memory": "2g",
+      "cpus": "2",
+      "home": "/mobsfscan-home",
+      "note": "Runs Semgrep as a child process found on PATH, so a caller puts .venv/bin first on PATH; the requirement set pins Semgrep 1.172.0 with the hashes of uv pip compile for Python 3.12. It runs in the python-slim image with the virtual environment mounted read-only; Semgrep writes its settings and log to the memory folder `home`."
+    },
+    "mobsf": {
+      "version": "4.7.1",
+      "source": "docker",
+      "license": "GPL-3.0",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-release",
+        "id": "MobSF/Mobile-Security-Framework-MobSF",
+        "pinned": "v4.7.1"
+      },
+      "image": "opensecurity/mobile-security-framework-mobsf",
+      "tag": "v4.7.1",
+      "digest": "sha256:1b45341273da0e3e520a979903b5c75a5814d165e31e3093fe20540ae70dec96",
+      "memory": "6g",
+      "cpus": "2",
+      "home": "/mobsf-home",
+      "note": "The multi-arch index of v4.7.1, read from the registry with docker buildx imagetools inspect on 2026-12-10; `latest` is another digest. GPL-3.0: runs only as this container, offline, never in the tree. The image was not pulled by this task."
+    },
+    "mitmproxy": {
+      "version": "12.3.1",
+      "source": "pypi",
+      "license": "MIT",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": "observe",
+      "prerelease": false,
+      "upstream": {
+        "kind": "pypi",
+        "id": "mitmproxy",
+        "pinned": "12.3.1"
+      },
+      "package": "mitmproxy",
+      "python": "3.12",
+      "requirements": "assets/pypi/mitmproxy.txt",
+      "bins": {
+        "mitmdump": ".venv/bin/mitmdump",
+        "mitmproxy": ".venv/bin/mitmproxy"
+      },
+      "note": "Python 3.12 or newer is required by the package; mitmproxy2swagger keeps its own environment."
+    },
+    "pnpm-10": {
+      "version": "10.34.10",
+      "source": "npm",
+      "license": "MIT",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "pnpm",
+        "pinned": "10.34.10"
+      },
+      "lockfile": "assets/npm/pnpm-10",
+      "npm_scripts": false,
+      "packages": {
+        "pnpm": "10.34.10"
+      },
+      "bins": {
+        "pnpm": "node_modules/.bin/pnpm",
+        "pnpx": "node_modules/.bin/pnpx"
+      },
+      "reads": [
+        "9.0"
+      ],
+      "node_min": "18.12",
+      "note": "The package manager of an app that commits a pnpm-lock.yaml and names pnpm 10 in its packageManager field, so that a build installs the versions the owner tested. `reads` is the lockfileVersion values this version reads; a lockfile outside it is refused by build_app.py before any install. One pnpm is pinned per supported major, each a lock entry of its own, because a frozen install with another major can stop on a lockfile settings mismatch. The 10 line is a plain JavaScript package (no install script, no native part, no dependencies); like the 11 line it is pinned and not the 12 line: the newest pnpm line is a native build whose npm package links its binary in an install script, and the lock installs with --ignore-scripts. A project that names another major, or none, is built with the newest pin whose `reads` covers its lockfile. `node_min` is the minimum Node the version declares (`engines.node` in the registry), which build_app.py compares with the Node in use: a pin whose minimum it does not meet is not chosen. Nothing is fetched at build time."
+    },
+    "pnpm-11": {
+      "version": "11.29.1",
+      "source": "npm",
+      "license": "MIT",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "pnpm",
+        "pinned": "11.29.1"
+      },
+      "lockfile": "assets/npm/pnpm-11",
+      "npm_scripts": false,
+      "packages": {
+        "pnpm": "11.29.1"
+      },
+      "bins": {
+        "pn": "node_modules/.bin/pn",
+        "pnpm": "node_modules/.bin/pnpm",
+        "pnpx": "node_modules/.bin/pnpx",
+        "pnx": "node_modules/.bin/pnx"
+      },
+      "reads": [
+        "9.0"
+      ],
+      "node_min": "22.13",
+      "note": "The package manager of an app that commits a pnpm-lock.yaml and names pnpm 11 in its packageManager field, so that a build installs the versions the owner tested. `reads` is the lockfileVersion values this version reads; a lockfile outside it is refused by build_app.py before any install. One pnpm is pinned per supported major, each a lock entry of its own, because a frozen install with another major can stop on a lockfile settings mismatch. The 11 line is a plain JavaScript package (no install script, no native part, no dependencies), which is why it is pinned and not the 12 line: the newest pnpm line is a native build whose npm package links its binary in an install script, and the lock installs with --ignore-scripts. A project that names another major, or none, is built with the newest pin whose `reads` covers its lockfile. `node_min` is the minimum Node the version declares (`engines.node` in the registry), which build_app.py compares with the Node in use: a pin whose minimum it does not meet is not chosen. Nothing is fetched at build time."
+    },
+    "yarn": {
+      "version": "1.22.22",
+      "source": "npm",
+      "license": "BSD-2-Clause",
+      "surfaces": [
+        "android",
+        "ios"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "yarn",
+        "pinned": "1.22.22"
+      },
+      "lockfile": "assets/npm/yarn",
+      "npm_scripts": false,
+      "packages": {
+        "yarn": "1.22.22"
+      },
+      "bins": {
+        "yarn": "node_modules/.bin/yarn",
+        "yarnpkg": "node_modules/.bin/yarnpkg"
+      },
+      "note": "Yarn classic (the 1.x line, `# yarn lockfile v1`) for an app that commits a yarn.lock of that version. Yarn Berry (2 and later, a `__metadata:` header) is not pinned and is refused. It installs from a committed lockfile with --ignore-scripts; nothing is fetched at build time."
+    },
+    "inspector": {
+      "version": "2.19.0",
+      "source": "npm",
+      "license": "Apache-2.0, MIT",
+      "surfaces": [
+        "mcp"
+      ],
+      "class": "observe",
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "@modelcontextprotocol/inspector",
+        "pinned": "2.19.0"
+      },
+      "requires": [
+        "node"
+      ],
+      "lockfile": "assets/npm/inspector",
+      "npm_scripts": false,
+      "packages": {
+        "@modelcontextprotocol/inspector": "2.19.0"
+      },
+      "bins": {
+        "inspector": "node_modules/.bin/inspector",
+        "mcp-inspector": "node_modules/.bin/mcp-inspector",
+        "mcpdo": "node_modules/.bin/mcpdo"
+      },
+      "note": "The MCP Inspector v2 (the `latest` tag is v2 today, `v1-latest` is the old line: never install by tag). The bins are the package's own `bin` map; the plugin uses `inspector --cli` only, and `mcpdo` is a daemon it never starts. It runs under the pinned node in a debian-slim container. Installed with --ignore-scripts: the package's postinstall (`scripts/install-clients.mjs`, read from the tarball) installs the dependencies of each client folder of a source checkout and does nothing when the package sits under node_modules."
+    },
+    "conformance": {
+      "version": "0.2.0-alpha.12",
+      "source": "npm",
+      "license": "Apache-2.0, MIT",
+      "surfaces": [
+        "mcp"
+      ],
+      "class": "active-scan",
+      "prerelease": true,
+      "upstream": {
+        "kind": "npm",
+        "id": "@modelcontextprotocol/conformance",
+        "pinned": "0.2.0-alpha.12"
+      },
+      "requires": [
+        "node"
+      ],
+      "lockfile": "assets/npm/conformance",
+      "npm_scripts": false,
+      "packages": {
+        "@modelcontextprotocol/conformance": "0.2.0-alpha.12"
+      },
+      "bins": {
+        "conformance": "node_modules/.bin/conformance"
+      },
+      "note": "The MCP conformance suite, an alpha line (the `latest` tag is 0.1.16, which lacks the 2026-07-28 scenarios: never install by tag). It sends active test traffic to the server, so its class is active-scan. Runs under the pinned node in a debian-slim container."
+    },
+    "mcp-proxy": {
+      "version": "6.11.8",
+      "source": "npm",
+      "license": "MIT",
+      "surfaces": [
+        "mcp"
+      ],
+      "class": "mutate",
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "mcp-proxy",
+        "pinned": "6.11.8"
+      },
+      "requires": [
+        "node"
+      ],
+      "lockfile": "assets/npm/mcp-proxy",
+      "npm_scripts": false,
+      "packages": {
+        "mcp-proxy": "6.11.8"
+      },
+      "bins": {
+        "mcp-proxy": "node_modules/.bin/mcp-proxy"
+      },
+      "note": "The stdio-to-HTTP bridge of a server that speaks stdio only; it is started with --host on the loopback address and a free port, only inside the run's own network. Runs under the pinned node in a debian-slim container."
+    },
+    "tma-node": {
+      "version": "3.3.0",
+      "source": "npm",
+      "license": "MIT",
+      "surfaces": [
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "npm",
+        "id": "@tma.js/sdk",
+        "pinned": "3.3.0"
+      },
+      "lockfile": "assets/npm/tma-node",
+      "npm_scripts": false,
+      "packages": {
+        "@tma.js/sdk": "3.3.0",
+        "@tma.js/init-data-node": "2.0.8"
+      },
+      "bins": {},
+      "files": {
+        "node_modules/@tma.js/sdk/dist/index.iife.js": {
+          "sha256": "1fc2b19a163cb90f8469eb857d8a1a2d7c4fb19265370622dab1034bc07a1f8e",
+          "bytes": 90481
+        }
+      },
+      "note": "Libraries, not tools: `mockTelegramEnv` (from @tma.js/bridge, a dependency of @tma.js/sdk) for a Mini App test and `sign` and `isValid` of @tma.js/init-data-node for initData with a fake bot token. Neither package has a bin. They are required by the Playwright script of the Mini App layer under the pinned node. `files` pins the one file that `tg_miniapp.py write-project --sdk` injects into the page under test (the browser build of the SDK, from the @tma.js/sdk 3.3.0 tarball whose integrity is in the lockfile): it is read below the install folder and refused when its size or sha256 differ."
+    },
+    "tui-test": {
+      "version": "0.1.1",
+      "source": "release",
+      "license": "MIT",
+      "surfaces": [
+        "cli"
+      ],
+      "class": "observe",
+      "prerelease": true,
+      "upstream": {
+        "kind": "github-release",
+        "id": "microsoft/tui-test",
+        "pinned": "0.1.1"
+      },
+      "assets": {
+        "linux-x86_64": {
+          "url": "https://github.com/microsoft/tui-test/releases/download/0.1.1/tui-test-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "7bc4b706abac448b0f7043c93ed66e39c40444da395564d80ac7c0462d377795",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "tui-test"
+        },
+        "linux-aarch64": {
+          "url": "https://github.com/microsoft/tui-test/releases/download/0.1.1/tui-test-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "f041c826ebf23762613fec969611eb071f7b96bbe65bb2e2404d74445eae9bee",
+          "sha256_source": "recorded",
+          "archive": "tar.gz",
+          "path": "tui-test"
+        }
+      },
+      "note": "The Rust rewrite of Microsoft's terminal test tool (the old Node and node-pty package is gone). The static musl build runs in a minimal container; the archive is one executable named tui-test at its root (read from the downloaded archives, never run). The plugin uses the CLI with --json and never a tape (a tape runs shell commands). The guard reads its subcommands; the floor is observe. No documented telemetry switch: it runs with --network none."
+    },
+    "bats": {
+      "version": "1.14.0",
+      "source": "git",
+      "license": "MIT",
+      "surfaces": [
+        "cli"
+      ],
+      "class": "mutate",
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-tag",
+        "id": "bats-core/bats-core",
+        "pinned": "v1.14.0"
+      },
+      "repo": "https://github.com/bats-core/bats-core",
+      "commit": "eb7f42f8d608ac693d7a4b67474f6714ea68cfc5",
+      "bins": {
+        "bats": "bin/bats"
+      },
+      "note": "Bash Automated Testing System. Fetched as the one pinned commit of the tag (git init and git fetch --depth 1; no script runs, no link is written) and run by bash inside a container; the plugin writes the .bats files at run time and ships none."
+    },
+    "bats-support": {
+      "version": "0.3.0",
+      "source": "git",
+      "license": "0BSD",
+      "surfaces": [
+        "cli"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-tag",
+        "id": "bats-core/bats-support",
+        "pinned": "v0.3.0"
+      },
+      "repo": "https://github.com/bats-core/bats-support",
+      "commit": "24a72e14349690bcbf7c151b9d2d1cdd32d36eb1",
+      "note": "The helper library that bats-assert loads (`load` of its load.bash). Fetched as the one pinned commit of the tag; it is never run alone."
+    },
+    "bats-assert": {
+      "version": "2.2.4",
+      "source": "git",
+      "license": "CC0-1.0",
+      "surfaces": [
+        "cli"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "github-tag",
+        "id": "bats-core/bats-assert",
+        "pinned": "v2.2.4"
+      },
+      "repo": "https://github.com/bats-core/bats-assert",
+      "commit": "f1e9280eaae8f86cbe278a687e6ba755bc802c1a",
+      "note": "The assertion library of the bats tests the plugin writes (assert_success, assert_output). Fetched as the one pinned commit of the tag."
+    },
+    "telethon": {
+      "version": "1.46.0",
+      "source": "pypi",
+      "license": "MIT",
+      "surfaces": [
+        "telegram"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "pypi",
+        "id": "telethon",
+        "pinned": "1.46.0"
+      },
+      "package": "telethon",
+      "python": "3.12",
+      "layout": "site",
+      "requirements": "assets/pypi/telethon.txt",
+      "unpack": {
+        "pyaes": {
+          "version": "1.6.1",
+          "url": "https://pypi.org/packages/source/p/pyaes/pyaes-1.6.1.tar.gz",
+          "sha256": "02c1b1405c38d3c370b085fb952dd8bea3fadcee6411ad99f312cc129c536d8f",
+          "root": "pyaes-1.6.1",
+          "licence": "LICENSE.txt"
+        }
+      },
+      "note": "The MTProto user-account client of the Telegram test layer. Unpacked into a site folder that the python-slim container mounts read-only and puts on PYTHONPATH (no virtual environment). Its requirements are telethon, rsa, pyasn1 and python-socks (the SOCKS library it imports, read from the sdist; PySocks is its unpinned fallback). pyaes, which it imports unconditionally, is published as a source archive only: it is pinned by sha256 and copied, never built. Upstream: the GitHub repository is archived and development moved to Codeberg; PyPI is what the refresh watches."
+    },
+    "hypothesis": {
+      "version": "6.173.2",
+      "source": "pypi",
+      "license": "MPL-2.0",
+      "surfaces": [
+        "cli"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": {
+        "kind": "pypi",
+        "id": "hypothesis",
+        "pinned": "6.173.2"
+      },
+      "package": "hypothesis",
+      "python": "3.12",
+      "layout": "site",
+      "requirements": "assets/pypi/hypothesis.txt",
+      "note": "Property-based argv generation of the CLI fuzz layer. MPL-2.0: it runs only inside a container from a site folder mounted read-only, and nothing of it is copied into the plugin or the project. Its compiled wheels (Linux x86_64 and aarch64, no pure-Python wheel exists) are hash-locked with sortedcontainers."
+    },
+    "docker-engine": {
+      "version": "29.10.2",
+      "source": "apt",
+      "license": "Apache-2.0",
+      "surfaces": [
+        "docker-host"
+      ],
+      "class": null,
+      "prerelease": false,
+      "upstream": null,
+      "repository": "https://download.docker.com/linux/ubuntu",
+      "suite": "noble",
+      "component": "stable",
+      "key_url": "https://download.docker.com/linux/ubuntu/gpg",
+      "key_fingerprint": "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
+      "packages": {
+        "docker-ce": "5:29.10.2-1~ubuntu.24.04~noble",
+        "docker-ce-cli": "5:29.10.2-1~ubuntu.24.04~noble",
+        "containerd.io": "2.4.3-1~ubuntu.24.04~noble",
+        "docker-buildx-plugin": "0.39.1-1~ubuntu.24.04~noble",
+        "docker-compose-plugin": "5.8.1-1~ubuntu.24.04~noble"
+      },
+      "compose_version": "5.8.1",
+      "note": "Docker Engine and the Compose plugin of a leased Docker host (lease.py create --purpose docker-host), installed by assets/lease/prepare-docker.sh from Docker's apt repository for Ubuntu 24.04 (noble) and never on this machine. Versions and the key fingerprint were read from the signed noble index and the key file on download.docker.com on 2026-12-18 (the index's signature was checked with that key). The nightly refresh does not watch apt: see the manual checklist in LEARNINGS.md."
+    }
+  }
+}

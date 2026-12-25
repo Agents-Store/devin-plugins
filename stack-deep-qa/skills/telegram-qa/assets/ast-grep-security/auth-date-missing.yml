@@ -1,0 +1,108 @@
+id: auth-date-missing-js
+language: javascript
+severity: hint
+message: "verify: an initData validator is called in a function that never reads auth_date or passes an expiry."
+note: "@tma.js/init-data-node applies a 24-hour window by default, so this is a false positive for it; a home-grown validator or another library may accept a stolen string for ever. The check may also live in a caller."
+metadata:
+  rule: R3
+  oracle: tg-rule-auth-date
+  confidence: low
+rule:
+  all:
+    - pattern: $FN($$$ARGS)
+    - has:
+        kind: identifier
+        regex: "^(isValid|validate|validateInitData|isValidInitData|verifyInitData|checkInitData|validateWebAppData|isValidWebAppData)$"
+    - has:
+        kind: arguments
+        regex: "(?i)init[_-]?data|tgWebAppData|webAppData"
+    - inside:
+        any:
+          - kind: function_declaration
+          - kind: function_expression
+          - kind: arrow_function
+          - kind: method_definition
+        stopBy: end
+        not:
+          has:
+            regex: "(?i)auth_?date|expiresIn"
+            stopBy: end
+---
+id: auth-date-missing-ts
+language: typescript
+severity: hint
+message: "verify: an initData validator is called in a function that never reads auth_date or passes an expiry."
+note: "@tma.js/init-data-node applies a 24-hour window by default, so this is a false positive for it; a home-grown validator or another library may accept a stolen string for ever. The check may also live in a caller."
+metadata:
+  rule: R3
+  oracle: tg-rule-auth-date
+  confidence: low
+rule:
+  all:
+    - pattern: $FN($$$ARGS)
+    - has:
+        kind: identifier
+        regex: "^(isValid|validate|validateInitData|isValidInitData|verifyInitData|checkInitData|validateWebAppData|isValidWebAppData)$"
+    - has:
+        kind: arguments
+        regex: "(?i)init[_-]?data|tgWebAppData|webAppData"
+    - inside:
+        any:
+          - kind: function_declaration
+          - kind: function_expression
+          - kind: arrow_function
+          - kind: method_definition
+        stopBy: end
+        not:
+          has:
+            regex: "(?i)auth_?date|expiresIn"
+            stopBy: end
+---
+id: auth-date-zero-js
+language: javascript
+severity: hint
+message: "verify: expiresIn is 0, which turns the initData age check off."
+note: "A stolen initData is then valid for ever."
+metadata:
+  rule: R3
+  oracle: tg-rule-auth-date
+  confidence: high
+rule:
+  kind: pair
+  regex: "^expiresIn\\s*:\\s*0$"
+---
+id: auth-date-zero-ts
+language: typescript
+severity: hint
+message: "verify: expiresIn is 0, which turns the initData age check off."
+note: "A stolen initData is then valid for ever."
+metadata:
+  rule: R3
+  oracle: tg-rule-auth-date
+  confidence: high
+rule:
+  kind: pair
+  regex: "^expiresIn\\s*:\\s*0$"
+---
+id: auth-date-missing-py
+language: python
+severity: hint
+message: "verify: an initData validator is called in a function that never reads auth_date, so a stolen string is accepted for ever (aiogram's helpers check the hash only)."
+note: "The check may live in a caller. Compare auth_date with the clock, or pass an age limit the helper takes."
+metadata:
+  rule: R3
+  oracle: tg-rule-auth-date
+  confidence: medium
+rule:
+  all:
+    - kind: call
+    - has:
+        field: function
+        regex: "(check_webapp_signature|safe_parse_webapp_init_data|parse_webapp_init_data|validate_init_data|verify_init_data|check_init_data)$"
+    - inside:
+        kind: function_definition
+        stopBy: end
+        not:
+          has:
+            regex: "(?i)auth_?date"
+            stopBy: end

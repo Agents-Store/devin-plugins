@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "id": "dq-python-subprocess-shell-true",
+      "languages": [
+        "python"
+      ],
+      "severity": "ERROR",
+      "message": "subprocess is called with shell=True: a command built from input can run extra commands. Pass an argument list and leave shell off.",
+      "metadata": {
+        "cwe": "CWE-78",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "patterns": [
+        {
+          "pattern": "subprocess.$FUNC(..., shell=True, ...)"
+        },
+        {
+          "metavariable-regex": {
+            "metavariable": "$FUNC",
+            "regex": "^(run|call|check_call|check_output|Popen)$"
+          }
+        }
+      ]
+    }
+  ]
+}

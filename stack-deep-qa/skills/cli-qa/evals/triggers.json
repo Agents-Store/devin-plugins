@@ -1,0 +1,78 @@
+[
+  {
+    "query": "Test my command line tool and find every command and flag",
+    "should_trigger": true
+  },
+  {
+    "query": "Fuzz my CLI for crashes in deep mode",
+    "should_trigger": true
+  },
+  {
+    "query": "Drive my full-screen terminal program and snapshot its screen",
+    "should_trigger": true
+  },
+  {
+    "query": "Find the commands of my cobra program through its completion",
+    "should_trigger": true
+  },
+  {
+    "query": "Write bats regression tests from what the CLI run proved",
+    "should_trigger": true
+  },
+  {
+    "query": "Does my CLI crash or hang on a malformed flag?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether my CLI prints terminal escape sequences from its input",
+    "should_trigger": true
+  },
+  {
+    "query": "протестируй мою консольную утилиту и найди все команды",
+    "should_trigger": true
+  },
+  {
+    "query": "Test my TUI built with bubbletea and check that it does not crash on keys",
+    "should_trigger": true
+  },
+  {
+    "query": "прогони фаззинг моей командной строки",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a CLI in Go with cobra that lists orders",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I add shell completion to my click program?",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my web app in a browser with Playwright",
+    "should_trigger": false
+  },
+  {
+    "query": "Pentest the REST API of my service",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my MCP server tool descriptions",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my Telegram bot with a Mini App",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain the difference between bash and zsh",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up a tmux configuration for my terminal",
+    "should_trigger": false
+  },
+  {
+    "query": "напиши скрипт на bash для резервного копирования",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "name": "deep-qa-mcp-proxy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pinned mcp-proxy (stdio to HTTP bridge) of the deep-qa plugin; installed with npm ci and no install scripts.",
+  "dependencies": {
+    "mcp-proxy": "6.11.8"
+  }
+}

@@ -1,0 +1,23 @@
+// A deep-qa Mini App spec, written by `tg_miniapp.py write-project`: a fixed template with two values, each one a JSON literal at the one place made for it. Do not edit it: write the project again.
+// The page under test gets the plugin's stub of `telegram-web-app.js` (nothing reaches telegram.org), signed fake initData and, for an SDK app, `mockTelegramEnv`. Run it with `pw_project.py test`.
+import { test, expect } from '../deep-qa-fixture.ts';
+import { readFileSync } from 'node:fs';
+import { begin, finish, runSteps } from './tg-miniapp-lib.ts';
+
+const TITLE = {{TITLE}};
+const CONFIG = {{CONFIG}};
+const ASSETS = {
+  stub: readFileSync('miniapp/stub-webapp.js', 'utf8'),
+  env: readFileSync('miniapp/launch-env.js', 'utf8'),
+  sdk: CONFIG.sdk ? readFileSync('miniapp/tma-sdk.iife.js', 'utf8') : '',
+};
+
+test(TITLE, async ({ page }, testInfo) => {
+  const watch = await begin(page, CONFIG, ASSETS);
+  try {
+    await page.goto(CONFIG.url);
+    await runSteps(page, expect, CONFIG.steps);
+  } finally {
+    await finish(page, testInfo, CONFIG, watch);
+  }
+});

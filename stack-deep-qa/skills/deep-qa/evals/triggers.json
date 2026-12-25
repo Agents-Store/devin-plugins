@@ -1,0 +1,14 @@
+[
+  {"query": "Test my web app end to end like a real user and look for security holes", "should_trigger": true},
+  {"query": "Run a deep QA pass on this repository before we release", "should_trigger": true},
+  {"query": "Find bugs in our Next.js shop and the Expo app, and check the API too", "should_trigger": true},
+  {"query": "Run a full QA pass over our MCP server, CLI and Telegram bot", "should_trigger": true},
+  {"query": "протестируй приложение полностью, как пользователь, и найди уязвимости", "should_trigger": true},
+  {"query": "прогони глубокое QA по проекту: веб, мобилка и телеграм-бот", "should_trigger": true},
+  {"query": "Write a unit test for the parse_date function", "should_trigger": false},
+  {"query": "Run npm test and fix the failing jest test", "should_trigger": false},
+  {"query": "Review this pull request for style issues", "should_trigger": false},
+  {"query": "Explain what SARIF is", "should_trigger": false},
+  {"query": "Set up Playwright in this project", "should_trigger": false},
+  {"query": "напиши юнит-тест для этой функции", "should_trigger": false}
+]

@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "id": "dq-python-requests-verify-false",
+      "languages": [
+        "python"
+      ],
+      "severity": "WARNING",
+      "message": "TLS certificate verification is turned off in a requests call: the connection can be intercepted.",
+      "metadata": {
+        "cwe": "CWE-295",
+        "category": "security",
+        "confidence": "HIGH"
+      },
+      "patterns": [
+        {
+          "pattern": "requests.$FUNC(..., verify=False, ...)"
+        },
+        {
+          "metavariable-regex": {
+            "metavariable": "$FUNC",
+            "regex": "^(get|post|put|patch|delete|head|options|request)$"
+          }
+        }
+      ]
+    }
+  ]
+}

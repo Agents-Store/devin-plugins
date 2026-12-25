@@ -1,0 +1,74 @@
+[
+  {
+    "query": "Test my MCP server and tell me what tools it exposes",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the tool descriptions of my MCP server for poisoning",
+    "should_trigger": true
+  },
+  {
+    "query": "Run the official MCP conformance suite against my server",
+    "should_trigger": true
+  },
+  {
+    "query": "Probe my MCP tool for command injection and SSRF",
+    "should_trigger": true
+  },
+  {
+    "query": "Is my MCP server vulnerable to a rug pull after the tool list changes?",
+    "should_trigger": true
+  },
+  {
+    "query": "Run an inventory of the tools, resources and prompts of my stdio MCP server",
+    "should_trigger": true
+  },
+  {
+    "query": "Which of my MCP tools have excessive permissions?",
+    "should_trigger": true
+  },
+  {
+    "query": "протестируй мой MCP-сервер и проверь описания инструментов",
+    "should_trigger": true
+  },
+  {
+    "query": "запусти тесты соответствия протоколу MCP для моего сервера",
+    "should_trigger": true
+  },
+  {
+    "query": "Write an MCP server in TypeScript that exposes a calculator tool",
+    "should_trigger": false
+  },
+  {
+    "query": "How do I connect Claude Desktop to an MCP server?",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my REST API with Schemathesis",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my web app in a browser with Playwright",
+    "should_trigger": false
+  },
+  {
+    "query": "Fuzz my command line tool for crashes",
+    "should_trigger": false
+  },
+  {
+    "query": "Test my Telegram bot webhook",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain what the Model Context Protocol is",
+    "should_trigger": false
+  },
+  {
+    "query": "Add an OAuth login to my web service",
+    "should_trigger": false
+  },
+  {
+    "query": "напиши MCP-сервер на Python для чтения файлов",
+    "should_trigger": false
+  }
+]

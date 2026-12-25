@@ -1,0 +1,13 @@
+id: cobra-flags
+language: go
+severity: hint
+message: "A flag declared on a Cobra command: the method says the type and whether a shorthand follows the name."
+# The match is `<cmd>.Flags().StringVarP(&port, "port", "p", ...)` and its relatives on `Flags()`, `PersistentFlags()` and `LocalFlags()`. The method name is captured (`KIND`): a
+# name ending in `P` has a shorthand as its second literal. A flag set held in a variable (`fs := cmd.Flags(); fs.String(...)`) has no call as its receiver and is not matched.
+rule:
+  pattern: $CMD.$SET().$KIND($$$ARGS)
+constraints:
+  SET:
+    regex: "^(Flags|PersistentFlags|LocalFlags)$"
+  KIND:
+    regex: "^(String|Bool|Int|Int8|Int16|Int32|Int64|Uint|Uint8|Uint16|Uint32|Uint64|Float32|Float64|Duration|IP|IPNet|StringSlice|StringArray|StringToString|StringToInt|StringToInt64|IntSlice|Int32Slice|Int64Slice|UintSlice|BoolSlice|Float32Slice|Float64Slice|DurationSlice|IPSlice|BytesHex|BytesBase64|Count|Func|BoolFunc|Var)(Var)?P?$"

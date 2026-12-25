@@ -1,0 +1,16 @@
+[
+  {"query": "Run Schemathesis against my API in the sandbox and list the failures", "should_trigger": true},
+  {"query": "Fuzz my REST API from its OpenAPI spec", "should_trigger": true},
+  {"query": "Check that one user cannot read another user's orders through the API (BOLA)", "should_trigger": true},
+  {"query": "Write a Hurl flow for login then create order and run it", "should_trigger": true},
+  {"query": "Run CATS on openapi.json and turn the errors into findings", "should_trigger": true},
+  {"query": "Build an OpenAPI spec from the HAR the browser recorded and test the API with it", "should_trigger": true},
+  {"query": "прогони Schemathesis по моему API в песочнице и покажи падения", "should_trigger": true},
+  {"query": "проверь API на BOLA между двумя ролями и сделай Hurl-сценарий для воспроизведения", "should_trigger": true},
+  {"query": "Write a Vitest unit test for my Express handler", "should_trigger": false},
+  {"query": "Explore my web app in a browser and write Playwright flows", "should_trigger": false},
+  {"query": "Load test my API with k6 and report p95 latency", "should_trigger": false},
+  {"query": "Is staging.example.test in scope for an active scan?", "should_trigger": false},
+  {"query": "Generate API documentation from my route handlers", "should_trigger": false},
+  {"query": "как мне установить Docker на Ubuntu?", "should_trigger": false}
+]

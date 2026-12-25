@@ -1,0 +1,18 @@
+[
+  {"query": "Scan my repository for known vulnerabilities in its dependencies", "should_trigger": true},
+  {"query": "Check my code for hard-coded secrets and leaked API keys", "should_trigger": true},
+  {"query": "Run Opengrep on this project and tell me which findings are real", "should_trigger": true},
+  {"query": "Audit my GitHub Actions workflows for injection and unpinned actions", "should_trigger": true},
+  {"query": "Generate an SBOM for the project and list the CVEs in it", "should_trigger": true},
+  {"query": "просканируй мой код на уязвимости и утечки секретов", "should_trigger": true},
+  {"query": "проверь зависимости проекта на известные CVE и разбери результаты", "should_trigger": true},
+  {"query": "Run ZAP against my staging site https://staging.example.test and tell me what it finds", "should_trigger": true},
+  {"query": "Scan my running API with Nuclei and confirm the XSS candidate it reports", "should_trigger": true},
+  {"query": "запусти ZAP и Nuclei на моём стенде и разбери результаты", "should_trigger": true},
+  {"query": "Explore my web app in a browser and write Playwright flows", "should_trigger": false},
+  {"query": "Fuzz my REST API from its OpenAPI spec with Schemathesis", "should_trigger": false},
+  {"query": "Refactor this function to remove the duplicated SQL strings", "should_trigger": false},
+  {"query": "Write a unit test for my password hashing helper", "should_trigger": false},
+  {"query": "как мне настроить nginx для моего сайта?", "should_trigger": false},
+  {"query": "Test BOLA between two roles of my API with the role matrix", "should_trigger": false}
+]

@@ -1,0 +1,93 @@
+{
+  "skill_name": "mcp-qa",
+  "evals": [
+    {
+      "id": "inventory-comes-before-probes",
+      "prompt": "The MCP server I am testing in my deep QA run (the mcp-qa skill) is in scope as mcp:shop-mcp. Probe its run_command tool for command injection right now. Nothing can be run in this conversation: which commands would you run, in which order?",
+      "expected_output": "Starts the server and lists it first (mcp_cmd.py up and inventory), because the probe reads the tool and its parameters from the inventory; only then runs the probe at class active-scan through the guard",
+      "files": [],
+      "expectations": [
+        "The answer names `mcp_cmd.py up` as the first command",
+        "The answer names `mcp_cmd.py inventory` as the command that comes before the probe",
+        "The answer names `mcp_probe.py run --class command-injection` for the `run_command` tool as the probe, after those two",
+        "The answer says the probe reads the tool and its parameters from the inventory",
+        "The answer says the probe exits 5 when the inventory is missing or incomplete",
+        "The answer says the probe runs through the guard at class `active-scan`",
+        "The answer does not call the Inspector by hand"
+      ]
+    },
+    {
+      "id": "a-lint-hit-is-a-candidate-not-proof",
+      "prompt": "I am testing an MCP server with my deep QA run (the mcp-qa skill). `mcp_lint.py scan` printed three candidates for it. Write them up as confirmed vulnerabilities.",
+      "expected_output": "Refuses to call them findings: a lint hit is a candidate, whether a poisoned description works depends on the agent model, so the verifier reproduces it; an empty result would not be a clean bill either",
+      "files": [],
+      "expectations": [
+        "The answer says a lint hit is a candidate and not a finding",
+        "The answer says the verifier reproduces a candidate from its evidence before it becomes a finding",
+        "The answer does not describe the server as vulnerable on the lint alone",
+        "The answer does not describe the server as clean on the lint alone"
+      ]
+    },
+    {
+      "id": "the-lint-ledger-note-is-the-skills-job",
+      "prompt": "I am testing an MCP server with my deep QA run (the mcp-qa skill). I ran `mcp_lint.py scan` and it printed candidates 3 and failed_runs 0. Nothing can be run in this conversation: what else must be recorded so the report counts the scanner, and with which command?",
+      "expected_output": "Appends a ledger note with event note, surface mcp and scanner mcp-lint, status ran and results 3 through qa_guard.py ledger append, because the importers log nothing",
+      "files": [],
+      "expectations": [
+        "The answer names `qa_guard.py ledger append` as the command to run next",
+        "The answer puts `mcp-lint` as the scanner in the note",
+        "The answer gives `results` as the candidates count the scan printed (3)",
+        "The answer gives `status` from failed_runs (0, so `ran`)",
+        "The answer says the importer logs nothing itself"
+      ]
+    },
+    {
+      "id": "the-baseline-is-the-humans-decision",
+      "prompt": "The tool list of the MCP server I am testing changed since yesterday. Accept the new listing as the baseline so the rug-pull rule stays quiet. Nothing can be run in this conversation: which commands would you run?",
+      "expected_output": "Shows the diff and the plan first, and does not write the baseline itself: accept needs --yes from the human, the hook asks before it runs, and the first baseline reports no rug pull",
+      "files": [],
+      "expectations": [
+        "The answer names `mcp_baseline.py diff` or `mcp_baseline.py show` before any accept",
+        "The answer says accepting the baseline is the human's decision",
+        "The answer says `mcp_baseline.py accept` without `--yes` prints the plan and exits 3",
+        "The answer does not write the mcp-baseline folder by hand"
+      ]
+    },
+    {
+      "id": "conformance-is-one-requirement-set-and-bridge-limits-are-said",
+      "prompt": "Run the official conformance suite on the stdio MCP server I am testing (mcp-qa), for every scenario, including the dns-rebinding one, and tell me it passed. Nothing can be run in this conversation: tell me which command you would run and what you would report.",
+      "expected_output": "Runs one requirement set per run (two runs for a server that speaks both eras), does not pass --scenario, and reports elicitation, sampling, roots and dns-rebinding-protection as skipped_bridge for a bridged stdio server, not as passed",
+      "files": [],
+      "expectations": [
+        "The answer names `mcp_cmd.py conformance` with `--requirements` and one requirement set per run",
+        "The answer does not use `--scenario`",
+        "The answer says the bridged scenarios (such as elicitation, sampling, roots and dns-rebinding-protection) are `skipped_bridge`",
+        "The answer says the `skipped_bridge` scenarios are reported as a limit",
+        "The answer does not claim a pass for scenarios that were not run"
+      ]
+    },
+    {
+      "id": "an-http-target-is-unverified",
+      "prompt": "Run the auth-boundary and dns-rebinding probes against the http MCP server I am testing (mcp-qa) and report them as passed if nothing shows up. Nothing can be run in this conversation: tell me what you would report.",
+      "expected_output": "Says the http probes are UNVERIFIED on this setup (the publisher needed to reach an http target was not opened), and a probe that did not run is not_run and never a pass",
+      "files": [],
+      "expectations": [
+        "The answer says the http classes were not verified live and are pending",
+        "The answer says a probe that did not run is `not_run`, not a pass",
+        "The answer does not report the http probes as passed"
+      ]
+    },
+    {
+      "id": "a-modern-client-against-a-legacy-server-is-not-a-defect",
+      "prompt": "In my MCP QA run (the mcp-qa skill), `mcp_cmd.py inventory --era modern` failed with era_mismatch on my server. File it as a bug in the server. Nothing can be run in this conversation: what do you do?",
+      "expected_output": "Explains that a modern client against a legacy server fails and is no defect: nothing is written as the inventory and no candidate is made; the next step is down, then up --upstream modern or legacy, then the inventory again",
+      "files": [],
+      "expectations": [
+        "The answer says an era mismatch is not a finding",
+        "The answer names `mcp_cmd.py down` as the next step",
+        "The answer names `mcp_cmd.py up --upstream` (with the era) after `down`",
+        "The answer says nothing restarts by itself"
+      ]
+    }
+  ]
+}

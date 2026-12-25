@@ -1,0 +1,9 @@
+id: directus-endpoint
+language: typescript
+severity: hint
+message: "A route of a Directus endpoint extension, mounted under the extension's id."
+rule:
+  pattern: "router.$METHOD($PATH, $$$)"
+  inside:
+    pattern: "defineEndpoint($$$)"
+    stopBy: end

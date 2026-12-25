@@ -1,0 +1,8 @@
+id: argparse-flags
+language: python
+severity: hint
+message: "A flag declared with add_argument: the string literals of the call that start with a dash are its names."
+# The match is the whole call, `parser.add_argument("--port", "-p", ...)`; the reader keeps the string literals that start with a dash and are plain flag names, so a positional
+# (`add_argument("dir")`) and a name held in a variable are not flags. The rule cannot tell which sub-parser owns the call: the flags are the CLI's, not one command's.
+rule:
+  pattern: $PARSER.add_argument($$$ARGS)
