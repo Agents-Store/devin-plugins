@@ -142,7 +142,7 @@ The command merges the known keys into the `env` block of `.claude/settings.loca
 | `firecrawl` | `FIRECRAWL_API_KEY` | scrape, search, map |
 | `apify` | `APIFY_TOKEN` | Actors for ad libraries and social data |
 | `dataforseo` | `DATAFORSEO_USERNAME`, `DATAFORSEO_PASSWORD`, Node 20+ | keyword and SERP data |
-| `google-ads` | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_APPLICATION_CREDENTIALS`, `pipx` | read reports, create assets; it cannot create campaigns |
+| `google-ads` | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_APPLICATION_CREDENTIALS`, `pipx` | read reports, create assets, manage negative keywords; it cannot create campaigns |
 | `meta-ads` | `META_ACCESS_TOKEN` of an Employee-role system user with `ads_mcp_management` | read and create drafts; a draft is not paused until you set it |
 | `tiktok-ads` | OAuth sign-in in `/mcp` | campaigns, uploads, reports |
 

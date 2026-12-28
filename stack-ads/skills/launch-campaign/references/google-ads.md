@@ -334,7 +334,7 @@ The first line changes nothing: Google validates the status change, and the tool
 
 ## 8. The official MCP server in a launch
 
-The plugin's `google-ads` MCP server is Google's official server (pre-1.0; tool names changed in v0.0.6, so check the tool list before relying on a name). It complements the toolkit: it reads, and it creates assets; it cannot create or change a campaign. Its writes go into the ad account without the toolkit's ledger, so before each one tell the user what will be created and wait for their yes.
+The plugin's `google-ads` MCP server is Google's official server (pre-1.0; tool names changed in v0.0.6, so check the tool list before relying on a name). It complements the toolkit: it reads, creates assets, and manages labels and negative keywords; it cannot create a campaign or change its budget, bids or status. Its writes go into the ad account without the toolkit's ledger, so before each one tell the user what will be created and wait for their yes.
 
 | Tool | Can do |
 |---|---|
@@ -343,10 +343,14 @@ The plugin's `google-ads` MCP server is Google's official server (pre-1.0; tool 
 | `assets_create_asset` | Create TEXT, IMAGE (up to 20 MB), YOUTUBE_VIDEO, SITELINK, CALLOUT, STRUCTURED_SNIPPET assets (PRICE, PROMOTION, CALL via extra parameters). |
 | `assets_upload_video_asset` | Upload a video file to YouTube through the Ads account (stdio only); returns an upload id, then the video id once processed. |
 | `labels_manage_labels`, `labels_manage_label_associations` | Labels. |
+| `criteria_manage_negative_keywords` | Add or remove negative keywords on a campaign, an ad group or a shared set. |
+| `criteria_manage_shared_negative_sets` | Create, rename or remove a negative shared set; attach it to or detach it from campaigns or the account. |
 
 Every write of the server is validated first and returns a checksum; the confirm call must repeat the same parameters and the checksum.
 
-It cannot create or change campaigns, ad groups, ads, budgets, bids or keywords, and it cannot link an asset to a campaign, ad group or asset group. So linking stays in the plan: create the asset with the MCP server after the user's yes, read its resource name with `search_search` (resource `asset`), and put `customers/{customer}/assets/<id>` in `assetGroupAssetOperation`, `campaignAssetOperation` or an ad.
+The two `criteria_` tools act at once on campaigns that already run. Removing a negative keyword, or detaching or removing a negative set, widens what a campaign matches, so spend can grow. Before the confirm call, show the user the returned change items and warnings (single-word broad negative, conflict with an enabled keyword, affected campaigns) and wait for their yes.
+
+It cannot create or change campaigns, ad groups, ads, budgets, bids or positive keywords, and it cannot link an asset to a campaign, ad group or asset group. So linking stays in the plan: create the asset with the MCP server after the user's yes, read its resource name with `search_search` (resource `asset`), and put `customers/{customer}/assets/<id>` in `assetGroupAssetOperation`, `campaignAssetOperation` or an ad.
 
 Use it for: a video for Demand Gen or Performance Max (otherwise the user uploads it to YouTube and you pass the 11-character id); an image you want to keep out of the plan; reporting after launch. The video upload has no dry run and puts the file on the YouTube channel of the account: name the file and the channel to the user and upload only after their yes.
 

@@ -182,22 +182,22 @@ Docs: `https://support.google.com/webmasters/answer/9008080`
 
 ## Step 8 (optional): official google-ads MCP server
 
-Google ships one MCP server, `google-ads-mcp` (Python, PyPI). It is pre-1.0: pin the version, tool names changed in 0.0.6.
+Google ships one MCP server, `google-ads-mcp` (Python, PyPI). It is pre-1.0: pin the version, tool names changed in 0.0.6 and two write tools arrived in 0.0.7.
 
 | Needs | Detail |
 |---|---|
-| `pipx` | the server is started with `pipx run --spec google-ads-mcp==0.0.6 google-ads-mcp` |
-| Python | 3.10 or later per PyPI; Google's own skill says 3.12; unverified, use 3.12 |
+| `pipx` | the server is started with `pipx run --spec google-ads-mcp==0.0.7 google-ads-mcp` |
+| Python | 3.11 or later (0.0.7 requires it); 3.12 suggested. `pipx` uses its default interpreter: when that one is older, set `PIPX_DEFAULT_PYTHON` to a newer one in the session environment |
 | An ADC file | `google export-adc` (below) writes it from the credentials already in `ads/.env`, whichever login route produced them. The file made by gcloud in route (b) works as well |
 | `GOOGLE_CLOUD_PROJECT` | the project id from Step 1 |
 | `GOOGLE_APPLICATION_CREDENTIALS` | the full path of the ADC file; `google export-adc` stores it for you. By hand, write the path in full: whether `~` is expanded in the MCP environment is unverified |
 | `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | only for a manager account; the same variable as in Step 6 |
 
-Without `pipx`, `uvx --from google-ads-mcp==0.0.6 google-ads-mcp` started the server (live on 2026-11-27); it reported serverInfo version 4.2.6. Its tools were `customers_list_accessible_customers`, `search_search`, `assets_create_asset`, `assets_upload_video_asset`, `metadata_get_resource_metadata`, `labels_manage_labels` and `labels_manage_label_associations`. `search_search` takes `customer_id`, `resource`, `fields`, `conditions`, `orderings` and `limit`, not a GAQL string. Two reads worked with the ADC file written by `google export-adc`.
+Without `pipx`, `uvx --from google-ads-mcp==0.0.7 google-ads-mcp` starts the server too. Version 0.0.7 lists `customers_list_accessible_customers`, `search_search`, `assets_create_asset`, `assets_upload_video_asset`, `metadata_get_resource_metadata`, `labels_manage_labels`, `labels_manage_label_associations`, `criteria_manage_negative_keywords` and `criteria_manage_shared_negative_sets`. `search_search` takes `customer_id`, `resource`, `fields`, `conditions`, `orderings` and `limit`, not a GAQL string. Two reads worked with the ADC file written by `google export-adc` (version 0.0.6, 2026-11-27).
 
-What it can do: list accessible accounts, run structured GAQL reads, return resource metadata, create assets (text, image, YouTube video, sitelink, callout, structured snippet), upload video, manage labels. Every write runs `validateOnly` first and needs a confirm step with a checksum.
+What it can do: list accessible accounts, run structured GAQL reads, return resource metadata, create assets (text, image, YouTube video, sitelink, callout, structured snippet), upload video, manage labels, add and remove negative keywords (campaign, ad group, shared set), manage negative shared sets and attach them to campaigns or to the account. Every write runs `validateOnly` first and needs a confirm step with a checksum.
 
-What it cannot do: create, change, pause or enable campaigns, ad groups, ads, budgets, bids or keywords; link assets to campaigns or asset groups; keyword planning. Use the toolkit (`google mutate`, `google keyword-ideas`) for those. The server needs no developer token.
+What it cannot do: create, change, pause or enable campaigns, ad groups, ads, budgets, bids or positive keywords; link assets to campaigns or asset groups; keyword planning. Use the toolkit (`google mutate`, `google keyword-ideas`) for those. The server needs no developer token.
 
 Write the credentials file, hand the variables to Claude Code so `${VAR}` resolves, then restart the session:
 

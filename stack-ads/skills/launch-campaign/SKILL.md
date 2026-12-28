@@ -214,7 +214,7 @@ The plugin's MCP servers and the `meta` command-line tool can also write to ad a
 
 | Route | Can do | Starts spend through |
 |---|---|---|
-| `google-ads` server | reads, asset creation, video upload; it cannot create campaigns | nothing |
+| `google-ads` server | reads, asset creation, video upload, labels, negative keywords and negative sets; it cannot create campaigns | removing a negative keyword, or detaching or removing a negative set, which widens what a running campaign matches |
 | `meta-ads` server | creates campaigns, ad sets, creatives and ads; a new campaign arrives as a draft that would publish as active, so set it paused first | `ads_activate_entity`, `ads_boost_ig_post`, `ads_update_entity` when it sets a status, and publishing a draft that was not set paused |
 | `tiktok-ads` server | Smart+, manual flow, uploads | its status-update tools and any create without `DISABLE` |
 | `meta ads` command-line tool | creates paused objects, uploads media itself, has `validate_only` | `--status ACTIVE` on an update |

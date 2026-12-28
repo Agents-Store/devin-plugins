@@ -61,21 +61,23 @@ Command: `google search --query GAQL [--customer ID] [--format json|csv] [--out 
 
 ```bash
 python3 ads/tools/ads.py google customers
-Q='SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.ctr, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" AND campaign.status != "REMOVED" ORDER BY metrics.cost_micros DESC'
+Q='SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.ctr, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" ORDER BY metrics.cost_micros DESC'
 python3 ads/tools/ads.py google search --query "$Q" --format json --out ads/reports/raw/google-campaigns.json
 ```
+
+Do not filter on a `status` field in a query over a date range: it holds today's status, so whatever was paused or removed during the range drops out and cost and conversions are understated. Drop rows with zero impressions after the pull instead; filter on status only to list what is live now.
 
 Each block below is a value for `--query` (double quotes inside GAQL, single quotes around the shell variable); the `FROM` resource sets the row grain.
 
 ```sql
 -- keywords
-SELECT ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, campaign.name, ad_group.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM keyword_view WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" AND ad_group_criterion.status != "REMOVED" ORDER BY metrics.cost_micros DESC
+SELECT ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, campaign.name, ad_group.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM keyword_view WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" ORDER BY metrics.cost_micros DESC
 
 -- search terms (not Performance Max; for Performance Max use FROM campaign_search_term_view)
 SELECT search_term_view.search_term, segments.keyword.info.match_type, search_term_view.status, campaign.name, ad_group.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" ORDER BY metrics.cost_micros DESC
 
 -- ads (Search; Demand Gen: add AND ad_group_ad.ad.type = DEMAND_GEN_MULTI_ASSET_AD)
-SELECT ad_group_ad.ad.id, ad_group_ad.ad.type, ad_group_ad.ad.final_urls, ad_group_ad.status, campaign.name, ad_group.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM ad_group_ad WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" AND ad_group_ad.status != "REMOVED" ORDER BY metrics.cost_micros DESC
+SELECT ad_group_ad.ad.id, ad_group_ad.ad.type, ad_group_ad.ad.final_urls, ad_group_ad.status, campaign.name, ad_group.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM ad_group_ad WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13" ORDER BY metrics.cost_micros DESC
 
 -- Performance Max asset groups
 SELECT asset_group.id, asset_group.name, asset_group.primary_status, asset_group.ad_strength, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM asset_group WHERE segments.date BETWEEN "2026-11-01" AND "2026-11-13"

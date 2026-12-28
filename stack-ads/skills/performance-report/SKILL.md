@@ -29,7 +29,7 @@ python3 ads/tools/ads.py doctor --only google,gsc,meta,tiktok,linkedin
 Save every pull to a file; the conversation holds conclusions, not rows.
 
 ```bash
-Q='SELECT campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN "2026-12-01" AND "2026-12-07" AND campaign.status != "REMOVED"'
+Q='SELECT campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN "2026-12-01" AND "2026-12-07"'
 python3 ads/tools/ads.py google search --query "$Q" --format json --out ads/reports/raw/google-campaigns.json
 python3 ads/tools/ads.py meta insights --level campaign --since 2026-12-01 --until 2026-12-07 --fields campaign_name,spend,impressions,clicks,reach,frequency,actions,action_values -p 'action_attribution_windows=["7d_click","1d_view"]' --out ads/reports/raw/meta-campaigns.json
 python3 ads/tools/ads.py tiktok report --level AUCTION_CAMPAIGN --start 2026-12-01 --end 2026-12-07 --metrics campaign_name,spend,impressions,clicks,conversion,cost_per_conversion --out ads/reports/raw/tiktok-campaigns.json

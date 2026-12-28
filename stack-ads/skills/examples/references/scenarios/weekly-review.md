@@ -14,7 +14,7 @@ python3 ads/tools/ads.py doctor --only google,meta
 ## 2. Pull (`performance-report`)
 
 ```bash
-Q='SELECT campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM campaign WHERE segments.date BETWEEN "2026-12-01" AND "2026-12-07" AND campaign.status != "REMOVED"'
+Q='SELECT campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM campaign WHERE segments.date BETWEEN "2026-12-01" AND "2026-12-07"'
 python3 ads/tools/ads.py google search --query "$Q" --out ads/reports/raw/google-campaigns.json
 T='SELECT search_term_view.search_term, campaign.name, metrics.clicks, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE segments.date BETWEEN "2026-12-01" AND "2026-12-07" AND metrics.cost_micros > 0 AND metrics.conversions = 0 ORDER BY metrics.cost_micros DESC LIMIT 100'
 python3 ads/tools/ads.py google search --query "$T" --format csv --out ads/reports/raw/google-terms.csv
