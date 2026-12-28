@@ -19,7 +19,7 @@ Trigger an n8n workflow when NocoDB records change.
 2. Copy the Webhook node's **production** URL
 3. Create a NocoDB webhook pointing to that URL — events, UI steps, conditions, testing and the Button trigger: see `nocodb-ops:webhooks`
 
-NocoDB now refuses webhook receivers on private-network addresses (localhost, RFC 1918 ranges) by default, so an n8n reached by a Docker service name or an internal IP gets no events. Give NocoDB n8n's public HTTPS webhook URL; only on a self-hosted NocoDB whose n8n sits on the same private network, set `NC_WEBHOOK_ALLOW_PRIVATE_NETWORK=true` on NocoDB (it replaces `NC_ALLOW_LOCAL_HOOKS`, and widens what any webhook author can reach).
+NocoDB now refuses webhook receivers on private-network addresses (localhost, RFC 1918 ranges) by default, so an n8n reached by a Docker service name or an internal IP gets no events. Give NocoDB n8n's public HTTPS webhook URL. Only for a self-hosted NocoDB whose n8n sits on the same private network, open that path on NocoDB: since 2026.12.0, put the address range n8n resolves to in `NC_SSRF_ALLOWED_CIDRS` — keep it narrow, because it opens that range to all of NocoDB's outbound connections, not only webhooks. `NC_WEBHOOK_ALLOW_PRIVATE_NETWORK=true` (it replaces `NC_ALLOW_LOCAL_HOOKS`) is the broader switch: it turns the address check off for webhooks altogether.
 
 **n8n workflow structure:**
 
