@@ -120,8 +120,7 @@ Read top-5 pages using `~~scrape` / `~~batch_scrape` with fallback.
 4. ~~batch_scrape(top_urls, question: <the research question>, topk: 3)
    → only the passages that answer the question — far cheaper than whole pages
    Fallback: ~~scrape per URL individually — the fallbacks return full pages
-   (no `question`), so pick the relevant passages yourself or use the
-   Firecrawl "query" format per URL
+   (no `question`), so pick the relevant passages yourself
 5. Read a page in full only when passages are not enough: exact quotes,
    tables, a page that is the primary source
 
@@ -144,8 +143,8 @@ From each page extract:
 
 Tools:
 - Categorizing content is a step you perform yourself
-- ~~extract(url, schema) → structured data, one URL per call;
-  for URLs you do not know yet → the agent variant of ~~extract
+- ~~extract(url, schema) → read the page and fill the schema, one URL per call;
+  for URLs you do not know yet → the agent step of ~~extract (CONNECTORS.md)
 - For PDFs: ~~scrape reads the PDF text; PDF extraction pulls figures,
   tables and equations
 - For papers: ~~academic_search read-paper step → passages of one paper

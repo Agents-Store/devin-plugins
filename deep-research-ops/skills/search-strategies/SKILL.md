@@ -31,9 +31,9 @@ Search strategies, provider selection, and query optimization. All calls use `~~
 ### Firecrawl
 - JS-heavy pages (with waitFor)
 - Crawling entire sites (~~crawl)
-- Structured data extraction (~~extract with JSON schema)
+- CSS-selector extraction from pages that share their markup (`parse` format)
 - Code, GitHub issues and docs (~~code_search); scientific papers (~~academic_search)
-- Autonomous agent for unknown URLs (~~deep_agent); browser sessions; screenshots
+- Browser sessions; screenshots
 
 ## Exhaustive Discovery Protocol
 
@@ -153,7 +153,7 @@ Exa provides meaning-based search (not keyword matching). The default search too
 
 Describe the ideal page, not keywords: "blog post comparing RAG frameworks", not "RAG frameworks".
 
-**Filters live elsewhere.** Domain scoping, date windows and the other categories (`news`, `publication`, `pdf`, `github`, ...) need the opt-in advanced search tool (`category`, `includeDomains`, `startPublishedDate`, `type`: `auto`/`fast`/`instant`). If it is not enabled, use another provider for the same need:
+**Filters live elsewhere.** Domain scoping, date windows and the other categories (`news`, `publication`, `pdf`, `github`, ...) need the opt-in advanced search tool (`category`, `includeDomains`, `startPublishedDate`, `type`: `auto`/`lite`). If it is not enabled, use another provider for the same need:
 
 | Need | Without the advanced Exa tool |
 |------|-------------------------------|

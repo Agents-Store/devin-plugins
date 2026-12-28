@@ -30,7 +30,7 @@ Patterns organized by `~~capability`. The agent resolves these to actual tools f
 
 Cheap mode — only the passages that answer a question:
 ~~scrape("https://example.com/docs/limits", question: "What are the default rate limits?", topk: 3)
-→ Jina read_url with question/topk; fallback Firecrawl scrape in "query" format
+→ Jina read_url with question/topk; fallback: read the whole page and pick the passages yourself
 
 For JS-heavy pages:
 → Firecrawl provider supports waitFor for JS rendering
@@ -85,9 +85,10 @@ For JS-heavy pages:
   prompt: "Extract all pricing plans",
   schema: { plans: [{ name, price, features[] }] }
 )
-→ Firecrawl scrape in JSON format with prompt + schema — one URL per call
-→ Unknown URLs / several sites: Firecrawl agent (poll its job until completed)
-→ Last resort: ~~scrape, then extract the fields yourself
+→ ~~scrape the URL, then fill the schema yourself — one URL per call
+→ Pages that share their markup: Firecrawl scrape in "parse" format with CSS selectors
+→ Unknown URLs / several sites: Exa agent_run with outputSchema
+→ Last resort: ~~search + ~~scrape, then fill the fields yourself
 ```
 
 ---
@@ -103,7 +104,7 @@ Full text of one paper (paper-index step):
 → Firecrawl read-paper with paperId "arxiv:<id>" and a question → the passages that answer it
 
 Citation graph:
-→ Firecrawl related-papers with seed_ids and mode similar | citers | references
+→ Firecrawl related-papers with seed_ids, an intent (required) and mode similar | citers | references
 
 Batch variant:
 ~~academic_search(["RAG transformer", "dense passage retrieval"])
@@ -127,9 +128,8 @@ Batch variant:
 
 ```
 ~~deep_agent("List 10 headless CMS vendors with pricing model and licence, with sources")
-→ Tries: Exa agent_run (API key or OAuth) → Firecrawl agent → Perplexity research
+→ Tries: Exa agent_run (API key or OAuth) → Perplexity research
 → Slow (minutes) and billed by usage: use once, at depth deep, as an extra pass
-→ Firecrawl agent returns a job id — poll its status every 15-30 seconds; set a credit limit
 → Exa agent_run reports status "running" — call again with its runId, never start a duplicate
 → Perplexity research takes messages: [{ role: "user", content: "..." }]
 ```

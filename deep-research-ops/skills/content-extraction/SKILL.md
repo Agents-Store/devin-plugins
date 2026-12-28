@@ -27,7 +27,7 @@ On error → next provider.
 ```
 ~~scrape(url, question: "What are the default rate limits?", topk: 3)
 → Returns only the passages that answer the question, not the whole page
-   (Jina read_url question/topk; fallback: Firecrawl scrape in "query" format)
+   (Jina read_url question/topk; fallback: read the whole page and pick the passages yourself)
 ```
 Use it by default in READ. Read in full when you need exact quotes or tables, or the passages were not enough.
 
@@ -44,7 +44,7 @@ If ~~scrape returns empty, try provider with waitFor/JS rendering support.
 2. Exa fetch with several URLs in one call (maxCharacters: 20000; default is 3000 per page)
 3. Sequential ~~scrape per URL individually
 ```
-More than 5 URLs → split into batches of 5. Only the Jina call honours `question`; the fallbacks return full pages, so select the passages yourself (or use the Firecrawl "query" format per URL).
+More than 5 URLs → split into batches of 5. Only the Jina call honours `question`; the fallbacks return full pages, so select the passages yourself.
 
 ### Workflow: search → rank → read
 ```
@@ -71,23 +71,24 @@ Crawl with limit, includePaths, excludePaths to control scope.
 
 ### Fallback chain:
 ```
-1. Firecrawl scrape in "json" format with a prompt and schema — one URL per call
-2. Firecrawl agent — when the URLs are not known or the data is spread across sites
-3. ~~scrape, then extract the fields yourself
+1. ~~scrape each URL, then fill the schema yourself
+   (pages that share their markup: Firecrawl scrape in "parse" format with CSS selectors)
+2. Exa agent_run with an output schema — when the URLs are not known or the data is spread across sites
+3. ~~search + ~~scrape, then fill the fields yourself
 ```
 
 ### With JSON schema (known URL):
 ```
-~~extract(url, prompt, schema) → structured data matching your schema
+~~extract(url, prompt, schema) → read the page, return data matching your schema
 → repeat for each URL
 ```
 
 ### Unknown URLs or several sites:
 ```
-1. Start the agent with a prompt, optional seed URLs, schema and a credit limit → job id
-2. Poll the job every 15-30 seconds until "completed" or "failed" (1-3 minutes)
+1. agent_run(query, outputSchema) — put any known URLs into the query
+2. status "running" → call agent_run again with that runId only; never start a duplicate
 ```
-The agent spends credits — always set a limit.
+The agent is billed by usage — run it once and keep the schema's arrays bounded.
 
 ## Browser Sessions
 
@@ -103,7 +104,7 @@ The session acts on the live site — form submissions have side effects.
 
 ```
 Text of a PDF: ~~scrape(pdf_url) — read_url and Firecrawl scrape both read PDFs.
-Figures, tables, equations: PDF extraction (by arXiv id or URL) returns them as images.
+Figures, tables, equations: PDF extraction (by arXiv id, or a PDF URL on arxiv.org, ssrn.com, openreview.net or aclanthology.org) returns them as images.
 Papers from the paper index: ~~academic_search read-paper step returns the passages
 that answer a question.
 ```
@@ -112,8 +113,9 @@ that answer a question.
 
 For complex multi-step research — the `~~deep_agent` capability (see CONNECTORS.md):
 ```
-1. Start the agent with a prompt and optional URLs → job id
-2. Poll the job every 15-30 seconds until "completed" (typically 1-3 minutes)
+1. agent_run(query) — runs for several minutes
+2. status "running" → call agent_run again with that runId until it finishes
+3. No Exa key or OAuth → perplexity_research (takes messages)
 ```
 
 ## Utility Tools

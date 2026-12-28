@@ -68,7 +68,7 @@ Step 2: Select top papers by relevance
 
 Step 3: Read the passages of each top paper that answer the research question
         (paper-index read-paper step with the paperId), then follow the citation
-        graph (related papers, mode citers) from the best one.
+        graph (related papers, mode citers, with an intent) from the best one.
         Paper not in the index (arXiv/SSRN hits) → ~~batch_scrape(paper_landing_pages)
 
 Step 4: Extract PDF from top papers → figures/tables

@@ -30,10 +30,10 @@ Patterns and multi-step workflows. All calls use `~~capability` with fallback (s
 | `~~batch_search` | Search multiple queries (≤5 per call) | `search_web` with an array → one `web_search_exa` per query |
 | `~~batch_scrape` | Read multiple pages (≤5 per call) | `read_url` with an array → `web_fetch_exa` (`maxCharacters: 20000`) → one `firecrawl_scrape` per URL (fallbacks return full pages, no `question`) |
 | `~~crawl` | Crawl entire site | `firecrawl_crawl` → `firecrawl_map` + batch scrape |
-| `~~extract` | Structured data extraction | `firecrawl_scrape` (JSON format) → `firecrawl_agent` for unknown URLs |
+| `~~extract` | Structured data extraction | `~~scrape` + fill the schema yourself → `agent_run` for unknown URLs |
 | `~~academic_search` | Scientific papers | `firecrawl_research_search_papers` → `search_arxiv` / `search_ssrn` → `perplexity_search` |
 | `~~code_search` | Code examples, issues, docs | `firecrawl_developer_search` → `web_search_advanced_exa` (opt-in) → search + "github" |
-| `~~deep_agent` | Heavy research pass for depth `deep` | `agent_run` → `firecrawl_agent` → `perplexity_research` |
+| `~~deep_agent` | Heavy research pass for depth `deep` | `agent_run` → `perplexity_research` |
 
 ## Quick Workflow Patterns
 
