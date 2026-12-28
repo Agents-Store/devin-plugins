@@ -84,12 +84,12 @@ export const myTask = task({
 // Opt out of the global default for a specific task
 export const longRunning = task({
   id: "long-running",
-  ttl: 0,                  // never expire due to queue wait
+  ttl: 0,                  // no task or config TTL; the server's maximum still applies
   run: async (payload) => { /* … */ },
 });
 ```
 
-**Precedence:** per-trigger `options.ttl` > task-level `ttl` > global `ttl` in config. Pass `ttl: 0` at any level to opt out.
+**Precedence:** per-trigger `options.ttl` > task-level `ttl` > global `ttl` in config. Pass `ttl: 0` at any level to opt out of the config or task TTL. The server's maximum TTL still applies (14 days on Trigger.dev Cloud, `RUN_ENGINE_DEFAULT_MAX_TTL` on self-hosted). A run with no TTL gets 10 minutes in `dev`; elsewhere the server's default, or its maximum when it has no default (`RUN_ENGINE_DEFAULT_TTL` sets the self-hosted default, server 4.9.9+).
 
 ## Build Extensions
 
@@ -243,6 +243,8 @@ extensions: [
 ```
 
 Always deploy with `--env-file .env` so the CLI process has the variables available for `syncEnvVars` to read.
+
+From CLI 4.9.8 on a server that supports it, `deploy` reads only the environment variables available in builds (and stops with the server's error if it cannot read them), and a synced value no longer overwrites an existing variable that builds cannot read; the deploy prints how many it skipped.
 
 ## Common Extension Combinations
 

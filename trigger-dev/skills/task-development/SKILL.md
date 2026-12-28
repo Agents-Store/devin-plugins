@@ -135,12 +135,14 @@ await hotfix.trigger(payload, { ttl: "5m" });
 // Opt out of a global TTL default set in trigger.config.ts
 export const longRunning = task({
   id: "long-running",
-  ttl: 0,             // never expire due to queue wait
+  ttl: 0,             // no task or config TTL; the server's maximum still applies
   run: async (payload) => { /* … */ },
 });
 ```
 
 Precedence: `options.ttl` at trigger time > task-level `ttl` > global `ttl` in `defineConfig(...)`. See the **config-and-build** skill for global defaults.
+
+Without any TTL a run gets 10 minutes in `dev`; elsewhere the server's default, or its maximum when it has no default. `ttl: 0` does not lift the maximum (14 days on Trigger.dev Cloud, `RUN_ENGINE_DEFAULT_MAX_TTL` on self-hosted); a self-hosted server can also set a shorter default with `RUN_ENGINE_DEFAULT_TTL` (server 4.9.9+).
 
 ## Waits
 

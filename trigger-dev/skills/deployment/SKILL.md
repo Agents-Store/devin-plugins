@@ -270,9 +270,9 @@ Each environment has its own unique secret key. Staging uses the `tr_dev_` prefi
 
 For **self-hosted**, add a `docker login` step (and Docker Buildx) before `deploy` — the runner has no Docker credentials by default and the push will fail with "unauthorized". For **cloud** (api.trigger.dev), skip the docker login step.
 
-Pin the CLI: put `trigger.dev` in `devDependencies` at the version of the SDK (on self-hosted, the version of the server) and call it through a script. `deploy` aborts in CI when the CLI and the `@trigger.dev/*` packages differ.
+Pin the CLI: put `trigger.dev` in `devDependencies` at the version of the SDK (on self-hosted, the version of the server) and call it through a script. `deploy` aborts in CI when the CLI and the `@trigger.dev/*` packages differ. CLI 4.9.7+ needs Node.js 22.22 or later on the runner.
 
-**Security: redeploy after a runtime security release.** The task image's Node.js or Bun comes from the CLI version that built the deploy, and a running deployment keeps it until you deploy again. 4.7.7 (October 2026 Node.js fixes), 4.8.5 (November 2026 Node.js HTTP/2 and TLS fixes), 4.9.4 (Bun 1.4.5) and 4.9.6 (December 2026 Node.js security releases: node-22 runs 22.24.0, node-24 runs 24.24.0, node-26 runs 26.15.0, and the default `node` moves to 24.24.0) are such releases; SDK and CLI 4.8.2+ also stop pulling a `ws` version with published advisories. Raise the CLI and SDK to 4.9.6 or later (`npx trigger.dev@<version> update`) and redeploy every environment.
+**Security: redeploy after a runtime security release.** The task image's Node.js or Bun comes from the CLI version that built the deploy, and a running deployment keeps it until you deploy again. 4.7.7 (October 2026 Node.js fixes), 4.8.5 (November 2026 Node.js HTTP/2 and TLS fixes), 4.9.4 (Bun 1.4.5) and 4.9.6 (December 2026 Node.js security releases: node-22 runs 22.24.0, node-24 runs 24.24.0, node-26 runs 26.15.0, and the default `node` moves to 24.24.0) and 4.9.10 (node-26 moves to 26.15.1, fixing a critical Node.js `JSON.parse()` vulnerability) are such releases; SDK and CLI 4.8.2+ also stop pulling a `ws` version with published advisories. Raise the CLI and SDK to 4.9.10 or later (`npx trigger.dev@<version> update`) and redeploy every environment.
 
 ```json
 {

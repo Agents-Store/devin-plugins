@@ -80,7 +80,7 @@ Input: { "orgParam": "my-org-slug", "name": "My Background Jobs" }
 
 ### initialize_project
 
-**Write tool.** Creates a project in the organization (unless `projectRef` is passed or `trigger.config.ts` already exists in `cwd`, in which case it skips with a message), then returns the manual-setup guide with `TRIGGER_PROJECT_REF`, `TRIGGER_SECRET_KEY` (the project's dev key) and `TRIGGER_API_URL` filled in. It **does not write files or install packages**: the agent follows the returned guide. Treat the output as secret, it contains a dev key.
+**Write tool.** Creates a project in the organization (unless `projectRef` is passed or `trigger.config.ts` already exists in `cwd`, in which case it skips with a message), then returns the manual-setup guide with `TRIGGER_PROJECT_REF`, `TRIGGER_SECRET_KEY` (the project's dev key) and `TRIGGER_API_URL` filled in. It **does not write files or install packages**: the agent follows the returned guide. Treat the output as secret, it contains a dev key. In CLI 4.9.10, when the server returns no dev API key, the output instead points to the hosted remote MCP server and asks the user to create a key in the dashboard.
 
 ```
 Input: { "orgParam": "my-org", "projectName": "email-jobs", "cwd": "/path/to/project", "projectRef": "proj_xxx" }
@@ -145,7 +145,7 @@ Output: "Task process-order triggered and run with ID created: run_xxx", the das
 | `machine` | enum | `micro`, `small-1x`, `small-2x`, `medium-1x`, `medium-2x`, `large-1x`, `large-2x` |
 | `maxAttempts` | integer | Max retry attempts |
 | `maxDuration` | number | Max seconds |
-| `ttl` | string / integer | Time-to-live; overrides task-level and global defaults. When omitted (CLI ≥ 4.9.0): the task's own `ttl`, otherwise 10 minutes in `dev` and the server's maximum elsewhere (none on a self-hosted server without one). Older CLIs set `"10m"` whenever any option was passed; pass `ttl: "10m"` to keep that |
+| `ttl` | string / integer | Time-to-live; overrides task-level and global defaults. When omitted (CLI ≥ 4.9.0): the task's own `ttl`, otherwise 10 minutes in `dev`, otherwise the server's default, or its maximum when it has no default (a self-hosted server without either never expires the run). `0` skips every `ttl` except the maximum. Older CLIs set `"10m"` whenever any option was passed; pass `ttl: "10m"` to keep that |
 | `idempotencyKey` | string | Prevent duplicates |
 | `queue` | `{ name }` | Override queue name |
 | `region` | string | Region to run in, overriding the project default. Regions are listed on the dashboard Regions page. No effect in `dev` |

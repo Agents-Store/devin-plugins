@@ -17,7 +17,7 @@ Get Trigger.dev running in your project — self-hosted or cloud — and verify 
 
 ## Prerequisites
 
-- Node.js 18.20+ locally (deployed tasks run on the runtime set in `trigger.config.ts`; or Bun)
+- Node.js 22.22+ locally for the CLI and the MCP server it runs (CLI 4.9.7+ dropped Node 18 and 20; the SDK packages still accept 18.20+), or Bun. Deployed tasks run on the runtime set in `trigger.config.ts`
 - TypeScript 5.0.4+
 - A Trigger.dev account — cloud or self-hosted instance
 - For self-hosted: running webapp + supervisor Docker Compose stacks

@@ -66,7 +66,7 @@ Read-only (production-facing agents):
 
 `--readonly` is a flag of `trigger.dev mcp` only (the docs page for `install-mcp` attributes it to the installer, which rejects it). It hides 23 write tools server-side (CLI 4.9.4), so the model never sees them: `deploy`, `trigger_task`, `cancel_run`, `replay_run`, `create_project_in_org`, `initialize_project`, the five prompt writers (`promote_prompt_version`, `create_prompt_override`, `update_prompt_override`, `remove_prompt_override`, `reactivate_prompt_override`), `start_agent_chat`, `send_agent_message`, `close_agent_chat`, `write_session_channel`, `create_alert`, `resolve_alert`, `create_dashboard`, `set_dashboard_widgets`, `generate_webhook_secret`, `set_webhook_secret`, `replay_webhook_delivery` and `submit_feedback`. It does **not** hide `start_dev_server`, `stop_dev_server` or `switch_profile`. A CLI older than the server you point it at may lack some of these tools altogether.
 
-> **Tool annotations:** every tool carries `readOnlyHint` / `destructiveHint` metadata (write tools are `destructiveHint`) so MCP clients can gate write operations. `--readonly` enforces it server-side.
+> **Tool annotations:** every tool carries `readOnlyHint` / `destructiveHint` metadata, and from CLI 4.9.8 `openWorldHint` too. Gate writes on `readOnlyHint`: from 4.9.8 `destructiveHint` is `false` for some write tools (`create_project_in_org`, `initialize_project`, `create_dashboard`, `create_alert`, `submit_feedback`), while `switch_profile`, `start_dev_server` and `stop_dev_server` are marked destructive although `--readonly` keeps them. `--readonly` hides the write tools listed above server-side.
 
 ## Shared Parameters
 

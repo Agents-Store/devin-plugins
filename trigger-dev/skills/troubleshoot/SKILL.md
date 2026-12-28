@@ -159,7 +159,7 @@ See the **observability** skill for the full TRQL syntax reference.
 
 ## MCP Tool Annotations (v4.4.4+)
 
-Every MCP tool carries `readOnlyHint` / `destructiveHint` annotations. If your MCP client respects them, agents can be prevented from calling write tools without explicit approval. For a hard-enforced read-only deployment run the server as `trigger.dev mcp --readonly` (set it in the server `args`; the installer has no such flag). It hides 23 write tools server-side (CLI 4.9.4): `deploy`, `trigger_task`, `cancel_run`, `replay_run`, project creation and initialization, the five prompt writers, the three agent-chat writers, `write_session_channel`, the alert, dashboard and webhook writers, and `submit_feedback`. `start_dev_server` and `switch_profile` stay visible.
+Every MCP tool carries `readOnlyHint` / `destructiveHint` annotations (plus `openWorldHint` from CLI 4.9.8). If your MCP client respects them, agents can be prevented from calling write tools without explicit approval. Gate on `readOnlyHint`: from 4.9.8 some write tools (for example `create_dashboard`, `create_alert`, `initialize_project`) are not marked destructive. For a hard-enforced read-only deployment run the server as `trigger.dev mcp --readonly` (set it in the server `args`; the installer has no such flag). It hides 23 write tools server-side (CLI 4.9.4): `deploy`, `trigger_task`, `cancel_run`, `replay_run`, project creation and initialization, the five prompt writers, the three agent-chat writers, `write_session_channel`, the alert, dashboard and webhook writers, and `submit_feedback`. `start_dev_server` and `switch_profile` stay visible.
 
 ## Deeper Reference
 

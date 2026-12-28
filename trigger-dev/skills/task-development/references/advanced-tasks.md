@@ -266,7 +266,7 @@ tasks.middleware("db", async ({ ctx, payload, next, task }) => {
 | `machine` | string | Machine preset name, for example `"medium-1x"` (an object is not accepted at trigger time; a task definition accepts both) |
 | `maxAttempts` | integer | Max retry attempts |
 | `maxDuration` | number | Max run duration in seconds |
-| `ttl` | string/integer | Time-to-live before auto-cancel (default "10m") |
+| `ttl` | string/integer | Time-to-live before auto-cancel; without one, 10 minutes in `dev`, elsewhere the server's default or maximum; `0` skips task and config TTLs, not the server maximum |
 | `idempotencyKey` | string | Prevent duplicate runs |
 | `queue` | string / object | Override queue name (and legacy concurrency) |
 | `concurrencyKey` | string | Per-tenant pool for `perKey` limits (server ≥ 4.7.0) |
