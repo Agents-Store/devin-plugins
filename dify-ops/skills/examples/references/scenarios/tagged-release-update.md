@@ -4,7 +4,7 @@
 
 User runs Dify 1.16.1 with the bundled Weaviate (the default `VECTOR_STORE=weaviate`, knowledge bases already indexed) and wants version `1.17.1` specifically. The folder was renamed, so the Docker project is `dify-prod`. 1.17.1 moves the bundled Weaviate server from 1.27.0 to 1.39.2, which the old data volume cannot survive in one step: the update must stop at the pre-flight, send the user through the official runbook, and only then continue.
 
-> The walkthrough targets 1.17.1, so the env sync behaves as the script of that release does (it rebuilds `.env` and drops keys). With a target of 1.18.0 or newer the Weaviate runbook's last rung is the version that release pins (`1.39.13`), not `1.39.2`; with 1.19.0 or newer the script only appends and nothing is dropped, and Compose must be >= 2.35.0.
+> The walkthrough targets 1.17.1, so the env sync behaves as the script of that release does (it rebuilds `.env` and drops keys). With a target of 1.18.0 or newer the Weaviate runbook's last rung is the version that release pins (`1.39.13`), not `1.39.2`; with 1.19.0 or newer the script only appends and nothing is dropped, and Compose must be >= 2.35.0. From 1.21.1 the workers are drained before the stop and the migration runs as a one-off container before `up -d`.
 
 ## Starting State
 

@@ -17,7 +17,7 @@ The configuration is layered (split in 1.14.1, restructured in 1.19.0 and 1.20.0
 
 - **Root `.env.example`** — only what needs a human decision. Since 1.19.0 it is a short file (`COMPOSE_PROFILES`, `DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN`); before it carried about 240 keys. `.env` is your copy plus your changes and holds deployment inputs and explicit overrides: profiles, host ports, volume paths, shared plugin keys.
 - **`envs/**/*.defaults`** (1.19.0 and newer) — tracked defaults of each service, loaded automatically, replaced by every release. To change a service setting copy the file to the same name with `.env` (`envs/<group>/<name>.env`; the first comment lines name the path) and edit the copy: `envs/core-services/` (`api-worker`, `api`, `web`, `worker`, `worker-beat`, `sandbox`, `plugin-daemon`, `dify-agent`, `urls`, …), `envs/databases/`, `envs/infrastructure/`, `envs/vectorstores/`.
-- **`envs/**/*.env.example`** — templates of optional integrations (`security.env.example`, the knowledge-fs files, `middleware.env.example`). Copy without the `.example` suffix. Before 1.19.0 every file under `envs/` was such a template, `shared.env.example` alone with more than 500 keys.
+- **`envs/**/*.env.example`** — templates of optional integrations (`security.env.example`, `middleware.env.example`, up to 1.21.0 the knowledge-fs files). Copy without the `.example` suffix. Before 1.19.0 every file under `envs/` was such a template, `shared.env.example` alone with more than 500 keys.
 
 Precedence, highest first: root `.env`, the service's `envs/**/*.env` override, the tracked `.defaults`. Compose >= 2.35.0 is needed for it to hold. `*.env` files are gitignored; `.defaults` and `*.env.example` are tracked and change with every release. Apply a change with `docker compose up -d`; `docker compose restart` does not reload env files.
 
@@ -75,7 +75,7 @@ bash dify-env-sync.sh 2>&1 | awk '
   { next }'                                                  # a continuation line of a multi-line value (a PEM key): never printed
 ```
 
-The filter uses only POSIX awk and was checked with gawk, mawk and busybox awk; the output format of the script is the same in 1.17.1 and 1.21.0. Never run the script bare inside an agent session. If it fails, fall back to the manual algorithm.
+The filter uses only POSIX awk and was checked with gawk, mawk and busybox awk; the output format of the script is the same in 1.17.1 and 1.21.1. Never run the script bare inside an agent session. If it fails, fall back to the manual algorithm.
 
 ### Restore the Dropped Keys
 
@@ -210,7 +210,9 @@ A key-by-key comparison does not catch these; check them after every update to 1
 | `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW` | Removed in 1.21.0: Chatflow now follows `NEXT_PUBLIC_ENABLE_AGENT_V2` (`true` by default) | If `.env` or `envs/core-services/web.env` sets it to `false`, tell the user New Agent in Chatflow is now on unless `NEXT_PUBLIC_ENABLE_AGENT_V2` is turned off, then drop the key |
 | `PLUGIN_DAEMON_KEY`, `PLUGIN_DIFY_INNER_API_KEY` | From 1.19.0 shared by several services, so they are root `.env` inputs | If set in a service override file, move them to the root `.env`; set in one place only they cause HTTP 401 between the daemon and its clients |
 | `PASSWORD_PEPPER` | Setting a new one is not a transparent migration (1.18.0) | Never add or change it during an update |
-| `OPENAPI_ENABLED` | Default became `true` in 1.20.0, which exposes `/openapi/v1/*` | Set `false` in `.env` when personal access tokens and `difyctl` are not used |
+| `OPENAPI_ENABLED` | Default became `true` in 1.20.0, which exposes `/openapi/v1/*` | Set `false` in `.env` when personal access tokens, `difyctl` and MCP clients of `/openapi/v1/mcp` are not used |
+| `OPENAPI_MCP_ENABLED`, `OAUTH_DYNAMIC_CLIENT_REGISTRATION_ENABLED`, `OAUTH_CLIENT_METADATA_ALLOWED_HOSTS` | From 1.21.1 MCP clients sign in to `/openapi/v1/mcp` over OAuth; the first two default to `true`, the empty host list allows any HTTPS host | Tell the user. When MCP is not used set `OPENAPI_MCP_ENABLED=false` (file transfers stop too); to limit clients, list the allowed hosts or set registration to `false` |
+| `COMPOSE_PROFILES` with `knowledge-fs*` | The KnowledgeFS profiles and services are removed in 1.21.1 | Remove the three profiles once the old stack is down; see `dify-docker-architecture`, `references/knowledge-fs.md` |
 | `FILE_SCAN_ENABLED` | New in 1.20.0, optional: scans uploaded knowledge files for malware before they are extracted or indexed; `false` by default | Leave it alone unless the user wants scanning, then see "Optional: Knowledge-File Malware Scanning" below |
 | `SECRET_KEY` | Empty means generated and stored in `volumes/app/storage` (1.14.1) | Never change after start; keep the storage directory in the backup |
 

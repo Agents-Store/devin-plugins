@@ -25,10 +25,10 @@ The order is fixed. Nothing in the working tree or the volumes changes before th
 
 1. **Pre-flight** (read-only): git state, Docker Compose version, project name, target tag, Weaviate gate, release notes
 2. **Plan** — eight blocks (TARGET, PRECHECK, CHANGE, BACKUP, IMPACT, VALIDATE, ROLLBACK, APPLY), then confirmation
-3. **Backup** — copy `docker-compose.yaml` and `.env`, stop the stack, `docker compose down`, archive `volumes/`
+3. **Backup** — copy `docker-compose.yaml` and `.env`, drain the workers and stop the stack, `docker compose down`, archive `volumes/`
 4. **Merge** the tag into `dev`, resolve conflicts
 5. **Env sync** (see the `env-sync` skill)
-6. **Pull and start** — `docker compose pull`, then `docker compose up -d`
+6. **Pull, migrate and start** — `docker compose pull`, the one-off migration, then `docker compose up -d`
 7. **Verify**, including a test retrieval
 
 `/dify-ops:update` runs exactly this. The release notes of Dify say the same: back up compose and env, `docker compose down`, archive `volumes/`, only then check out the new tag.
@@ -129,7 +129,8 @@ BACKUP_DIR="<backup-dir>/$(date +%Y%m%d-%H%M%S)"   # outside the git repository
 mkdir -p "$BACKUP_DIR"
 cp -p docker-compose.yaml "$BACKUP_DIR/docker-compose.yaml"
 [ -f .env ] && cp -p .env "$BACKUP_DIR/.env"    # copied, never printed
-docker compose stop -t 120 nginx api worker worker_beat   # add api_websocket when the compose file has it
+docker compose stop -t 120 nginx worker_beat    # no new traffic, no new scheduled jobs
+docker compose stop -t -1 api worker            # running jobs finish; add api_websocket, worker_external_agents when active
 docker compose stop -t -1 weaviate              # only when VECTOR_STORE=weaviate
 docker compose down -t 120                      # never add -v
 [ -z "$(docker ps -q --filter "label=com.docker.compose.project.working_dir=$DOCKER_DIR")" ] || { echo "ABORT: stack still running"; exit 1; }
@@ -208,16 +209,17 @@ The compose files have no `build:` sections except couchbase, so there is nothin
 ```bash
 cd $DOCKER_DIR
 docker compose pull
+docker compose run --rm -T -e MODE=migration -e MIGRATION_ENABLED=true api   # continue only when it succeeds
 docker compose up -d
 ```
 
 Apply every env-file change with `docker compose up -d`; `docker compose restart` does not reload env files.
 
-Database migrations run at start-up: with `MIGRATION_ENABLED=true` the entrypoint runs `flask upgrade-db`. Run it by hand with `docker compose exec -T api flask upgrade-db`. Some migrations are slow on large tables (the conversation cleanup index in 1.17.0) and some cannot be reversed (the model-type migration in 1.17.1).
+The one-off container runs `flask upgrade-db` and exits; keep `MIGRATION_ENABLED=true` for the start-up check. By hand on a running stack: `docker compose exec -T api flask upgrade-db`. Some migrations are slow on large tables (the conversation cleanup index in 1.17.0) and some cannot be reversed (the model-type migration in 1.17.1).
 
 One manual step exists for targets from 1.15 up to 1.17.0 on an install that was upgraded from before 1.15: `docker compose exec -T api flask data-migrate legacy-model-types` (a dry run), review the output, then rerun it with `--apply` and send the output to a file in the backup directory. Targets from 1.17.1 on do it inside the automatic migration and need no command.
 
-## Upgrade Notes Worth Knowing (1.18.0 to 1.21.0)
+## Upgrade Notes Worth Knowing (1.18.0 to 1.21.1)
 
 Dify's release notes decide; these are the points that bite an install that follows this workflow (read the notes of every release in between, see above):
 
@@ -225,6 +227,7 @@ Dify's release notes decide; these are the points that bite an install that foll
 - **1.19.0** — Docker Compose >= 2.35.0. `.env.example` shrank to the settings that need a human; defaults moved into tracked `envs/**/*.defaults`. `PLUGIN_DAEMON_KEY` and `PLUGIN_DIFY_INNER_API_KEY` belong in the root `.env`. New tracing tasks use the queue `ops_trace_v2`: a custom `CELERY_QUEUES` or `CELERY_WORKER_QUEUES` list must include it, and a rolling upgrade (old and new workers side by side) must keep old consumers on `ops_trace` until their work is done; a single-stack update with the stack down needs no more.
 - **1.20.0** — `envs/core-services/shared.env` is no longer loaded (rename it to `api-worker.env`). New `urls.defaults` / `urls.env` for the public URLs. `OPENAPI_ENABLED` defaults to `true`. `init_permissions` now also prepares `volumes/plugin_daemon`, so recreate the stack with `docker compose up -d` and let it exit with 0 first. Custom reverse proxies need the `/callbacks/human-input/v2/im/` route and custom Celery queue lists need `human_input_delivery` and `human_input_contact_sync`.
 - **1.21.0** — `DIFY_AGENT_API_TOKEN` must be non-empty: protected agent routes answer HTTP 503 without it, and under Compose a blank value falls back to a development token, so set your own once in the root `.env` (`api` and `worker` read it as `AGENT_BACKEND_API_TOKEN`). `flask export-app-messages` is gone, use `flask export-app-logs` (CSV). With `DB_TYPE=mysql` the isolation level is pinned to `READ COMMITTED`, which needs `binlog_format=ROW` or `MIXED`. `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW` is removed. Eight new database migration revisions run at start-up, so the first start takes longer. The plugin daemon moves to `0.6.17-local`; Weaviate stays at `1.39.13`. Custom reverse proxies need the two `/.well-known/oauth-*` routes. If the install runs RAG pipelines, let the `pipeline` and `priority_pipeline` queues drain on the old workers before replacing them (`docker/README.md`, "Drain RAG pipeline jobs before upgrading credential handling"). External Agents (`worker_external_agents`, profile `external-agents`) and Dify App Builder are opt-in and off by default.
+- **1.21.1** — Drain the workers before the stop; workers of 1.21.0 cannot read the pause checkpoints 1.21.1 writes, so a rolling upgrade moves the resume workers first and rolls them back last (follow the release's Upgrade Guide). The KnowledgeFS services and their Compose profiles are removed (see `dify-docker-architecture`, `references/knowledge-fs.md`); drop `knowledge_fs_lifecycle` from custom queue lists. MCP clients sign in to `/openapi/v1/mcp` over OAuth, on by default. Six migration revisions end at `f4073687493a`. A custom Web build needs `pnpm -C web run build` and `pnpm -C web run start` in place of the Next.js scripts; the official image needs nothing. Check API clients that read OpenAPI streams of published apps (node inputs, outputs and token usage are gone) or import DSL files. Plugin daemon stays `0.6.17-local`, Weaviate `1.39.13`. Source: https://github.com/langgenius/dify/releases/tag/1.21.1
 
 ## Post-update Verification
 
@@ -234,6 +237,7 @@ docker compose ps
 
 All services `Up` or `healthy`; `init_permissions` is a one-shot task and shows `Exited (0)`. Then:
 
+- `docker compose exec -T api flask db current` reports the head of the target release (`f4073687493a` for 1.21.1)
 - run a test retrieval against a knowledge base: getting chunks back confirms the vector index survived, an object count does not
 - confirm the model providers still list their models
 - open a large workflow in the editor

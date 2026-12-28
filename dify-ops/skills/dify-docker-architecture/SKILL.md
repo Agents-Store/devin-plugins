@@ -8,7 +8,7 @@ description: >
   "dify architecture", "dify compose".
 ---
 
-Layout and service names below follow Dify 1.21.x (checked against the `1.21.0` tag). Older releases have fewer services, a monolithic `.env.example` (before 1.14.1) and no `.defaults` files (before 1.19.0); read the target release's own files when in doubt.
+Layout and service names below follow Dify 1.21.x (checked against the `1.21.1` tag). Older releases have fewer services, a monolithic `.env.example` (before 1.14.1) and no `.defaults` files (before 1.19.0); read the target release's own files when in doubt.
 
 ## Directory Layout
 
@@ -79,10 +79,10 @@ Requires **Docker Compose >= 2.35.0** since 1.19.0 (`docker compose version`): b
 | `weaviate` | `cr.weaviate.io/semitechnologies/weaviate:1.39.13` (1.39.2 in 1.17.1) | 8080 (internal) | Default vector database, selected by `VECTOR_STORE`; one service per supported store |
 | `certbot` | `certbot/certbot` | — | Certificate renewal (profile `certbot`) |
 | `worker_external_agents` | `langgenius/dify-api` | internal | Dedicated Celery worker for External Agents (A2A), profile `external-agents`, off by default (since 1.21.0); the feature itself also needs `EXTERNAL_AGENTS_ENABLED=true` in `api-worker.env` |
-| `knowledge_fs`, `knowledge_fs_*_worker`, `worker_knowledge_fs_upgrade` | `langgenius/dify-knowledge-fs-api`, `langgenius/dify-api` | internal | Optional KnowledgeFS integration, profile `knowledge-fs`, off by default (since 1.18.0); needs its own database and settings before use, see `references/knowledge-fs.md` |
+| `knowledge_fs`, `knowledge_fs_*`, `worker_knowledge_fs_upgrade` | `langgenius/dify-knowledge-fs-api`, `langgenius/dify-api` | internal | 1.18.0 to 1.21.0 only: optional KnowledgeFS profiles. **Removed in 1.21.1**, see `references/knowledge-fs.md` before updating an install that runs them |
 
 **Notes:**
-- That is 15–16 services in a default start (the KnowledgeFS services are not part of it). Count against `docker compose ps`, not against a fixed number.
+- That is 15–16 services in a default start (optional profiles are not part of it). Count against `docker compose ps`, not against a fixed number.
 - `api`, `api_websocket` and `worker` use the **same image** — different startup mode
 - The plugin daemon service listens on 5002 (`PLUGIN_DAEMON_PORT`, `PLUGIN_DAEMON_URL`)
 - Port 5003 is the plugin remote-debugging port, published on the host through `EXPOSE_PLUGIN_DEBUGGING_PORT`
@@ -114,7 +114,7 @@ The root `.env.example` carries only what a default deployment cannot guess: `CO
 
 | Path | Holds |
 |------|-------|
-| `envs/core-services/` | `api-worker.defaults` (common API, worker and Beat settings; `shared.env.example` before 1.19.0), `api`, `web`, `worker`, `worker-beat`, `sandbox`, `plugin-daemon`, `dify-agent`, `urls` (public URLs, 1.20.0), `local-sandbox`, `knowledge-fs*` |
+| `envs/core-services/` | `api-worker.defaults` (common API, worker and Beat settings; `shared.env.example` before 1.19.0), `api`, `web`, `worker`, `worker-beat`, `sandbox`, `plugin-daemon`, `dify-agent`, `urls` (public URLs, 1.20.0), `local-sandbox` (`knowledge-fs*` up to 1.21.0) |
 | `envs/databases/` | `db-postgres`, `db-mysql`, `redis` |
 | `envs/infrastructure/` | `nginx`, `ssrf-proxy`, `certbot`, `etcd`, `minio`, `milvus-standalone` |
 | `envs/vectorstores/` | One file per vector store (`weaviate`, `qdrant`, `milvus`, `pgvector`, …) |
@@ -154,7 +154,7 @@ real_ip_header X-Forwarded-For;        # Cloudflare directly in front of nginx: 
 real_ip_recursive on;
 ```
 
-- **A custom reverse proxy or Ingress replaces the bundled nginx:** since 1.21.0 it must also forward `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` to the API service (`api:5001` in Compose), which MCP clients use to reach `/mcp/knowledge`; the bundled template already has both routes.
+- **A custom reverse proxy or Ingress replaces the bundled nginx:** since 1.21.0 it must also forward the `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` prefixes, subpaths included, to the API service (`api:5001` in Compose); MCP clients discover the OAuth sign-in there. From 1.21.1 route `/openapi/` to the API too (the MCP endpoint is `/openapi/v1/mcp`); the bundled template already does all of this.
 - **The API is exposed without nginx:** set `RESPECT_XFORWARD_HEADERS_ENABLED=false` in the root `.env`, which wins over the defaults file.
 
 For Cloudflare the address ranges alone identify its network, not your zone: restrict origin access too (a Tunnel or Authenticated Origin Pulls). Source: https://github.com/langgenius/dify/releases/tag/1.18.0 (upgrade guide step 6) and https://github.com/langgenius/dify/blob/1.20.0/docker/README.md, section "Client IP and trusted proxies".

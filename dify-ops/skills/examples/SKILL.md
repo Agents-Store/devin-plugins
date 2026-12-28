@@ -29,6 +29,8 @@ git rev-parse --abbrev-ref HEAD; git rev-parse dev
 cd docker/
 export COMPOSE_PROJECT_NAME=<project>   # project of the running stack (docker compose ls); keep it in this block
 cp -p docker-compose.yaml <backup-dir>/ && cp -p .env <backup-dir>/
+docker compose stop -t 120 nginx worker_beat   # no new traffic or scheduled jobs
+docker compose stop -t -1 api worker           # running jobs finish first (add api_websocket, worker_external_agents when active)
 docker compose stop -t -1 weaviate   # only with VECTOR_STORE=weaviate: no timeout, never a hard kill
 docker compose down -t 120
 docker ps -q --filter "label=com.docker.compose.project.working_dir=$PWD"   # must print nothing before the archive
@@ -45,8 +47,9 @@ bash dify-env-sync.sh   # run it through the masking filter; a script of 1.18.0 
 # then list dropped key names against <backup-dir>/.env and restore the ones you need (env-sync skill)
 # 1.18.0 and newer: DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN must be set; 1.20.0: rename envs/core-services/shared.env to api-worker.env; 1.21.0: DIFY_AGENT_API_TOKEN must be your own non-empty value
 
-# Pull and start
+# Pull, migrate, start
 docker compose pull
+docker compose run --rm -T -e MODE=migration -e MIGRATION_ENABLED=true api   # continue only when it succeeds
 docker compose up -d
 
 # Verify (init_permissions shows Exited (0): that is normal)
@@ -66,6 +69,7 @@ cd docker/
 # Sync .env, restore dropped keys
 export COMPOSE_PROJECT_NAME=myproject
 docker compose pull
+docker compose run --rm -T -e MODE=migration -e MIGRATION_ENABLED=true api
 docker compose up -d
 docker compose ps
 ```
