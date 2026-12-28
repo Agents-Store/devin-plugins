@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Vaultwarden API Reference
 
-Verified against Vaultwarden 1.37.5 (2026-11-01) source. Vaultwarden publishes **no OpenAPI spec**; the route macros in `src/api/` and the wiki (https://github.com/dani-garcia/vaultwarden/wiki) are the documentation. Bitwarden's own API docs describe a superset — only what is listed here exists on Vaultwarden.
+Verified against Vaultwarden 1.38.0 (2026-12-20) source. Vaultwarden publishes **no OpenAPI spec**; the route macros in `src/api/` and the wiki (https://github.com/dani-garcia/vaultwarden/wiki) are the documentation. Bitwarden's own API docs describe a superset — only what is listed here exists on Vaultwarden.
 
 ## Mounts
 
@@ -29,6 +29,7 @@ Vault content is end-to-end encrypted (`EncString`s); raw HTTP can manage auth, 
 
 ```bash
 VW_TOKEN="$(printf '%s' "$BW_CLIENTSECRET" | curl -fsS "$VW_URL/identity/connect/token" \
+  -H 'Bitwarden-Client-Version: 2026.11.2' \
   --data-urlencode grant_type=client_credentials --data-urlencode scope=api \
   --data-urlencode "client_id=$BW_CLIENTID" --data-urlencode 'client_secret@-' \
   --data-urlencode device_type=14 --data-urlencode "device_identifier=$VW_DEVICE_ID" \
@@ -55,7 +56,7 @@ All grants (password, user API key, org API key, refresh), the master-password h
 
 Full route tables — account, ciphers, folders, collections, members, groups, policies, events, Sends, emergency access, devices: [references/client-api.md](references/client-api.md). Directory-sync import: [references/public-api.md](references/public-api.md).
 
-Member `type`: `0` Owner, `1` Admin, `2` User, `3` Manager (`4`/Custom is mapped to Manager). Member `status`: `-1` Revoked, `0` Invited, `1` Accepted, `2` Confirmed.
+Member `type`: `0` Owner, `1` Admin, `2` User, `3` Manager, `4` Custom. Member lists show a Manager as `4`; a requested Custom role is stored as Manager unless the server runs with `EXPERIMENTAL_CUSTOM_ROLES=true` (1.38.0+). Member `status`: `-1` Revoked, `0` Invited, `1` Accepted, `2` Confirmed.
 
 <example>
 User: "List who is still only invited in our org."

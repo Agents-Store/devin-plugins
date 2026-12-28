@@ -5,7 +5,7 @@ description: This skill should be used when the user asks to "use the Vaultwarde
 
 # Vaultwarden Admin Panel API
 
-The `/admin` panel is Vaultwarden's own server-administration surface (not part of Bitwarden). It manages accounts across all organizations, server config and SQLite backups. Verified against `src/api/admin.rs`, Vaultwarden 1.37.5.
+The `/admin` panel is Vaultwarden's own server-administration surface (not part of Bitwarden). It manages accounts across all organizations, server config and SQLite backups. Verified against `src/api/admin.rs`, Vaultwarden 1.38.0.
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ JSON routes are declared `format = "application/json"`: send `Content-Type: appl
 
 `/admin/users/overview`, `/admin/organizations/overview` and `/admin/diagnostics` return HTML pages, not JSON.
 
-`user_type` accepts `0`–`3` or `"Owner"`, `"Admin"`, `"User"`, `"Manager"` (case-sensitive). The member must already belong to the organization.
+`user_type` accepts `0`–`4` or `"Owner"`, `"Admin"`, `"User"`, `"Manager"`, `"Custom"` (case-sensitive; Custom becomes Manager unless `EXPERIMENTAL_CUSTOM_ROLES=true`). The member must already belong to the organization.
 
 ## Recipes
 

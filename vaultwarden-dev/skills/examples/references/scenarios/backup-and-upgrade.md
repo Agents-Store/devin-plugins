@@ -4,7 +4,7 @@ Goal: move to a new Vaultwarden release with a verified backup and without break
 
 ## 1. Read the release notes
 
-https://github.com/dani-garcia/vaultwarden/releases — look for "required for clients …", removed endpoints, changed env vars and security fixes. Example: 1.37.4 removed `/api/accounts/prelogin` (old `bw` stops logging in) and changed `X-Forwarded-For` handling (`IP_HEADER_TRUSTED_PROXIES`).
+https://github.com/dani-garcia/vaultwarden/releases — look for "required for clients …", removed endpoints, changed env vars and security fixes. Example: 1.37.4 removed `/api/accounts/prelogin` (old `bw` stops logging in) and changed `X-Forwarded-For` handling (`IP_HEADER_TRUSTED_PROXIES`); 1.38.0 rejects scripted logins without a `Bitwarden-Client-Version` header.
 
 ## 2. Record the current state
 

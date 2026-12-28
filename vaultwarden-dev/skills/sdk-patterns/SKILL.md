@@ -7,12 +7,14 @@ description: This skill should be used when the user asks for a "Vaultwarden SDK
 
 There is no official Vaultwarden SDK, and Bitwarden's SDKs (`bitwarden-sdk`, `sdk-sm`) target Secrets Manager, which Vaultwarden does not implement. Two community libraries cover most automation:
 
-| Need | Library | Status (2026-10) |
+| Need | Library | Status (2026-12) |
 |---|---|---|
 | Server admin (users, 2FA, invites) and org members/collections from Python | `python-vaultwarden` (Numberly, Apache-2.0) | 1.1.2, 2026-05-27; tested upstream up to Vaultwarden 1.34.3 |
 | Vault items, folders, collections as infrastructure-as-code | Terraform provider `maxlaverse/bitwarden` (MPL-2.0) | v0.24.0, 2026-11-25; tested against Vaultwarden 1.33.2; needs Terraform 1.10+ or OpenTofu 1.12+ |
 
-Neither is tested against 1.37.x by its maintainers — run a read-only call against the target server before relying on writes, and report breakage to the library's issue tracker (and to this plugin via `/plugin-creator:feedback` where available).
+Neither is tested against 1.37.x or 1.38.x by its maintainers — run a read-only call against the target server before relying on writes, and report breakage to the library's issue tracker (and to this plugin via `/plugin-creator:feedback` where available).
+
+**V2 encryption (Vaultwarden 1.38.0+).** New accounts use it by default. The built-in crypto of both libraries cannot read it, and the client version they report (python-vaultwarden 2024.1.0, the Terraform `embedded` client 2025.5.0) is refused for such an account with `invalid_client_version`. For `BitwardenAPIClient` and the `embedded` client use an account created before 1.38.0; for a V2 account use `bw`, or the provider's default `cli` implementation with a current `bw`. `VaultwardenAdminClient` does not log in as a user and is not affected.
 
 ## python-vaultwarden
 

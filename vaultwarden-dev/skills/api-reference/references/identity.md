@@ -1,6 +1,6 @@
 # Vaultwarden Identity — Login, Tokens, Master Password Hash
 
-Source: `src/api/identity.rs`, `src/api/core/accounts.rs`, `src/auth.rs` (Vaultwarden 1.37.5). All requests here are unauthenticated and `application/x-www-form-urlencoded` unless stated.
+Source: `src/api/identity.rs`, `src/api/core/accounts.rs`, `src/auth.rs` (Vaultwarden 1.38.0). All requests here are unauthenticated and `application/x-www-form-urlencoded` unless stated.
 
 ## Prelogin — KDF parameters
 
@@ -22,6 +22,8 @@ Unknown emails get a **deterministic fake** KDF from a fixed list (anti-enumerat
 | `password` | `client_id` (`cli`, `web`, `desktop`…), `username`, `password` = master-password **hash**, `scope=api offline_access`, `device_identifier`, `device_name`, `device_type` | interactive-style login; triggers 2FA |
 | `refresh_token` | `refresh_token` | renew without credentials |
 
+Since 1.38.0 the `password` and user `client_credentials` grants (like every other user login) require the `Bitwarden-Client-Version` header; a V2-encryption account needs a value of 2026.10.1 or newer (desktop device types: 2026.10.2). The organization API key and `refresh_token` grants do not check it.
+
 2FA on the password grant: the first call returns 400 with `TwoFactorProviders2`; repeat with `two_factor_provider` (`0` authenticator, `1` email, …), `two_factor_token`, and optionally `two_factor_remember=1`.
 
 `device_type` is a number; unknown values fall back to `14` (SDK/unknown). Keep `device_identifier` stable per script — a new identifier is a new device, and with SMTP on it triggers a "new device" email; if that mail fails and `REQUIRE_DEVICE_EMAIL=true`, the login fails.
@@ -30,6 +32,7 @@ Unknown emails get a **deterministic fake** KDF from a fixed list (anti-enumerat
 # User API key → access token (store the device id once, reuse it)
 VW_DEVICE_ID="${VW_DEVICE_ID:-$(uuidgen | tr 'A-Z' 'a-z')}"
 printf '%s' "$BW_CLIENTSECRET" | curl -fsS "$VW_URL/identity/connect/token" \
+  -H 'Bitwarden-Client-Version: 2026.11.2' \
   --data-urlencode grant_type=client_credentials \
   --data-urlencode scope=api \
   --data-urlencode "client_id=$BW_CLIENTID" \
@@ -84,4 +87,6 @@ A hash computed with the wrong KDF settings fails exactly like a wrong password 
 | 400 `This user has been disabled` | an admin disabled the account |
 | 400 `Please verify your email before trying again.` | `SIGNUPS_VERIFY=true` and email not verified |
 | 400 `SSO sign-in is required` | `SSO_ONLY=true` blocks the password grant |
+| 400 `version_header_missing` | no `Bitwarden-Client-Version` header (1.38.0+) |
+| 400 `invalid_client_version` | V2-encryption account, client version too old (1.38.0+) |
 | 429 `Too many login requests` | `LOGIN_RATELIMIT_SECONDS` / `LOGIN_RATELIMIT_MAX_BURST` (default 60 s / 10) per IP |

@@ -22,7 +22,7 @@ Then run `/vaultwarden-dev:check-version` for a verdict on the CLI/server pair. 
 
 ## Version coupling
 
-Most "right password, still rejected" reports are a client/server version mismatch: `bw` 2026.9 and newer need Vaultwarden 1.37.4+ (older servers answer 404 on `key-management/user-key-id`), 2026.8 clients need 1.37.2+, 2026.7 clients 1.37.0+, and Vaultwarden 1.37.4+ rejects outdated CLIs that still call the removed `/api/accounts/prelogin`. Full table and what to pin per server version: [references/version-matrix.md](references/version-matrix.md). Upgrade the server first, then the clients, and read the release notes at https://github.com/dani-garcia/vaultwarden/releases before each upgrade.
+Most "right password, still rejected" reports are a client/server version mismatch: `bw` 2026.9 and newer need Vaultwarden 1.37.4+ (older servers answer 404 on `key-management/user-key-id`), 2026.8 clients need 1.37.2+, 2026.7 clients 1.37.0+, and Vaultwarden 1.37.4+ rejects outdated CLIs that still call the removed `/api/accounts/prelogin`. Vaultwarden 1.38.0+ also refuses a login without a `Bitwarden-Client-Version` header, and V2-encryption accounts on clients older than 2026.10.1. Full table and what to pin per server version: [references/version-matrix.md](references/version-matrix.md). Upgrade the server first, then the clients, and read the release notes at https://github.com/dani-garcia/vaultwarden/releases before each upgrade.
 
 ## Login and token errors
 
@@ -30,6 +30,8 @@ Most "right password, still rejected" reports are a client/server version mismat
 |---|---|---|
 | `Username or password is incorrect. Try again` | wrong password, wrong `bw config server`, KDF mismatch in a hand-rolled hash, or a version mismatch (above) | check `bw config server`, versions; use the API-key login |
 | `TwoFactorProviders2` in a 400 body | 2FA required on the password grant | use the personal API key (`bw login --apikey`), which skips 2FA |
+| `version_header_missing` (1.38.0+) | a script or library logs in without the `Bitwarden-Client-Version` header | send the header, e.g. `Bitwarden-Client-Version: 2026.11.2` |
+| `invalid_client_version` (1.38.0+) | an account with V2 encryption and a client or library older than 2026.10.1 (desktop 2026.10.2) | update the client; for a library that cannot, see `vaultwarden-dev:sdk-patterns` |
 | `Invalid client_id` / `Malformed client_id` | missing `user.` or `organization.` prefix | copy the full `client_id` from the web vault |
 | `Incorrect client_secret` | key rotated | fetch the current key in the web vault |
 | `Scope not supported` | wrong `scope` | `api` (user key), `api.organization` (org key), `api offline_access` (password) |
@@ -70,6 +72,7 @@ If **every** user trips limits at once, the reverse proxy is not forwarding the 
 | `Resource not found` / `Organization not found` on `/api/organizations/...` | wrong org id or the token's user is not Admin/Owner there | check `GET /api/accounts/profile` → `organizations[].type` |
 | groups missing, import skips groups | `ORG_GROUPS_ENABLED=false` | enable (restart-only) |
 | events endpoint empty | `ORG_EVENTS_ENABLED=false` | enable (restart-only); history starts then |
+| Account recovery policy refused: `Single Organization policy is not enabled` (1.38.0+) | `ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY` now defaults to `true` | enable Single Organization first, or set the variable to `false` and restart |
 | Bitwarden Public API calls 404 (`/api/public/members`, …) | Vaultwarden implements only `/api/public/organization/import` | use the client API routes instead |
 | `bws`, `bw sm` (CLI 2026.11.1+) / Secrets Manager does not work | not implemented in Vaultwarden | use items with custom fields via `bw` |
 
@@ -83,7 +86,7 @@ If **every** user trips limits at once, the reverse proxy is not forwarding the 
 | `bw` TLS errors with a private CA | Node does not trust it | `export NODE_EXTRA_CA_CERTS=<ca.pem>`; keep TLS verification on — with it off, anyone on the path can capture the master-password hash and session |
 | `bw sync` hangs | large vault or a stuck proxy connection | retry with `BITWARDENCLI_DEBUG=true` (prints tokens — keep the output private) |
 | `bw` still talks to the old server | config is per data dir | `bw logout`, `bw config server <url>`, log in again; use `BITWARDENCLI_APPDATA_DIR` per server |
-| `bw create item` (or any client) gets 422 `Invalid key cipher` after the account encryption key was rotated | the server keeps the key id from before the rotation (1.37.4–1.37.5, issue #7927; fixed on `main`, not yet released) | operator: stop the server, back up the database, run `UPDATE users SET key_id = NULL WHERE email = '<user-email>';`, start; the next login stores the new id |
+| `bw create item` (or any client) gets 422 `Invalid key cipher` after the account encryption key was rotated | the server keeps the key id from before the rotation (1.37.4–1.37.5, issue #7927; fixed in 1.38.0) | operator: upgrade to 1.38.0, whose migration clears the stored id; if you must stay, stop the server, back up the database, run `UPDATE users SET key_id = NULL WHERE email = '<user-email>';`, start; the next login stores the new id |
 
 ## Server state after an upgrade or restore
 
@@ -91,6 +94,7 @@ If **every** user trips limits at once, the reverse proxy is not forwarding the 
 - After restoring `db.sqlite3`, delete a stale `db.sqlite3-wal` from the old run before starting, or the restore is partly undone.
 - 503 errors: the DB pool is exhausted or the database is unreachable; check `DATABASE_URL` and `DATABASE_MAX_CONNS`.
 - Server exits at startup after the upgrade to 1.37.5: config values are now type- and range-checked, so a negative or too large number (above 65535 for `LOGIN_RATELIMIT_MAX_BURST`, `TRASH_AUTO_DELETE_DAYS`, `EVENTS_DAYS_RETAIN`, `SMTP_TIMEOUT`; above 255 for `EMAIL_ATTEMPTS_LIMIT`), a rate-limit or database timeout below 1, `DATABASE_MIN_CONNS` above `DATABASE_MAX_CONNS`, or an invalid cron in `DUO_CONTEXT_PURGE_SCHEDULE` / `PURGE_INCOMPLETE_SSO_AUTH` stops it. The log names the key; fix it in the environment or in `config.json`.
+- The 1.38.0 arm64 image crash-loops at startup on a host with a 16 KiB page kernel (e.g. Raspberry Pi 5 defaults), issue #8116 (`1.38.0-alpine` too). The fix was merged after the release: until a newer release carries it, boot a 4 KiB page kernel (on a Pi 5, `kernel=kernel8.img`).
 
 ## When to escalate
 

@@ -20,7 +20,7 @@ Decide which of the four surfaces the task needs, because each has its own crede
 | Server-wide admin: users, 2FA reset, orgs, config, DB backup | Admin panel API (`/admin/...`) | `ADMIN_TOKEN` → `VW_ADMIN` cookie |
 | Directory sync of members and groups | Public API `POST /api/public/organization/import` | Organization API key |
 
-Vault content is end-to-end encrypted: names, usernames, passwords, notes, folder and collection names are `EncString`s (`2.<iv>|<ciphertext>|<mac>`), and the server never sees plaintext. Route each task by this boundary:
+Vault content is end-to-end encrypted: names, usernames, passwords, notes, folder and collection names are `EncString`s (`2.<iv>|<ciphertext>|<mac>`, or `7.<data>` on accounts with V2 encryption, Vaultwarden 1.38.0+), and the server never sees plaintext. Route each task by this boundary:
 
 | Raw HTTP can | Needs client crypto (`bw`, `bw serve`, python-vaultwarden, Terraform) |
 |---|---|
@@ -39,7 +39,7 @@ Run the unauthenticated probes first — they separate network and proxy problem
 ```bash
 export VW_URL="https://vault.example.com"
 curl -fsS "$VW_URL/alive"                      # JSON date string; also checks the DB connection
-curl -fsS "$VW_URL/api/version"                # Vaultwarden version, e.g. "1.37.5"
+curl -fsS "$VW_URL/api/version"                # Vaultwarden version, e.g. "1.38.0"
 curl -fsS "$VW_URL/api/config" | jq '{version, gitHash, server}'
 ```
 
@@ -54,7 +54,7 @@ bw config server "$VW_URL"           # stores the server; run before the first l
 bw config server                     # prints the configured server
 ```
 
-Match versions before going further — a mismatch shows up later as a misleading "Username or password is incorrect". In short: `bw` 2026.9 and newer need Vaultwarden 1.37.4+, Vaultwarden 1.37.4+ rejects outdated CLIs, and 1.37.5 carries security fixes every server should have. Run `/vaultwarden-dev:check-version` for a verdict; the full table and what to pin: [version matrix](../troubleshoot/references/version-matrix.md).
+Match versions before going further — a mismatch shows up later as a misleading "Username or password is incorrect". In short: `bw` 2026.9 and newer need Vaultwarden 1.37.4+, Vaultwarden 1.37.4+ rejects outdated CLIs, and 1.38.0 carries security fixes every server should have. Run `/vaultwarden-dev:check-version` for a verdict; the full table and what to pin: [version matrix](../troubleshoot/references/version-matrix.md).
 
 ## 4. Log in for scripts with the personal API key
 
@@ -87,6 +87,7 @@ Only needed for raw `/api/...` calls such as member management. Use the same per
 ```bash
 export VW_DEVICE_ID="${VW_DEVICE_ID:-$(uuidgen | tr 'A-Z' 'a-z')}"   # generate once, keep it in the script's config
 TOKEN_JSON="$(printf '%s' "$BW_CLIENTSECRET" | curl -fsS "$VW_URL/identity/connect/token" \
+  -H 'Bitwarden-Client-Version: 2026.11.2' \
   --data-urlencode grant_type=client_credentials \
   --data-urlencode scope=api \
   --data-urlencode "client_id=$BW_CLIENTID" \
@@ -99,6 +100,8 @@ curl -fsS -H "Authorization: Bearer $VW_TOKEN" "$VW_URL/api/accounts/profile" | 
 ```
 
 The secret goes through stdin (`client_secret@-`) so it never appears in the process list. Reuse one stable `device_identifier` per script: every new identifier registers a new device and, with SMTP configured, mails the user a "new device" notice. Access tokens live 2 hours.
+
+Since Vaultwarden 1.38.0 every user login must send the `Bitwarden-Client-Version` header, otherwise it fails with `version_header_missing`. The value is a client version; an account with V2 encryption needs 2026.10.1 or newer.
 
 Next: route tables for members, policies, events and items in [client-api.md](../api-reference/references/client-api.md); every grant type, the master-password hash and token errors in [identity.md](../api-reference/references/identity.md); LDAP/directory sync through the one Public API route in [public-api.md](../api-reference/references/public-api.md).
 

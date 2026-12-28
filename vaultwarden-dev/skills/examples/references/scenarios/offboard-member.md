@@ -10,7 +10,7 @@ Needs: admin token, an org Admin/Owner bearer token (`VW_TOKEN`), `bw` unlocked 
 USER_ID="$(curl -fsS -b "$JAR" -H 'Accept: application/json' "$VW_URL/admin/users/by-mail/leaver@example.com" | jq -r .id)"
 curl -fsS -H "Authorization: Bearer $VW_TOKEN" \
   "$VW_URL/api/organizations/<org-uuid>/users?includeCollections=true" \
-  | jq '.data[] | select(.email == "leaver@example.com") | {id, type, status, accessAll, collections: [.collections[].id]}'
+  | jq '.data[] | select(.email == "leaver@example.com") | {id, type, status, editAny: .permissions.editAnyCollection, collections: [.collections[].id]}'
 ```
 
 Show the user this summary and get confirmation before step 2.
@@ -31,7 +31,7 @@ Check: `GET /admin/users/$USER_ID` → `userEnabled: false`; member `status` `-1
 
 ## 3. List what must be rotated — bw, names only
 
-Everything in the collections the person could reach (all collections if `accessAll` was true):
+Everything in the collections the person could reach. An Owner or Admin (`type` 0 or 1) and a member with `editAny: true` could reach **all** of them, and their `collections` list comes back empty — then loop over every id from `bw list org-collections`. With groups enabled, include the collections of their groups too.
 
 ```bash
 for col in <collection-id-1> <collection-id-2>; do

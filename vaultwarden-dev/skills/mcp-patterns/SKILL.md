@@ -10,7 +10,7 @@ This plugin ships **no** MCP server: a vault MCP needs the user's own server URL
 | | `@icoretech/warden-mcp` | `@bitwarden/mcp-server` (official) |
 |---|---|---|
 | Target | Vaultwarden first (CI-tested against it) | Bitwarden cloud / self-hosted Bitwarden |
-| Version (2026-11) | 0.2.81, MIT | 2026.7.0, GPL-3.0 |
+| Version (2026-12) | 0.2.96 (bundles `bw` 2026.11.2), MIT | 2026.7.0, GPL-3.0 |
 | Unlock | from env (`BW_PASSWORD` + API key or `BW_USER`) | a pre-made `BW_SESSION`, or its `unlock` tool (opens a native OS dialog — fails on headless machines) |
 | Secret output | **redacted by default**; `NOREVEAL=true` forces it, and since 0.2.81 also blocks attachment downloads and Send content | returns secrets in tool results |
 | Read-only switch | `READONLY=true` | — |
@@ -28,7 +28,7 @@ Put credentials in the environment Claude Code starts with (for a project: the `
   "mcpServers": {
     "warden": {
       "command": "npx",
-      "args": ["-y", "@icoretech/warden-mcp@0.2.81", "--stdio"],
+      "args": ["-y", "@icoretech/warden-mcp@0.2.96", "--stdio"],
       "env": {
         "BW_HOST": "${VW_URL}",
         "BW_CLIENTID": "${BW_CLIENTID}",

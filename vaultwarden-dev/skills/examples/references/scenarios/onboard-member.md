@@ -30,6 +30,7 @@ Collection names are encrypted on the server, so look them up with `bw`, not wit
 
 ```bash
 VW_TOKEN="$(printf '%s' "$BW_CLIENTSECRET" | curl -fsS "$VW_URL/identity/connect/token" \
+  -H 'Bitwarden-Client-Version: 2026.11.2' \
   --data-urlencode grant_type=client_credentials --data-urlencode scope=api \
   --data-urlencode "client_id=$BW_CLIENTID" --data-urlencode 'client_secret@-' \
   --data-urlencode device_type=14 --data-urlencode "device_identifier=$VW_DEVICE_ID" \

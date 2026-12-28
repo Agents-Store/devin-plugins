@@ -1,6 +1,6 @@
 # Vaultwarden Client API — Route Tables
 
-Source: route macros in `src/api/core/{accounts,ciphers,folders,organizations,sends,emergency_access,events}.rs`, Vaultwarden 1.37.5. Every path is under `/api` and needs `Authorization: Bearer <access_token>` unless marked otherwise. Bodies are JSON with camelCase keys.
+Source: route macros in `src/api/core/{accounts,ciphers,folders,organizations,sends,emergency_access,events}.rs`, Vaultwarden 1.38.0. Every path is under `/api` and needs `Authorization: Bearer <access_token>` unless marked otherwise. Bodies are JSON with camelCase keys.
 
 Contents: [Account and devices](#account-and-devices) · [Sync and ciphers](#sync-and-ciphers-items) · [Folders](#folders) · [Organizations and collections](#organizations-and-collections) · [Members](#members) · [Groups](#groups-only-with-org_groups_enabledtrue) · [Policies](#policies) · [Events](#events-only-with-org_events_enabledtrue) · [Sends and emergency access](#sends-and-emergency-access) · [Misc](#misc)
 
@@ -101,7 +101,7 @@ All item fields except ids, type, dates, `organizationId`, `folderId`, `collecti
 | PUT | `/organizations/<org>/users/<member>/restore` | bulk `PUT .../users/restore` |
 | DELETE | `/organizations/<org>/users/<member>` | remove; bulk `DELETE .../users {ids:[...]}` |
 
-Invite body — `groups` is required even when empty; `type` accepts `0..3` or `"Owner"`, `"Admin"`, `"User"`, `"Manager"` (case-sensitive):
+Invite body — `groups` and `collections` are optional since 1.38.0 (older servers require `groups`, even empty); `type` accepts `0..4` or `"Owner"`, `"Admin"`, `"User"`, `"Manager"`, `"Custom"` (case-sensitive; Custom becomes Manager unless `EXPERIMENTAL_CUSTOM_ROLES=true`):
 
 ```json
 {
@@ -139,7 +139,7 @@ With SMTP configured the invitee gets an email; without SMTP the invitation is r
 | GET | `/organizations/<org>/policies/<type>` | one |
 | PUT | `/organizations/<org>/policies/<type>` | body `{"policy": {"enabled": true, "data": null}}` |
 
-Policy types implemented: `0` TwoFactorAuthentication, `1` MasterPassword, `2` PasswordGenerator, `3` SingleOrg, `5` PersonalOwnership, `6` DisableSend, `7` SendOptions, `8` ResetPassword, `14` RemoveUnlockWithPin, `15` RestrictedItemTypes, `16` UriMatchDefaults, `17` AutotypeDefaultSetting. Not supported: `4` RequireSso, `9` MaximumVaultTimeout, `10` DisablePersonalVaultExport.
+Policy types implemented: `0` TwoFactorAuthentication, `1` MasterPassword, `2` PasswordGenerator, `3` SingleOrg, `5` PersonalOwnership, `6` DisableSend, `7` SendOptions, `8` ResetPassword, `14` RemoveUnlockWithPin, `15` RestrictedItemTypes, `16` UriMatchDefaults, `17` AutotypeDefaultSetting, `20` OrganizationUserNotification, `21` SendControls (1.38.0+), `22` FillAssist, `23` AutotypeGaPolicy (1.38.0+). Not supported: `4` RequireSso, `9` MaximumVaultTimeout, `10` DisablePersonalVaultExport.
 
 ## Events (only with `ORG_EVENTS_ENABLED=true`)
 

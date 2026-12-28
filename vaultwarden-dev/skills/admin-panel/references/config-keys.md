@@ -1,6 +1,6 @@
 # Vaultwarden Config Keys an Operator Touches
 
-Source: the `make_config!` table in `src/config.rs` (Vaultwarden 1.37.5, 2026-11-01). Environment variable = key in UPPER_CASE; `config.json` / `POST /admin/config` key = snake_case. Any key also accepts a `_FILE` suffix in the environment (`SMTP_PASSWORD_FILE=<secret-file>`).
+Source: the `make_config!` table in `src/config.rs` (Vaultwarden 1.38.0, 2026-12-20). Environment variable = key in UPPER_CASE; `config.json` / `POST /admin/config` key = snake_case. Any key also accepts a `_FILE` suffix in the environment (`SMTP_PASSWORD_FILE=<secret-file>`).
 
 **Precedence:** built-in defaults → `.env` / `ENV_FILE` → process environment → `config.json` (written by the admin page) wins. A value that "does not change" after editing the environment is usually overridden in `config.json`.
 
@@ -48,6 +48,7 @@ Source: the `make_config!` table in `src/config.rs` (Vaultwarden 1.37.5, 2026-11
 | `org_events_enabled` | `false` | event log |
 | `events_days_retain` | unset | |
 | `org_groups_enabled` | `false` | groups + directory-import groups |
+| `enforce_single_org_with_reset_pw_policy` | `true` (`false` before 1.38.0) | the account recovery policy needs Single Organization first |
 | `invitation_expiration_hours` | `120` | |
 | `login_ratelimit_seconds`, `login_ratelimit_max_burst` | `60`, `10` | |
 | `admin_ratelimit_seconds`, `admin_ratelimit_max_burst` | `300`, `3` | |
