@@ -1,6 +1,6 @@
 # Compatible Low-Code / No-Code Platforms
 
-This plugin produces PostgreSQL schemas that work with the following platforms when the database is connected as an external data source. The patterns in the skills are conservative **defaults**; the wider type support listed below comes from upstream documentation and source code, and was checked against them in October 2026 (NocoBase docs, NocoDB `develop` and release 2026.09.1); the menu paths and the NocoDB behaviours below were re-read against the NocoDB docs and release notes up to 2026.11.0 on 2026-11-28 — it was not run against a live database. Re-check on your target versions before relying on a non-default type.
+This plugin produces PostgreSQL schemas that work with the following platforms when the database is connected as an external data source. The patterns in the skills are conservative **defaults**; the wider type support listed below comes from upstream documentation and source code, and was checked against them in October 2026 (NocoBase docs, NocoDB `develop` and release 2026.09.1); the menu paths and the NocoDB behaviours below were re-read against the NocoDB docs and release notes up to 2026.11.0 on 2026-11-28, and the private-network and incident notes come from 2026.12.0 (read on 2026-12-25) — it was not run against a live database. Re-check on your target versions before relying on a non-default type.
 
 ## NocoDB
 
@@ -13,6 +13,8 @@ This plugin produces PostgreSQL schemas that work with the following platforms w
 - **Column types**: Creates `text` for SingleSelect/MultiSelect and `json` for JSON fields. Reading an existing schema, it maps `json`/`jsonb` to a JSON field and, since release 2026.04.5, a native PostgreSQL `ENUM` to SingleSelect
 - **Rows without a primary key**: can be read and added, but not updated or deleted
 - **Deleting rows**: external sources have no Project Trash — a deleted row is gone
+- **Database on a private network** (self-hosted): NocoDB refuses a host that resolves to a private or loopback address (`Connection to internal hosts is not allowed`). From 2026.12.0 open only the database's range with the server variable `NC_SSRF_ALLOWED_CIDRS` (localhost needs both `127.0.0.0/8` and `::1/128`); `NC_ALLOW_LOCAL_EXTERNAL_DBS=true` instead switches the check off for every external database
+- **Security (December 2026)**: after the 2026-12-16 NocoDB Cloud incident, its report recommends rotating external database passwords stored in NocoDB Cloud. The 2026.12.0 release notes ask everyone to upgrade as soon as possible
 
 ## NocoBase
 
@@ -71,8 +73,8 @@ NocoDB can also connect Microsoft SQL Server and Oracle Database as external sou
 ## Sources
 
 - NocoBase documentation: Data sources → External databases (license table, plugin names, field type mapping, Record unique key, refresh)
-- NocoDB documentation: Primary Key, Connect to a Data Source, Sync with Data Source, release notes 2026.04.5 and 2026.06.1
-- NocoDB source: `PgUi.ts` (type mapping on introspection), `ColumnsService` (native enum handling), `BaseModelSqlv2.ts` (soft delete applies to NocoDB-managed sources only)
+- NocoDB documentation: Primary Key, Connect to a Data Source, Sync with Data Source, release notes 2026.04.5, 2026.06.1 and 2026.12.0, the 2026-12-16 incident report
+- NocoDB source: `PgUi.ts` (type mapping on introspection), `ColumnsService` (native enum handling), `ssrf.ts` (private-network check), `BaseModelSqlv2.ts` (soft delete applies to NocoDB-managed sources only)
 - PostgreSQL versioning policy
 
 ## Future Platforms

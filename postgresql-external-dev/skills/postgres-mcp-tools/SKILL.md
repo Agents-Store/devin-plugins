@@ -9,7 +9,7 @@ Tool reference for a PostgreSQL MCP server: run SQL, inspect schemas, and watch 
 
 ## The Server
 
-The 29 tools below are the prebuilt `postgres` tool set of **MCP Toolbox for Databases** (Google, open source; the repository was `googleapis/genai-toolbox` and is now `googleapis/mcp-toolbox`). Checked on 2026-10-02 against release v1.13.1 and a live server: 29 tools. The prebuilt `postgres` config of release v1.20.0 (2026-12-11, read on 2026-12-12) lists the same 29 tools. The set changes between releases — list the tools your server exposes before relying on one, and read the project's `UPGRADING.md` when you move a major version.
+The 29 tools below are the prebuilt `postgres` tool set of **MCP Toolbox for Databases** (Google, open source; the repository was `googleapis/genai-toolbox` and is now `googleapis/mcp-toolbox`). Checked on 2026-10-02 against release v1.13.1 and a live server: 29 tools. The prebuilt `postgres` config of release v1.21.0 (2026-12-18, read on 2026-12-25) lists the same 29 tools. Run v1.21.0 or later: it hardens generic auth, the web UI, skill generation and error redaction of the server. The set changes between releases — list the tools your server exposes before relying on one, and read the project's `UPGRADING.md` when you move a major version.
 
 This plugin ships no `.mcp.json`: the connection is yours to configure (Toolbox over HTTP, with a bearer token if you put it behind a gateway). Tool names are therefore written in the bare form `mcp__<server>__<tool>`, where `<server>` is the name you gave the connection — `postgresql-mcp` in the examples. When the server is connected through the `stack-composable-stack-v1` plugin, its tools are `mcp__plugin_stack-composable-stack-v1_postgresql-mcp__<tool>`.
 
@@ -95,7 +95,7 @@ Other filters: `schema_name`, `index_name` (both `LIKE`), `limit` (default 50). 
 
 ### List Schemas
 
-Schema name, owner, grants, function/table/view counts. Default `limit` is 10.
+Schema name, owner, grants, function/table/view counts (from v1.21.0 the table count includes partitioned tables). Default `limit` is 10.
 
 ```
 Tool: mcp__postgresql-mcp__list_schemas

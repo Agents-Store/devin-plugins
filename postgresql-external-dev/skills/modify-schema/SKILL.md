@@ -24,6 +24,7 @@ Both platforms keep their own copy of the schema metadata. A change made with SQ
 - NocoDB lists the detected changes in the *Sync State* column before you apply them — read it, especially after a rename or drop
 - Do the SQL first, then the sync, then check the table in each UI. If NocoDB can change the schema itself (*Allow Schema Edit*, off by default for external sources), prefer one owner for DDL, not both
 - A column you rename or retype in SQL is not updated in the platform's field settings until the sync has run
+- From NocoDB 2026.12.0 Meta Sync moves a field type you never changed in NocoDB along with the new column type (a type you chose yourself stays unless the column moves to another type family). With several foreign keys from one table to the same table, each link field is named after its FK column without the `_id` suffix
 
 ## Add Columns
 

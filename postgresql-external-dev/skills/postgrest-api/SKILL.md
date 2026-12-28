@@ -7,7 +7,7 @@ description: This skill should be used when the user wants to "use PostgREST", "
 
 PostgREST turns a PostgreSQL schema into a REST API: every table and view in an exposed schema gets endpoints, every function becomes `/rpc/<name>`. Use it when the caller is an HTTP client — an n8n HTTP Request node, a background task, `curl` — and an MCP connection is not available or not wanted. For SQL, schema inspection and administration over MCP, see `postgres-mcp-tools`. Tables you design with this plugin's `create-tables` and `relations` skills are served as they are.
 
-**Version.** This reference was run against PostgREST 16.3 and applies to 14–16; 16.4 to 16.8 (current on 2026-12-12) only fix bugs. Two of the fixes change what a client sees: 16.5 adds a `Prefer: timezone` check (error `PGRST129` for a value over 24 characters on unpatched PostgreSQL), and from 16.7 the `PGRST205` (table not found) error no longer suggests a similar table name in `hint`. Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/16.3`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, and changes two things you may meet in an old config — see **Upgrading to 16**.
+**Version.** Written against PostgREST 16.3; upsert, `Prefer`, `max-affected`, filtering and error behaviour was re-run on 18.0 (PostgreSQL 17) on 2026-12-25. The text applies to 14–16 and 18; **18 changes what some requests and old configs get** — see **Upgrading to 18**. From 16.5 a `Prefer: timezone` value over 24 characters answers `PGRST129` on unpatched PostgreSQL, and from 16.7 the `PGRST205` (table not found) error no longer suggests a similar table name in `hint`. Do not hardcode a version: the server names itself in the `Server` response header (`Server: postgrest/18.0`), and `GET /` returns the OpenAPI description of what the current role can reach. PostgREST 16 needs PostgreSQL 14 or later, 18 needs 15 or later.
 
 **Base URL:** `${POSTGRESQL_API_URL}` (no trailing slash)
 **Auth:** `Authorization: Bearer ${POSTGRESQL_API_TOKEN}`
@@ -144,7 +144,7 @@ Combine options in one header, comma separated: `Prefer: return=representation,m
 | `return=headers-only` | `201` with a `Location` header, no body (inserts) |
 | `resolution=merge-duplicates` | Upsert — update the existing row, insert new ones |
 | `resolution=ignore-duplicates` | Skip conflicting rows on insert |
-| `count=exact` | Exact row count in `Content-Range` (`0-0/4`); also `planned` and `estimated` (cheaper, approximate) |
+| `count=exact` | Exact row count in `Content-Range` (`0-0/4`). `planned` and `estimated` (cheaper, approximate) are off by default from 18: `400` / `PGRST130` unless the server lists them in `db-count-allowed` (`exact, planned, estimated`) |
 | `missing=default` | A key missing from a bulk-insert object takes the column `DEFAULT` instead of `NULL` — use it with `?columns=` |
 | `handling=strict` | Reject an unknown or unusable preference with `400` instead of ignoring it; required for `max-affected` |
 | `max-affected=N` | Fail with `400` / `PGRST124` when a write would touch more than N rows — needs `handling=strict` |
@@ -228,8 +228,16 @@ A deployed task only sees environment variables you sync to the Trigger.dev envi
 ## Upgrading to 16
 
 - If you set `jwt-role-claim-key`, it is now a JSON Path and must start with `$`: `.roles.read` becomes `$.roles.read`. If you never set it, nothing changes
-- Filtering or ordering on an embedded table by its **table name** when the embed has an alias (`?select=alias:table(*)&table.id=eq.1`) is deprecated — use the alias (`alias.id=eq.1`); the new behaviour needs `url-use-legacy-target-names` set to `false`
+- Filtering or ordering on an embedded table by its **table name** when the embed has an alias (`?select=alias:table(*)&table.id=eq.1`) is deprecated — use the alias (`alias.id=eq.1`); 16 gives the new behaviour with `url-use-legacy-target-names` set to `false`, 18 by default
 - PostgreSQL 13 and older are not supported
+
+## Upgrading to 18
+
+- PostgreSQL 14 is no longer supported: on it, 18 stops at startup. Move to 15 or later first
+- `Prefer: count=planned` and `count=estimated` fail with `400` / `PGRST130` until `db-count-allowed` lists them; `count=exact` works as before
+- `url-use-legacy-target-names` is now `false`: filtering an aliased embed by its table name answers `400` / `PGRST108` — use the alias. Setting it to `true` restores the old form, and the option goes away in the next major release
+- The old dot syntax of `jwt-role-claim-key` (`.roles.read`) is removed: the server does not start until it reads `$.roles.read`
+- `RAISE WARNING` / `NOTICE` from database functions no longer show up in the PostgREST log — read the database log
 
 ## Best Practices
 
