@@ -2,8 +2,8 @@
 
 Goal: understand why the guard asked and answer it without approving blindly.
 
-1. Read the reason in the prompt. It names the guard (`guard-bash.sh`, `guard-mcp.sh`, `guard-files.sh`), what it saw and the command or tool call.
-2. Tell the user in plain words: which command it is, what it changes (which system, production or a test, dry run or for real), why the task needs it now, and what happens on a no.
+1. The call comes back first, with what the guard saw and a request for four short lines. Nobody was asked and nothing ran. Look at the finding: if the task does not need this step, leave it out and stop here; do not do the same thing another way.
+2. Explain it in plain words, in the language the user writes in: what will be done, with that risk in it; where (which system, production or a test); why the task needs it now; whether it can be undone, and how. For a Bash command this is the `description` of the call, for an MCP or file tool the `description` of the command `echo agent-guard-<id>` that the refusal names. Then make the same call again: now it asks.
 3. Decide:
    - the command is what the task needs: the user approves once;
    - the command was reworded to slip past the guard: do not do that, ask for the real step instead;

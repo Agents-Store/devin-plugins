@@ -18,5 +18,5 @@ Conventions in all scenarios:
 
 - Names are placeholders: `example.com`, `deploy.example.org`, `/srv/<app>`.
 - About a risky operation the guard asks, and the user can always approve; say in plain words what a command does before the prompt reaches the user.
-- A refusal (`agent-guard-ops refused the form of this command`) is for the agent: write the command the way the reason says and run it again. Do not ask the user about it, and do not move the same command into a script.
+- A refusal (`agent-guard-ops refused the form of this command`, or a request for four short lines) is for the agent: write the command or the explanation the way the reason says and run it again. Do not ask the user about it, and do not move the same command into a script.
 - A false alarm (a prompt on everyday work) is a bug of the guard, not a reason to approve blindly: report it, with the command that asked.
